@@ -37,6 +37,7 @@ omni_wild_dragon_pulse = {
         # A dragon that has roosted on one continent long enough flies on.
         if = {
             limit = {
+                NOT = { has_global_variable = game_rule_disable_dragons }
                 exists = global_var:omni_dragon_horde
                 global_var:omni_dragon_horde = {
                     unit_owner = { omni_is_wild_dragon_owner = yes }
@@ -58,13 +59,23 @@ omni_wild_dragon_pulse = {
             }
             if = {
                 limit = {
-                    NOR = { has_global_variable = omni_dragon_hunt has_global_variable = omni_dragon_roll_lock }
+                    NOR = {
+                        has_global_variable = omni_dragon_hunt
+                        has_global_variable = omni_dragon_roll_lock
+                        has_global_variable = game_rule_disable_dragons
+                    }
                 }
                 set_global_variable = { name = omni_dragon_roll_lock days = 85 }
-                random = { chance = 30 set_global_variable = omni_dragon_hunt }
+                if = {
+                    limit = { has_global_variable = omni_rule_rare_dragons }
+                    random = { chance = 10 set_global_variable = omni_dragon_hunt }
+                }
+                else = {
+                    random = { chance = 30 set_global_variable = omni_dragon_hunt }
+                }
             }
             if = {
-                limit = { has_global_variable = omni_dragon_hunt }
+                limit = { has_global_variable = omni_dragon_hunt NOT = { has_global_variable = game_rule_disable_dragons } }
                 # Each new dragon rises on the next continent in the rotation.
                 omni_spawn_rotating_wild_dragon = yes
                 # Fallback: if no rebel dragon could be raised, wake a barbarian

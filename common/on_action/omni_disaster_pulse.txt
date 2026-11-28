@@ -1,11 +1,18 @@
-﻿# Wires up events/omni_natural_disasters.txt. yearly_country_pulse already exists (see 00_yearly_country.txt,
-# ai_pulse.txt, omni_dynastic_union_pulse.txt) - Imperator stacks every mod file's on_actions under the same
-# key, so this just adds two more entries without touching anything else.
+﻿# The season calendar runs annually, and each country rolls for incidents on a random day.
 yearly_country_pulse = {
 	on_actions = {
 		omni_disaster_seasons_effect
 		delay = { days = { 1 364 } }
+		omni_disaster_frequency_pulse
+	}
+}
+
+omni_disaster_frequency_pulse = {
+	trigger = { num_of_cities >= 5 }
+	on_actions = {
 		omni_yearly_disaster_pulse
+		omni_yearly_disaster_pulse_reduced
+		omni_yearly_disaster_pulse_frequent
 	}
 }
 
@@ -17,13 +24,19 @@ omni_disaster_seasons_effect = {
 			}
 			set_global_variable = { name = omni_season_cycle_queued days = 350 }
 			trigger_event = { id = omni_disaster.18 days = 148 }
+			if = {
+				limit = { has_global_variable = omni_rule_seasonal_food }
+				trigger_event = { id = harvest.1 days = 333 }
+			}
 		}
 	}
 }
 
+# Each mode rolls the same candidates. Keep weights in sync across the three tables;
+# only the weight of the empty result changes.
 omni_yearly_disaster_pulse = {
 	trigger = {
-		num_of_cities >= 5
+		NOR = { has_global_variable = omni_rule_fewer_disasters has_global_variable = omni_rule_more_disasters }
 	}
 	random_events = {
 		3000 = 0
@@ -54,5 +67,60 @@ omni_yearly_disaster_pulse = {
 		2 = omni_disease.19 #Redmouth (jungle_rot) - Jungle
 		2 = omni_disease.23 #Grass Pox - Steppes
 		2 = omni_disease.27 #Leyrot (mana_sickness) - Eldritch Forest
+	}
+}
+
+omni_yearly_disaster_pulse_reduced = {
+	trigger = {
+		has_global_variable = omni_rule_fewer_disasters
+	}
+	random_events = {
+		6000 = 0
+		4 = omni_disaster.1
+		2 = omni_disaster.4
+		3 = omni_disaster.5
+		4 = omni_disaster.7
+		5 = omni_disaster.9
+		5 = omni_disaster.10
+		3 = omni_disaster.11
+		4 = omni_disaster.15
+		5 = omni_disease.1
+		4 = omni_disease.3
+		4 = omni_disease.5
+		3 = omni_disease.7
+		3 = omni_disease.10
+		3 = omni_disease.13
+		3 = omni_disease.16
+		2 = omni_disease.19
+		2 = omni_disease.23
+		2 = omni_disease.27
+	}
+}
+
+omni_yearly_disaster_pulse_frequent = {
+	trigger = {
+		has_global_variable = omni_rule_more_disasters
+		NOT = { has_global_variable = omni_rule_fewer_disasters }
+	}
+	random_events = {
+		1500 = 0
+		4 = omni_disaster.1
+		2 = omni_disaster.4
+		3 = omni_disaster.5
+		4 = omni_disaster.7
+		5 = omni_disaster.9
+		5 = omni_disaster.10
+		3 = omni_disaster.11
+		4 = omni_disaster.15
+		5 = omni_disease.1
+		4 = omni_disease.3
+		4 = omni_disease.5
+		3 = omni_disease.7
+		3 = omni_disease.10
+		3 = omni_disease.13
+		3 = omni_disease.16
+		2 = omni_disease.19
+		2 = omni_disease.23
+		2 = omni_disease.27
 	}
 }

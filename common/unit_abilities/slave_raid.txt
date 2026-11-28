@@ -1,0 +1,125 @@
+﻿# Land raid: carry one pop off from the province the army stands in, to our capital, as a slave.
+# Cooldown is a 30-day variable on the unit. Costs 3 tyranny and 3 corruption on success.
+slave_raid = {
+	duration = 0
+	enable = yes
+	toggle = no
+	army_only = yes
+
+	hidden = {
+		OR = {
+			NOT = { is_army = yes }
+			unit_owner = { NOT = { omni_slaver_government = yes } }
+		}
+	}
+
+	allow = {
+		is_army = yes
+		in_combat = no
+		is_moving = no
+		in_siege = no
+		is_exiled = no
+		custom_tooltip = {
+			text = slave_raid_cooldown_tt
+			NOT = { has_variable = slave_raid_cooldown }
+		}
+		custom_tooltip = {
+			text = slave_raid_target_tt
+			unit_location = {
+				has_owner = yes
+				NOT = { owner = root.unit_owner }
+				total_population > 0
+				owner = {
+					NOR = {
+						alliance_with = root.unit_owner
+						is_subject_of = root.unit_owner
+						has_truce_with = root.unit_owner
+					}
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				unit_location = {
+					exists = owner
+					NOT = { owner = root.unit_owner }
+					fort_level >= 1
+				}
+			}
+			unit_location.controller = root.unit_owner
+		}
+		trigger_if = {
+			limit = { exists = commander }
+			commander = { loyalty > 33 }
+		}
+	}
+
+	start_effect = {
+		if = {
+			limit = {
+				exists = unit_owner
+				exists = unit_owner.capital_scope
+				exists = unit_location
+				unit_location = {
+					exists = owner
+					NOT = { owner = root.unit_owner }
+					total_population > 0
+				}
+			}
+			root = {
+				set_variable = { name = slave_raid_cooldown days = 30 }
+			}
+			unit_location = {
+				owner = {
+					add_opinion = {
+						modifier = opinion_we_pillaged_them
+						target = root.unit_owner
+					}
+				}
+			}
+			unit_owner = {
+				add_tyranny = 3
+				# Corruption is a character stat, so it lands on the ruler.
+				if = {
+					limit = { exists = current_ruler current_ruler = { is_alive = yes } }
+					current_ruler = { add_corruption = 3 }
+				}
+				# Raiding a country we are not at war with is an act of aggression.
+				if = {
+					limit = {
+						NOT = { war_with = root.unit_location.owner }
+					}
+					add_aggressive_expansion = 1
+				}
+			}
+			# Resolve diplomacy before removing a potentially last pop.
+			unit_location = {
+				random_pops_in_province = {
+					move_pop = root.unit_owner.capital_scope
+					if = {
+						limit = { NOT = { pop_type = slaves } }
+						set_pop_type = slaves
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		modifier = {
+			trigger = {
+				NOT = { has_variable = slave_raid_cooldown }
+				unit_location = {
+					has_owner = yes
+					NOT = { owner = root.unit_owner }
+					total_population > 0
+					owner = { war_with = root.unit_owner }
+				}
+				unit_owner = { tyranny < 70 }
+			}
+			add = 60
+		}
+	}
+
+	idle_entity_state = raiding
+}

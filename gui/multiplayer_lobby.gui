@@ -72,15 +72,15 @@ types MultiplayerLobby
 
 		checkbox_entry = {
 			blockoverride "Frame" {
-				frame = "[Select_int32(ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End), '(int32)2', '(int32)1')]"
+				frame = "[Select_int32(ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End), '(int32)2', '(int32)1')]"
 			}
 			blockoverride "On_click" {
-				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(Player.MakeScope).End)]"
+				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End)]"
 			}
 			blockoverride "Text" {
 				block "name" {
 					text = ""
-					#tooltip = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End), 'enabled', 'disabled')]"
+					#tooltip = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End), 'enabled', 'disabled')]"
 				}
 				align = left|nobaseline
 				margin_left = 10
@@ -106,17 +106,44 @@ types MultiplayerLobby
 			margin_bottom = 5
 			margin_left = 20
 			block "desc" {
-				text = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End), 'enabled', 'disabled')]"
-				#tooltip = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End), 'enabled', 'disabled')]"
+				text = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End), 'enabled', 'disabled')]"
+				#tooltip = "[Select_CString(ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End), 'enabled', 'disabled')]"
 			}
 		}
 
 		expand = {}
 	}
 
+	type omni_game_rule_heading = vbox {
+		layoutpolicy_horizontal = expanding
+		spacing = 3
+		margin_bottom = 7
+
+		textbox = {
+			layoutpolicy_horizontal = expanding
+			autoresize = yes
+			align = left|nobaseline
+			using = BaseFontM
+			block "name" {}
+		}
+
+		textbox = {
+			layoutpolicy_horizontal = expanding
+			max_width = @textwidth
+			autoresize = yes
+			multiline = yes
+			using = BaseFontM
+			using = FontSizeS
+			using = Black_FontColor
+			align = left|top
+			block "desc" {}
+		}
+	}
+
 	type game_rule_radio = vbox {
 		layoutpolicy_horizontal = expanding
-		margin_left = 5
+		margin_left = 10
+		margin_bottom = 4
 
 		radial_button_entry = {
 			margin_right = -20
@@ -125,7 +152,7 @@ types MultiplayerLobby
 				margin = { -28 10 }
 				margin_right = 3
 				margin_top = 6
-				visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End)]"
+				visible = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End)]"
 			}
 
 			layoutpolicy_horizontal = expanding
@@ -133,17 +160,17 @@ types MultiplayerLobby
 
 			blockoverride "On_click"
 			{
-				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(Player.MakeScope).End)]"
+				onclick = "[ScriptedGui.Execute(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End)]"
 			}
 
 			blockoverride "ShowDot"
 			{
-				trigger_when = "[ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End)]"
+				trigger_when = "[ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End)]"
 			}
 
 			blockoverride "HideDot"
 			{
-				trigger_when = "[Not(ScriptedGui.IsShown(GuiScope.SetRoot(Player.MakeScope).End))]"
+				trigger_when = "[Not(ScriptedGui.IsShown(GuiScope.SetRoot(GetCountry('BAR').MakeScope).End))]"
 			}
 			blockoverride "Text" {
 				margin_left = 5
@@ -2219,6 +2246,7 @@ JominiMultiplayerLobby_BUI = {
 			blockoverride "On_click"
 			{
 				onclick = "[LobbyView.GoBack]"
+				onclick = "[GetVariableSystem.Clear('game_rules')]"
 				onclick = "[GetVariableSystem.Clear('country_selection')]"
 			}
 		}
@@ -2703,6 +2731,266 @@ JominiMultiplayerLobby_BUI = {
 				visible = "[Not( GetVariableSystem.Exists('multiplayer_visible') )]"
 				blockoverride "On_click" { alwaystransparent = yes }
 
+			}
+		}
+	}
+
+	#mod
+	base_window = {
+		movable = yes
+		minimumsize = { -1 100 }
+		parentanchor = center
+		visible = "[GetVariableSystem.Exists('game_rules')]"
+
+		vbox = {
+			resizeparent = yes
+			margin_bottom = 10
+			margin_top = 8
+			top_window_header_for_layout = {
+				layoutpolicy_horizontal = expanding
+				blockoverride "Title_text" { text = "game_rules" }
+				blockoverride "White_buttons" {
+					button_close = {
+						tooltip = "CLOSE"
+						onclick = "[GetVariableSystem.Clear('game_rules')]"
+					}
+				}
+			}
+
+			widget = {
+				size = { 0 5 }
+			}
+
+			scrollarea = {
+				maximumsize = { 650 600 }
+				minimumsize = { 650 40 }
+				scrollbar_vertical = {
+					using = VerticalScrollBar
+				}
+				scrollbarpolicy_horizontal = always_off
+
+				scrollwidget = {
+					vbox = {
+						resizeparent = yes
+						margin_left = 24
+						margin_right = 24
+						margin_top = 25
+						margin_bottom = 20
+						enabled = "[JominiIsHostOrLocal]"
+						spacing = 5
+
+						tag = {
+							text = "host_rules"
+							visible = "[And(GameIsMultiplayer, Not(PlayerIsHost))]"
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_dragon_frequency_name" }
+								blockoverride "desc" { text = "omni_rule_dragon_frequency_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_dragon_frequency_standard')]"
+								blockoverride "name" { text = "omni_rule_dragon_frequency_standard_name" tooltip = "omni_rule_dragon_frequency_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_dragon_frequency_rare')]"
+								blockoverride "name" { text = "omni_rule_dragon_frequency_rare_name" tooltip = "omni_rule_dragon_frequency_rare_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_dragon_frequency_off')]"
+								blockoverride "name" { text = "omni_rule_dragon_frequency_off_name" tooltip = "omni_rule_dragon_frequency_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_ai_roads_name" }
+								blockoverride "desc" { text = "omni_rule_ai_roads_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_roads_full')]"
+								blockoverride "name" { text = "omni_rule_ai_roads_full_name" tooltip = "omni_rule_ai_roads_full_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_roads_major')]"
+								blockoverride "name" { text = "omni_rule_ai_roads_major_name" tooltip = "omni_rule_ai_roads_major_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_roads_off')]"
+								blockoverride "name" { text = "omni_rule_ai_roads_off_name" tooltip = "omni_rule_ai_roads_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_ai_aggression_name" }
+								blockoverride "desc" { text = "omni_rule_ai_aggression_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_aggression_standard')]"
+								blockoverride "name" { text = "omni_rule_ai_aggression_standard_name" tooltip = "omni_rule_ai_aggression_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_aggression_major')]"
+								blockoverride "name" { text = "omni_rule_ai_aggression_major_name" tooltip = "omni_rule_ai_aggression_major_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_ai_aggression_all')]"
+								blockoverride "name" { text = "omni_rule_ai_aggression_all_name" tooltip = "omni_rule_ai_aggression_all_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_goblin_invasion_name" }
+								blockoverride "desc" { text = "omni_rule_goblin_invasion_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_goblin_invasion_standard')]"
+								blockoverride "name" { text = "omni_rule_goblin_invasion_standard_name" tooltip = "omni_rule_goblin_invasion_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_goblin_invasion_player')]"
+								blockoverride "name" { text = "omni_rule_goblin_invasion_player_name" tooltip = "omni_rule_goblin_invasion_player_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_goblin_invasion_off')]"
+								blockoverride "name" { text = "omni_rule_goblin_invasion_off_name" tooltip = "omni_rule_goblin_invasion_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_drow_invasion_name" }
+								blockoverride "desc" { text = "omni_rule_drow_invasion_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_drow_invasion_standard')]"
+								blockoverride "name" { text = "omni_rule_drow_invasion_standard_name" tooltip = "omni_rule_drow_invasion_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_drow_invasion_off')]"
+								blockoverride "name" { text = "omni_rule_drow_invasion_off_name" tooltip = "omni_rule_drow_invasion_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_zerywani_invasion_name" }
+								blockoverride "desc" { text = "omni_rule_zerywani_invasion_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_zerywani_invasion_standard')]"
+								blockoverride "name" { text = "omni_rule_zerywani_invasion_standard_name" tooltip = "omni_rule_zerywani_invasion_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_zerywani_invasion_off')]"
+								blockoverride "name" { text = "omni_rule_zerywani_invasion_off_name" tooltip = "omni_rule_zerywani_invasion_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_zorg_invasion_name" }
+								blockoverride "desc" { text = "omni_rule_zorg_invasion_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_zorg_invasion_standard')]"
+								blockoverride "name" { text = "omni_rule_zorg_invasion_standard_name" tooltip = "omni_rule_zorg_invasion_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_zorg_invasion_off')]"
+								blockoverride "name" { text = "omni_rule_zorg_invasion_off_name" tooltip = "omni_rule_zorg_invasion_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_revant_invasion_name" }
+								blockoverride "desc" { text = "omni_rule_revant_invasion_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_revant_invasion_standard')]"
+								blockoverride "name" { text = "omni_rule_revant_invasion_standard_name" tooltip = "omni_rule_revant_invasion_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_revant_invasion_off')]"
+								blockoverride "name" { text = "omni_rule_revant_invasion_off_name" tooltip = "omni_rule_revant_invasion_off_desc" }
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_bottom = 12
+							omni_game_rule_heading = {
+								blockoverride "name" { text = "omni_rule_disaster_frequency_name" }
+								blockoverride "desc" { text = "omni_rule_disaster_frequency_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_disaster_frequency_standard')]"
+								blockoverride "name" { text = "omni_rule_disaster_frequency_standard_name" tooltip = "omni_rule_disaster_frequency_standard_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_disaster_frequency_reduced')]"
+								blockoverride "name" { text = "omni_rule_disaster_frequency_reduced_name" tooltip = "omni_rule_disaster_frequency_reduced_desc" }
+							}
+							game_rule_radio = {
+								datacontext = "[GetScriptedGui('omni_rule_disaster_frequency_frequent')]"
+								blockoverride "name" { text = "omni_rule_disaster_frequency_frequent_name" tooltip = "omni_rule_disaster_frequency_frequent_desc" }
+							}
+						}
+
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_larger_revolts')]"
+							blockoverride "name" { text = "omni_config_larger_revolts_name" }
+							blockoverride "desc" { text = "omni_config_larger_revolts_desc" }
+						}
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_seasonal_food')]"
+							blockoverride "name" { text = "omni_config_seasonal_food_name" }
+							blockoverride "desc" { text = "omni_config_seasonal_food_desc" }
+						}
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_ai_mercenaries')]"
+							blockoverride "name" { text = "omni_config_ai_mercenaries_name" }
+							blockoverride "desc" { text = "omni_config_ai_mercenaries_desc" }
+						}
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_ai_pop_movement')]"
+							blockoverride "name" { text = "omni_config_ai_pop_movement_name" }
+							blockoverride "desc" { text = "omni_config_ai_pop_movement_desc" }
+						}
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_ai_investment')]"
+							blockoverride "name" { text = "omni_config_ai_investment_name" }
+							blockoverride "desc" { text = "omni_config_ai_investment_desc" }
+						}
+						game_rule = {
+							datacontext = "[GetScriptedGui('omni_config_ai_loyalty')]"
+							blockoverride "name" { text = "omni_config_ai_loyalty_name" }
+							blockoverride "desc" { text = "omni_config_ai_loyalty_desc" }
+						}
+
+						expand = {}
+					}
+				}
 			}
 		}
 	}
