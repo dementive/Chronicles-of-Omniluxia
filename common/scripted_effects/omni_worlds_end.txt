@@ -1,0 +1,57 @@
+﻿# Country scope (RXD). The caller has revalidated the selected territory.
+omni_worlds_end_seize_coast = {
+	scope:omni_invasion_city.owner = { save_scope_as = omni_worlds_end_former_owner }
+	scope:omni_invasion_city = { set_owned_by = root }
+	if = {
+		limit = { scope:omni_invasion_city = { owner = root } }
+		set_variable = { name = omni_worlds_end_seat value = scope:omni_invasion_city }
+		set_variable = omni_worlds_end_seized
+		scope:omni_invasion_city = {
+			# The former owner can fight to take it back.
+			add_claim = scope:omni_worlds_end_former_owner
+		}
+		scope:omni_worlds_end_former_owner = { set_variable = omni_worlds_end_claimant }
+		scope:omni_invasion_city = {
+			if = {
+				limit = { has_province_rank = settlement }
+				set_city_status = city
+			}
+			if = {
+				limit = { NOT = { has_building = fortress_building } }
+				add_building_level = fortress_building
+			}
+			if = {
+				limit = { NOT = { has_building = port_building } }
+				add_building_level = port_building
+			}
+		}
+		set_capital = scope:omni_invasion_city
+		# The seizure needs no flight. Recall any flight still in the air and clear
+		# cooldowns, so the wyrm can take flight from his new seat in the next war.
+		if = {
+			limit = { exists = current_ruler }
+			current_ruler = {
+				if = {
+					limit = { omni_has_deployed_wyrm = yes }
+					omni_end_wyrm_flight = yes
+				}
+				remove_variable = omni_wyrm_flight_cooldown
+				remove_variable = omni_wyrm_landing_cooldown
+			}
+		}
+		if = { limit = { is_ai = yes } set_antagonist = yes }
+		trigger_event = { id = omni_worlds_end.3 }
+		every_country = {
+			limit = {
+				NOT = { tag = RXD }
+				has_land = yes
+				OR = {
+					this = scope:omni_worlds_end_former_owner
+					capital_scope = { is_in_morrigon = yes }
+				}
+			}
+			trigger_event = { id = omni_worlds_end.4 days = { 3 10 } }
+		}
+	}
+	else = { trigger_event = { id = omni_worlds_end.1 days = 30 } }
+}

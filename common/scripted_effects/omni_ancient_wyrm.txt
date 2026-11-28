@@ -6,68 +6,49 @@
 omni_deploy_wyrm = {
 	if = {
 		limit = { omni_can_deploy_wyrm = yes }
-		current_ruler = { save_scope_as = omni_wyrm_commander }
 		capital_scope = { save_scope_as = omni_wyrm_departure }
-		create_unit = {
-			name = omni_wyrm_army_name
-			location = scope:omni_wyrm_departure
-			sub_unit = omni_dragon
-			save_scope_as = omni_wyrm_army
+		omni_create_wyrm_flight = yes
+	}
+}
+
+# Country scope. The caller supplies the province and checks deployment eligibility.
+omni_create_wyrm_flight = {
+	current_ruler = { save_scope_as = omni_wyrm_commander }
+	create_unit = {
+		name = omni_wyrm_army_name
+		location = scope:omni_wyrm_departure
+		sub_unit = omni_dragon
+		save_scope_as = omni_wyrm_army
+	}
+	if = {
+		limit = {
+			exists = scope:omni_wyrm_army
+			scope:omni_wyrm_army = { any_sub_unit = { sub_unit_type = omni_dragon } }
 		}
-		if = {
-			limit = {
-				exists = scope:omni_wyrm_army
-				scope:omni_wyrm_army = { any_sub_unit = { sub_unit_type = omni_dragon } }
-			}
-			omni_fill_wyrm_army = yes
-			scope:omni_wyrm_army = {
-				set_as_commander = scope:omni_wyrm_commander
-			}
-			scope:omni_wyrm_commander = {
-				set_variable = omni_wyrm_in_flight
-				set_variable = { name = omni_wyrm_landing_cooldown days = 90 }
-				remove_variable = omni_wyrm_landed_cohorts
-				remove_variable = omni_wyrm_landed_strength
-			}
+		omni_fill_wyrm_army = yes
+		scope:omni_wyrm_army = { set_as_commander = scope:omni_wyrm_commander }
+		scope:omni_wyrm_commander = {
+			set_variable = omni_wyrm_in_flight
+			set_variable = { name = omni_wyrm_landing_cooldown days = 90 }
+			remove_variable = omni_wyrm_landed_cohorts
+			remove_variable = omni_wyrm_landed_strength
 		}
 	}
 }
 
-# The formation starts with one cohort; add the rest up to the cap.
+# The formation starts with one cohort; add the rest. A rested flight always
+# returns at full strength: 8 cohorts x 500 = 4,000.
 omni_fill_wyrm_army = {
 	scope:omni_wyrm_commander = { clear_variable_list = omni_wyrm_cohorts }
 	scope:omni_wyrm_army = {
-		if = {
-			limit = { scope:omni_wyrm_commander = { has_variable = omni_wyrm_landed_cohorts } }
-			set_local_variable = {
-				name = omni_wyrm_extra_cohorts
-				value = {
-					value = scope:omni_wyrm_commander.var:omni_wyrm_landed_cohorts
-					max = 8
-					subtract = 1
-				}
-			}
-			while = {
-				count = local_var:omni_wyrm_extra_cohorts
-				add_subunit = omni_dragon
-			}
-		}
-		else = {
-			while = {
-				count = 7
-				add_subunit = omni_dragon
-			}
+		while = {
+			count = 7
+			add_subunit = omni_dragon
 		}
 		every_sub_unit = {
 			limit = { sub_unit_type = omni_dragon }
-			if = {
-				limit = { scope:omni_wyrm_commander = { has_variable = omni_wyrm_landed_strength } }
-				add_subunit_strength = {
-					value = scope:omni_wyrm_commander.var:omni_wyrm_landed_strength
-					subtract = subunit_strength_percentage
-				}
-			}
-			else = { add_subunit_strength = 1 }
+			# The effect takes percentage points, while the strength getter returns a fraction.
+			add_subunit_strength = 100
 			save_scope_as = omni_wyrm_new_cohort
 			scope:omni_wyrm_commander = {
 				add_to_variable_list = { name = omni_wyrm_cohorts target = scope:omni_wyrm_new_cohort }
@@ -83,25 +64,33 @@ omni_land_wyrm = {
 	if = {
 		limit = { omni_can_land_wyrm = yes }
 		current_ruler = {
-			save_scope_as = omni_wyrm_landing_ruler
-			set_variable = { name = omni_wyrm_landed_cohorts value = 0 }
-			set_variable = { name = omni_wyrm_landed_strength value = 0 }
-			every_in_list = {
-				variable = omni_wyrm_cohorts
-				limit = { sub_unit_type = omni_dragon omni_wyrm_cohort_can_land = yes }
-				omni_record_landed_wyrm_cohort = yes
-			}
+			omni_store_wyrm_strength = yes
 			if = {
-				limit = { var:omni_wyrm_landed_cohorts > 0 }
-				change_variable = { name = omni_wyrm_landed_strength divide = var:omni_wyrm_landed_cohorts }
+				limit = { has_variable = omni_wyrm_landed_cohorts }
 				set_variable = { name = omni_wyrm_flight_cooldown days = 730 }
 				omni_end_wyrm_flight = yes
 			}
-			else = {
-				remove_variable = omni_wyrm_landed_cohorts
-				remove_variable = omni_wyrm_landed_strength
-			}
 		}
+	}
+}
+
+# Character scope. Callers check that all tracked dragon cohorts can be recalled.
+omni_store_wyrm_strength = {
+	save_scope_as = omni_wyrm_landing_ruler
+	set_variable = { name = omni_wyrm_landed_cohorts value = 0 }
+	set_variable = { name = omni_wyrm_landed_strength value = 0 }
+	every_in_list = {
+		variable = omni_wyrm_cohorts
+		limit = { sub_unit_type = omni_dragon }
+		omni_record_landed_wyrm_cohort = yes
+	}
+	if = {
+		limit = { var:omni_wyrm_landed_cohorts > 0 }
+		change_variable = { name = omni_wyrm_landed_strength divide = var:omni_wyrm_landed_cohorts }
+	}
+	else = {
+		remove_variable = omni_wyrm_landed_cohorts
+		remove_variable = omni_wyrm_landed_strength
 	}
 }
 
@@ -131,8 +120,9 @@ omni_end_wyrm_flight = {
 	remove_variable = omni_wyrm_in_flight
 }
 
-# Country scope. A lost flight is fatal once Sarthovar has secured a mainland
-# foothold. Until then, he survives the loss and has to recover before flying again.
+# Country scope. When the whole flight is gone, the dragon falls with it
+# $FATAL_CHANCE$ percent of the time; otherwise he retreats to his capital and
+# is grounded for two years. Battle wipeouts pass a chance, others pass 0.
 omni_wyrm_check_wipeout = {
 	if = {
 		limit = { exists = current_ruler }
@@ -147,14 +137,15 @@ omni_wyrm_check_wipeout = {
 				clear_variable_list = omni_wyrm_cohorts
 				remove_variable = omni_wyrm_in_flight
 				remove_variable = omni_wyrm_landing_cooldown
+				random = {
+					chance = $FATAL_CHANCE$
+					save_temporary_scope_as = omni_wyrm_slain
+					death = { death_reason = death_battle }
+				}
 				if = {
-					limit = {
-						has_variable = omni_ancient_wyrm
-						root = { tag = RXD NOT = { has_variable = omni_worlds_end_seized } }
-					}
+					limit = { NOT = { exists = scope:omni_wyrm_slain } }
 					set_variable = { name = omni_wyrm_flight_cooldown days = 730 }
 				}
-				else = { death = { death_reason = death_battle } }
 			}
 		}
 	}
