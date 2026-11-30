@@ -351,11 +351,12 @@ ob_launch_deep_host = {
     set_variable = { name = ob_deep_host_launched }
     # A great invasion already marching on us becomes the Deep Host.
     random_country = {
-        limit = { has_variable = is_drow_invasion_leader war_with = root }
+        limit = { NOT = { has_global_variable = omni_rule_no_drow_invasion } has_variable = is_drow_invasion_leader war_with = root }
         save_scope_as = ob_deep_leader
     }
     if = { limit = { exists = scope:ob_deep_leader } set_variable = { name = ob_deep_adopted } }
-    else = {
+    else_if = {
+        limit = { NOT = { has_global_variable = omni_rule_no_drow_invasion } }
         random_neighbour_country = { limit = { ob_deep_candidate = yes } save_scope_as = ob_deep_leader }
         if = { limit = { NOT = { exists = scope:ob_deep_leader } }
             ordered_country = {
@@ -366,7 +367,11 @@ ob_launch_deep_host = {
             }
         }
     }
-    if = { limit = { exists = scope:ob_deep_leader }
+    if = {
+        limit = {
+            NOT = { has_global_variable = omni_rule_no_drow_invasion }
+            exists = scope:ob_deep_leader
+        }
         set_variable = { name = ob_deep_enemy value = scope:ob_deep_leader }
         set_variable = { name = ob_deep_host_active }
         if = { limit = { NOT = { has_variable = ob_deep_adopted } }
@@ -430,7 +435,7 @@ ob_launch_deep_host = {
         else = { ob_resolve_deep_host = yes }
     }
     else = {
-        # No drow realm remains to send it: authored fallback.
+        # Resolve the mission if the Deep Host cannot muster.
         set_variable = { name = ob_deep_host_resolved }
         set_variable = { name = ob_deep_host_absent }
         trigger_event = { id = ob_order.704 }

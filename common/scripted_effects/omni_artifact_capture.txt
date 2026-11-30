@@ -1,109 +1,115 @@
-﻿# Capture-on-death. When an artifact bearer dies, the dead bearer's country always
-# loses the army modifier. If that country is at war, a war enemy seizes the
-# artifact 25% of the time and the other 75% it is lost in the fighting. A bearer
-# who dies in peacetime leaves the artifact to the realm's treasury.
-# (Equipping destroys the treasure, so the artifact is rebuilt from
-# omni_artifact_recreate_<key> rather than looked up in a treasury.)
-
-# scope:omni_art_dead_country set. $TREASURE$ = treasure key, $ARMY$ = army modifier.
-omni_artifact_lose_treasure = {
-	scope:omni_art_dead_country = { remove_country_modifier = $ARMY$ }
-	if = {
-		limit = { scope:omni_art_dead_country = { war = yes } }
-		random_list = {
-			25 = {
-				scope:omni_art_dead_country = { random_countries_at_war_with = { save_scope_as = omni_art_captor } }
-				if = { limit = { exists = scope:omni_art_captor } scope:omni_art_captor = { omni_artifact_recreate_$TREASURE$ = yes } }
-			}
-			75 = { }
-		}
-	}
-	else = { scope:omni_art_dead_country = { omni_artifact_recreate_$TREASURE$ = yes } }
-}
-
-# ROOT = dead character. Each artifact is checked separately, so a bearer
-# carrying several of them resolves all of them.
-omni_artifact_on_death_capture = {
-	if = { limit = { exists = country } country = { save_scope_as = omni_art_dead_country } }
+﻿# Character scope. Equipped artifacts are represented by item flags while the
+# treasury treasure is absent. Remove both item layers and restore that treasure
+# to the issuing realm. An existing treasure can indicate a stale inventory flag.
+omni_return_departing_artifact = {
 	if = {
 		limit = {
-			exists = scope:omni_art_dead_country
-			NOT = { has_variable = is_the_revant }
-			omni_wears_revant_helmet = yes
+			OR = {
+				has_item = { item_ID = item_artifact_$KEY$ }
+				is_target_in_variable_list = { name = equiped_item_list target = flag:item_artifact_$KEY$ }
+			}
 		}
-		omni_artifact_lose_treasure = { TREASURE = revant_helmet ARMY = item_artifact_revant_helmet_army }
+		remove_list_variable = { name = item_list target = flag:item_artifact_$KEY$ }
+		remove_list_variable = { name = equiped_item_list target = flag:item_artifact_$KEY$ }
+		remove_character_modifier = item_artifact_$KEY$_modifier
+		scope:omni_inventory_realm = {
+			remove_country_modifier = item_artifact_$KEY$_army
+			if = {
+				limit = { NOT = { exists = treasure:$KEY$ } }
+				$RESTORE$ = yes
+			}
+		}
 	}
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_Cyrogley_crown_of_eagalia } } omni_artifact_lose_treasure = { TREASURE = Cyrogley_crown_of_eagalia ARMY = item_artifact_Cyrogley_crown_of_eagalia_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_mother_warrior_mace } } omni_artifact_lose_treasure = { TREASURE = treasure_mother_warrior_mace ARMY = item_artifact_treasure_mother_warrior_mace_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_soul_reaver } } omni_artifact_lose_treasure = { TREASURE = treasure_soul_reaver ARMY = item_artifact_treasure_soul_reaver_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_deathraze } } omni_artifact_lose_treasure = { TREASURE = treasure_deathraze ARMY = item_artifact_treasure_deathraze_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_godslayer } } omni_artifact_lose_treasure = { TREASURE = treasure_godslayer ARMY = item_artifact_treasure_godslayer_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_king_defend } } omni_artifact_lose_treasure = { TREASURE = treasure_king_defend ARMY = item_artifact_treasure_king_defend_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_unmaker } } omni_artifact_lose_treasure = { TREASURE = treasure_unmaker ARMY = item_artifact_treasure_unmaker_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_arrows_of_ghadione } } omni_artifact_lose_treasure = { TREASURE = treasure_arrows_of_ghadione ARMY = item_artifact_treasure_arrows_of_ghadione_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_zani_vetalian_serpent } } omni_artifact_lose_treasure = { TREASURE = treasure_zani_vetalian_serpent ARMY = item_artifact_treasure_zani_vetalian_serpent_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_iron_crown_of_herue } } omni_artifact_lose_treasure = { TREASURE = iron_crown_of_herue ARMY = item_artifact_iron_crown_of_herue_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_Dunydurcerg_royal_scale } } omni_artifact_lose_treasure = { TREASURE = treasure_Dunydurcerg_royal_scale ARMY = item_artifact_treasure_Dunydurcerg_royal_scale_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_Piorun_lightning_bolt_bottle } } omni_artifact_lose_treasure = { TREASURE = treasure_Piorun_lightning_bolt_bottle ARMY = item_artifact_treasure_Piorun_lightning_bolt_bottle_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_Shield_krak } } omni_artifact_lose_treasure = { TREASURE = treasure_Shield_krak ARMY = item_artifact_treasure_Shield_krak_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_agony_band } } omni_artifact_lose_treasure = { TREASURE = treasure_agony_band ARMY = item_artifact_treasure_agony_band_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_amulet_life } } omni_artifact_lose_treasure = { TREASURE = treasure_amulet_life ARMY = item_artifact_treasure_amulet_life_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_arcane_doomblade } } omni_artifact_lose_treasure = { TREASURE = treasure_arcane_doomblade ARMY = item_artifact_treasure_arcane_doomblade_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_ascendic_diadem } } omni_artifact_lose_treasure = { TREASURE = treasure_ascendic_diadem ARMY = item_artifact_treasure_ascendic_diadem_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_axe_of_Fiorinoes } } omni_artifact_lose_treasure = { TREASURE = treasure_axe_of_Fiorinoes ARMY = item_artifact_treasure_axe_of_Fiorinoes_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_blade_night } } omni_artifact_lose_treasure = { TREASURE = treasure_blade_night ARMY = item_artifact_treasure_blade_night_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_chalice_blood } } omni_artifact_lose_treasure = { TREASURE = treasure_chalice_blood ARMY = item_artifact_treasure_chalice_blood_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_cloak_shadows } } omni_artifact_lose_treasure = { TREASURE = treasure_cloak_shadows ARMY = item_artifact_treasure_cloak_shadows_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_czarnopani_tear } } omni_artifact_lose_treasure = { TREASURE = treasure_czarnopani_tear ARMY = item_artifact_treasure_czarnopani_tear_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_dragon_blade } } omni_artifact_lose_treasure = { TREASURE = treasure_dragon_blade ARMY = item_artifact_treasure_dragon_blade_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_eternity_shield } } omni_artifact_lose_treasure = { TREASURE = treasure_eternity_shield ARMY = item_artifact_treasure_eternity_shield_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_eye_storm } } omni_artifact_lose_treasure = { TREASURE = treasure_eye_storm ARMY = item_artifact_treasure_eye_storm_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_fear_disc } } omni_artifact_lose_treasure = { TREASURE = treasure_fear_disc ARMY = item_artifact_treasure_fear_disc_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_fire_fleece } } omni_artifact_lose_treasure = { TREASURE = treasure_fire_fleece ARMY = item_artifact_treasure_fire_fleece_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_flame_chalice } } omni_artifact_lose_treasure = { TREASURE = treasure_flame_chalice ARMY = item_artifact_treasure_flame_chalice_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_grom_axe } } omni_artifact_lose_treasure = { TREASURE = treasure_grom_axe ARMY = item_artifact_treasure_grom_axe_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_helm_ancients } } omni_artifact_lose_treasure = { TREASURE = treasure_helm_ancients ARMY = item_artifact_treasure_helm_ancients_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_helm_of_the_mother_warrior } } omni_artifact_lose_treasure = { TREASURE = treasure_helm_of_the_mother_warrior ARMY = item_artifact_treasure_helm_of_the_mother_warrior_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_hobgob_droitra_dagger } } omni_artifact_lose_treasure = { TREASURE = treasure_hobgob_droitra_dagger ARMY = item_artifact_treasure_hobgob_droitra_dagger_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_gilded_axe_dimnas } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_gilded_axe_dimnas ARMY = item_artifact_treasure_omni_gilded_axe_dimnas_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_spearhead_spear_wind } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_spearhead_spear_wind ARMY = item_artifact_treasure_omni_spearhead_spear_wind_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_copper_aegis_usreva } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_copper_aegis_usreva ARMY = item_artifact_treasure_omni_copper_aegis_usreva_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_peaked_helm_aydar } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_peaked_helm_aydar ARMY = item_artifact_treasure_omni_peaked_helm_aydar_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_moon_collar_jelenia } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_moon_collar_jelenia ARMY = item_artifact_treasure_omni_moon_collar_jelenia_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_golden_bough_sidhwenthal } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_golden_bough_sidhwenthal ARMY = item_artifact_treasure_omni_golden_bough_sidhwenthal_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_gold_band_dyddri } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_gold_band_dyddri ARMY = item_artifact_treasure_omni_gold_band_dyddri_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_mantle_istrilneth } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_mantle_istrilneth ARMY = item_artifact_treasure_omni_mantle_istrilneth_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_cuirass_uttarasmake } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_cuirass_uttarasmake ARMY = item_artifact_treasure_omni_cuirass_uttarasmake_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_bronze_helm_lanieonguth } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_bronze_helm_lanieonguth ARMY = item_artifact_treasure_omni_bronze_helm_lanieonguth_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_twin_serpent_wand } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_twin_serpent_wand ARMY = item_artifact_treasure_omni_twin_serpent_wand_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_oath_ring_falmankia } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_oath_ring_falmankia ARMY = item_artifact_treasure_omni_oath_ring_falmankia_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_spore_staff_tzagrin } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_spore_staff_tzagrin ARMY = item_artifact_treasure_omni_spore_staff_tzagrin_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_omni_boar_horn_killdrukaath } } omni_artifact_lose_treasure = { TREASURE = treasure_omni_boar_horn_killdrukaath ARMY = item_artifact_treasure_omni_boar_horn_killdrukaath_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_horn_beasts } } omni_artifact_lose_treasure = { TREASURE = treasure_horn_beasts ARMY = item_artifact_treasure_horn_beasts_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_invisible_ring } } omni_artifact_lose_treasure = { TREASURE = treasure_invisible_ring ARMY = item_artifact_treasure_invisible_ring_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_jeddiah_wiseman_scroll } } omni_artifact_lose_treasure = { TREASURE = treasure_jeddiah_wiseman_scroll ARMY = item_artifact_treasure_jeddiah_wiseman_scroll_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_kings_heart } } omni_artifact_lose_treasure = { TREASURE = treasure_kings_heart ARMY = item_artifact_treasure_kings_heart_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_kinone_bowl_of_plenty } } omni_artifact_lose_treasure = { TREASURE = treasure_kinone_bowl_of_plenty ARMY = item_artifact_treasure_kinone_bowl_of_plenty_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_krak_diadem } } omni_artifact_lose_treasure = { TREASURE = treasure_krak_diadem ARMY = item_artifact_treasure_krak_diadem_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_krak_slain_dragon_skull } } omni_artifact_lose_treasure = { TREASURE = treasure_krak_slain_dragon_skull ARMY = item_artifact_treasure_krak_slain_dragon_skull_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_lantern_of_Trajan } } omni_artifact_lose_treasure = { TREASURE = treasure_lantern_of_Trajan ARMY = item_artifact_treasure_lantern_of_Trajan_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_lech_cape } } omni_artifact_lose_treasure = { TREASURE = treasure_lech_cape ARMY = item_artifact_treasure_lech_cape_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_martyr } } omni_artifact_lose_treasure = { TREASURE = treasure_martyr ARMY = item_artifact_treasure_martyr_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_mending_cloak } } omni_artifact_lose_treasure = { TREASURE = treasure_mending_cloak ARMY = item_artifact_treasure_mending_cloak_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_nuvians_robe_orcanite } } omni_artifact_lose_treasure = { TREASURE = treasure_nuvians_robe_orcanite ARMY = item_artifact_treasure_nuvians_robe_orcanite_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_orb_knowledge } } omni_artifact_lose_treasure = { TREASURE = treasure_orb_knowledge ARMY = item_artifact_treasure_orb_knowledge_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_primal_maul } } omni_artifact_lose_treasure = { TREASURE = treasure_primal_maul ARMY = item_artifact_treasure_primal_maul_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_ring_of_feelings } } omni_artifact_lose_treasure = { TREASURE = treasure_ring_of_feelings ARMY = item_artifact_treasure_ring_of_feelings_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_ring_power } } omni_artifact_lose_treasure = { TREASURE = treasure_ring_power ARMY = item_artifact_treasure_ring_power_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_roldalls_shield } } omni_artifact_lose_treasure = { TREASURE = treasure_roldalls_shield ARMY = item_artifact_treasure_roldalls_shield_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_ros_bow } } omni_artifact_lose_treasure = { TREASURE = treasure_ros_bow ARMY = item_artifact_treasure_ros_bow_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_spear_krak } } omni_artifact_lose_treasure = { TREASURE = treasure_spear_krak ARMY = item_artifact_treasure_spear_krak_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_staff_elements } } omni_artifact_lose_treasure = { TREASURE = treasure_staff_elements ARMY = item_artifact_treasure_staff_elements_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_sword_of_artheousan } } omni_artifact_lose_treasure = { TREASURE = treasure_sword_of_artheousan ARMY = item_artifact_treasure_sword_of_artheousan_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_sword_of_the_victory_goddess } } omni_artifact_lose_treasure = { TREASURE = treasure_sword_of_the_victory_goddess ARMY = item_artifact_treasure_sword_of_the_victory_goddess_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_sword_rebels } } omni_artifact_lose_treasure = { TREASURE = treasure_sword_rebels ARMY = item_artifact_treasure_sword_rebels_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_tablet_transformation } } omni_artifact_lose_treasure = { TREASURE = treasure_tablet_transformation ARMY = item_artifact_treasure_tablet_transformation_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_witomir_greeting } } omni_artifact_lose_treasure = { TREASURE = treasure_witomir_greeting ARMY = item_artifact_treasure_witomir_greeting_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_wolf_tooth } } omni_artifact_lose_treasure = { TREASURE = treasure_wolf_tooth ARMY = item_artifact_treasure_wolf_tooth_army } }
-	if = { limit = { exists = scope:omni_art_dead_country has_item = { item_ID = item_artifact_treasure_zehia_horse_saddle } } omni_artifact_lose_treasure = { TREASURE = treasure_zehia_horse_saddle ARMY = item_artifact_treasure_zehia_horse_saddle_army } }
+}
+
+omni_return_departing_artifacts = {
+	# The Revant's original helmet is a scripted defeat reward.
+	if = {
+		limit = { has_variable = is_the_revant is_alive = no }
+		remove_list_variable = { name = item_list target = flag:item_artifact_revant_helmet }
+		remove_list_variable = { name = equiped_item_list target = flag:item_artifact_revant_helmet }
+		scope:omni_inventory_realm = { remove_country_modifier = item_artifact_revant_helmet_army }
+	}
+	else = {
+		omni_return_departing_artifact = { KEY = revant_helmet RESTORE = omni_artifact_recreate_revant_helmet }
+	}
+	omni_return_departing_artifact = { KEY = Cyrogley_crown_of_eagalia RESTORE = omni_artifact_recreate_Cyrogley_crown_of_eagalia }
+	omni_return_departing_artifact = { KEY = arteon_blood_drinker_blade RESTORE = omni_artifact_recreate_arteon_blood_drinker_blade }
+	omni_return_departing_artifact = { KEY = arteon_vampire_slayer_blade RESTORE = omni_artifact_recreate_arteon_vampire_slayer_blade }
+	omni_return_departing_artifact = { KEY = iron_crown_of_herue RESTORE = omni_artifact_recreate_iron_crown_of_herue }
+	omni_return_departing_artifact = { KEY = ob_bastion_shield RESTORE = ob_store_bastion_shield }
+	omni_return_departing_artifact = { KEY = ob_lord_protector_sword RESTORE = ob_store_lord_protector_sword }
+	omni_return_departing_artifact = { KEY = ob_rimebound_blade RESTORE = omni_artifact_recreate_ob_rimebound_blade }
+	omni_return_departing_artifact = { KEY = treasure_Dunydurcerg_royal_scale RESTORE = omni_artifact_recreate_treasure_Dunydurcerg_royal_scale }
+	omni_return_departing_artifact = { KEY = treasure_Piorun_lightning_bolt_bottle RESTORE = omni_artifact_recreate_treasure_Piorun_lightning_bolt_bottle }
+	omni_return_departing_artifact = { KEY = treasure_Shield_krak RESTORE = omni_artifact_recreate_treasure_Shield_krak }
+	omni_return_departing_artifact = { KEY = treasure_agony_band RESTORE = omni_artifact_recreate_treasure_agony_band }
+	omni_return_departing_artifact = { KEY = treasure_amulet_life RESTORE = omni_artifact_recreate_treasure_amulet_life }
+	omni_return_departing_artifact = { KEY = treasure_arcane_doomblade RESTORE = omni_artifact_recreate_treasure_arcane_doomblade }
+	omni_return_departing_artifact = { KEY = treasure_arrows_of_ghadione RESTORE = omni_artifact_recreate_treasure_arrows_of_ghadione }
+	omni_return_departing_artifact = { KEY = treasure_ascendic_diadem RESTORE = omni_artifact_recreate_treasure_ascendic_diadem }
+	omni_return_departing_artifact = { KEY = treasure_axe_of_Fiorinoes RESTORE = omni_artifact_recreate_treasure_axe_of_Fiorinoes }
+	omni_return_departing_artifact = { KEY = treasure_blade_night RESTORE = omni_artifact_recreate_treasure_blade_night }
+	omni_return_departing_artifact = { KEY = treasure_chalice_blood RESTORE = omni_artifact_recreate_treasure_chalice_blood }
+	omni_return_departing_artifact = { KEY = treasure_cloak_shadows RESTORE = omni_artifact_recreate_treasure_cloak_shadows }
+	omni_return_departing_artifact = { KEY = treasure_czarnopani_tear RESTORE = omni_artifact_recreate_treasure_czarnopani_tear }
+	omni_return_departing_artifact = { KEY = treasure_deathraze RESTORE = omni_artifact_recreate_treasure_deathraze }
+	omni_return_departing_artifact = { KEY = treasure_dragon_blade RESTORE = omni_artifact_recreate_treasure_dragon_blade }
+	omni_return_departing_artifact = { KEY = treasure_eptelon_sword RESTORE = omni_artifact_recreate_treasure_eptelon_sword }
+	omni_return_departing_artifact = { KEY = treasure_eternity_shield RESTORE = omni_artifact_recreate_treasure_eternity_shield }
+	omni_return_departing_artifact = { KEY = treasure_eye_storm RESTORE = omni_artifact_recreate_treasure_eye_storm }
+	omni_return_departing_artifact = { KEY = treasure_fear_disc RESTORE = omni_artifact_recreate_treasure_fear_disc }
+	omni_return_departing_artifact = { KEY = treasure_fire_fleece RESTORE = omni_artifact_recreate_treasure_fire_fleece }
+	omni_return_departing_artifact = { KEY = treasure_flame_chalice RESTORE = omni_artifact_recreate_treasure_flame_chalice }
+	omni_return_departing_artifact = { KEY = treasure_godslayer RESTORE = omni_artifact_recreate_treasure_godslayer }
+	omni_return_departing_artifact = { KEY = treasure_grom_axe RESTORE = omni_artifact_recreate_treasure_grom_axe }
+	omni_return_departing_artifact = { KEY = treasure_helm_ancients RESTORE = omni_artifact_recreate_treasure_helm_ancients }
+	omni_return_departing_artifact = { KEY = treasure_helm_of_the_mother_warrior RESTORE = omni_artifact_recreate_treasure_helm_of_the_mother_warrior }
+	omni_return_departing_artifact = { KEY = treasure_hobgob_droitra_dagger RESTORE = omni_artifact_recreate_treasure_hobgob_droitra_dagger }
+	omni_return_departing_artifact = { KEY = treasure_horn_beasts RESTORE = omni_artifact_recreate_treasure_horn_beasts }
+	omni_return_departing_artifact = { KEY = treasure_invisible_ring RESTORE = omni_artifact_recreate_treasure_invisible_ring }
+	omni_return_departing_artifact = { KEY = treasure_jeddiah_wiseman_scroll RESTORE = omni_artifact_recreate_treasure_jeddiah_wiseman_scroll }
+	omni_return_departing_artifact = { KEY = treasure_king_defend RESTORE = omni_artifact_recreate_treasure_king_defend }
+	omni_return_departing_artifact = { KEY = treasure_kings_heart RESTORE = omni_artifact_recreate_treasure_kings_heart }
+	omni_return_departing_artifact = { KEY = treasure_kinone_bowl_of_plenty RESTORE = omni_artifact_recreate_treasure_kinone_bowl_of_plenty }
+	omni_return_departing_artifact = { KEY = treasure_krak_diadem RESTORE = omni_artifact_recreate_treasure_krak_diadem }
+	omni_return_departing_artifact = { KEY = treasure_krak_slain_dragon_skull RESTORE = omni_artifact_recreate_treasure_krak_slain_dragon_skull }
+	omni_return_departing_artifact = { KEY = treasure_lantern_of_Trajan RESTORE = omni_artifact_recreate_treasure_lantern_of_Trajan }
+	omni_return_departing_artifact = { KEY = treasure_lech_cape RESTORE = omni_artifact_recreate_treasure_lech_cape }
+	omni_return_departing_artifact = { KEY = treasure_martyr RESTORE = omni_artifact_recreate_treasure_martyr }
+	omni_return_departing_artifact = { KEY = treasure_mending_cloak RESTORE = omni_artifact_recreate_treasure_mending_cloak }
+	omni_return_departing_artifact = { KEY = treasure_mother_warrior_mace RESTORE = omni_artifact_recreate_treasure_mother_warrior_mace }
+	omni_return_departing_artifact = { KEY = treasure_nuvians_robe_orcanite RESTORE = omni_artifact_recreate_treasure_nuvians_robe_orcanite }
+	omni_return_departing_artifact = { KEY = treasure_omni_boar_horn_killdrukaath RESTORE = omni_artifact_recreate_treasure_omni_boar_horn_killdrukaath }
+	omni_return_departing_artifact = { KEY = treasure_omni_bronze_helm_lanieonguth RESTORE = omni_artifact_recreate_treasure_omni_bronze_helm_lanieonguth }
+	omni_return_departing_artifact = { KEY = treasure_omni_copper_aegis_usreva RESTORE = omni_artifact_recreate_treasure_omni_copper_aegis_usreva }
+	omni_return_departing_artifact = { KEY = treasure_omni_cuirass_uttarasmake RESTORE = omni_artifact_recreate_treasure_omni_cuirass_uttarasmake }
+	omni_return_departing_artifact = { KEY = treasure_omni_gilded_axe_dimnas RESTORE = omni_artifact_recreate_treasure_omni_gilded_axe_dimnas }
+	omni_return_departing_artifact = { KEY = treasure_omni_gold_band_dyddri RESTORE = omni_artifact_recreate_treasure_omni_gold_band_dyddri }
+	omni_return_departing_artifact = { KEY = treasure_omni_golden_bough_sidhwenthal RESTORE = omni_artifact_recreate_treasure_omni_golden_bough_sidhwenthal }
+	omni_return_departing_artifact = { KEY = treasure_omni_mantle_istrilneth RESTORE = omni_artifact_recreate_treasure_omni_mantle_istrilneth }
+	omni_return_departing_artifact = { KEY = treasure_omni_moon_collar_jelenia RESTORE = omni_artifact_recreate_treasure_omni_moon_collar_jelenia }
+	omni_return_departing_artifact = { KEY = treasure_omni_oath_ring_falmankia RESTORE = omni_artifact_recreate_treasure_omni_oath_ring_falmankia }
+	omni_return_departing_artifact = { KEY = treasure_omni_peaked_helm_aydar RESTORE = omni_artifact_recreate_treasure_omni_peaked_helm_aydar }
+	omni_return_departing_artifact = { KEY = treasure_omni_spearhead_spear_wind RESTORE = omni_artifact_recreate_treasure_omni_spearhead_spear_wind }
+	omni_return_departing_artifact = { KEY = treasure_omni_spore_staff_tzagrin RESTORE = omni_artifact_recreate_treasure_omni_spore_staff_tzagrin }
+	omni_return_departing_artifact = { KEY = treasure_omni_twin_serpent_wand RESTORE = omni_artifact_recreate_treasure_omni_twin_serpent_wand }
+	omni_return_departing_artifact = { KEY = treasure_orb_knowledge RESTORE = omni_artifact_recreate_treasure_orb_knowledge }
+	omni_return_departing_artifact = { KEY = treasure_primal_maul RESTORE = omni_artifact_recreate_treasure_primal_maul }
+	omni_return_departing_artifact = { KEY = treasure_ring_of_feelings RESTORE = omni_artifact_recreate_treasure_ring_of_feelings }
+	omni_return_departing_artifact = { KEY = treasure_ring_power RESTORE = omni_artifact_recreate_treasure_ring_power }
+	omni_return_departing_artifact = { KEY = treasure_roldalls_shield RESTORE = omni_artifact_recreate_treasure_roldalls_shield }
+	omni_return_departing_artifact = { KEY = treasure_ros_bow RESTORE = omni_artifact_recreate_treasure_ros_bow }
+	omni_return_departing_artifact = { KEY = treasure_soul_reaver RESTORE = omni_artifact_recreate_treasure_soul_reaver }
+	omni_return_departing_artifact = { KEY = treasure_spear_krak RESTORE = omni_artifact_recreate_treasure_spear_krak }
+	omni_return_departing_artifact = { KEY = treasure_staff_elements RESTORE = omni_artifact_recreate_treasure_staff_elements }
+	omni_return_departing_artifact = { KEY = treasure_sword_of_artheousan RESTORE = omni_artifact_recreate_treasure_sword_of_artheousan }
+	omni_return_departing_artifact = { KEY = treasure_sword_of_the_victory_goddess RESTORE = omni_artifact_recreate_treasure_sword_of_the_victory_goddess }
+	omni_return_departing_artifact = { KEY = treasure_sword_rebels RESTORE = omni_artifact_recreate_treasure_sword_rebels }
+	omni_return_departing_artifact = { KEY = treasure_tablet_transformation RESTORE = omni_artifact_recreate_treasure_tablet_transformation }
+	omni_return_departing_artifact = { KEY = treasure_unmaker RESTORE = omni_artifact_recreate_treasure_unmaker }
+	omni_return_departing_artifact = { KEY = treasure_witomir_greeting RESTORE = omni_artifact_recreate_treasure_witomir_greeting }
+	omni_return_departing_artifact = { KEY = treasure_wolf_tooth RESTORE = omni_artifact_recreate_treasure_wolf_tooth }
+	omni_return_departing_artifact = { KEY = treasure_zani_vetalian_serpent RESTORE = omni_artifact_recreate_treasure_zani_vetalian_serpent }
+	omni_return_departing_artifact = { KEY = treasure_zehia_horse_saddle RESTORE = omni_artifact_recreate_treasure_zehia_horse_saddle }
 }

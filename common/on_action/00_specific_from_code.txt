@@ -161,6 +161,12 @@ on_siege_won = { #Only triggers if sieging army has a commander (which is also R
 #scope:former_ruler, root = country,
 #same as on_ruler_change, but called before switching
 on_reign_ending = { 
+	effect = {
+		if = {
+			limit = { exists = scope:former_ruler scope:former_ruler = { is_alive = yes } }
+			scope:former_ruler = { omni_reclaim_realm_inventory = { REALM = root } }
+		}
+	}
 	on_actions = {
 		on_republic_reign_ending #NOTE: This has every party set a random agenda on reign end. This is needed.
 	}
@@ -187,9 +193,17 @@ on_ruler_change = {
 			limit = { exists = scope:former_ruler scope:former_ruler = { has_variable = on_omni_adventure } }
 			scope:former_ruler = { omni_adventure_abort_effect = yes }
 		}
-		# The national loadout belongs to the realm, so it survives the ruler who
-		# bought it: hand the personal layers from the outgoing ruler to the
-		# incoming one and leave the country's _army layers in place.
+		# Recover inventory from successions that bypass on_reign_ending.
+		if = {
+			limit = {
+				exists = scope:former_ruler
+				NOT = { current_ruler = scope:former_ruler }
+				scope:former_ruler = { is_alive = yes employer = root }
+			}
+			scope:former_ruler = { omni_reclaim_realm_inventory = { REALM = root } }
+		}
+		omni_issue_recovered_inventory = yes
+		# Move the national loadout's personal layers to the new ruler.
 		omni_army_transfer_loadout = yes
 		if = {
 			limit = {
@@ -526,16 +540,6 @@ on_character_death = {
 	###Section 6: Various Fixes
 	effect = {
 		if = { limit = { has_variable = on_omni_adventure is_ruler = yes } omni_adventure_abort_effect = yes }
-		# Artifact capture-on-death: if an artifact-bearing commander/ruler falls
-		# while their realm is at war, a war enemy may seize the artifact (25%),
-		# otherwise it is destroyed. No-op unless the character bears an artifact.
-		if = {
-			limit = {
-				exists = country
-				OR = { is_ruler = yes is_general = yes is_admiral = yes }
-			}
-			omni_artifact_on_death_capture = yes
-		}
 		###Section 0.01 Foreign holdings removal before inheritance
 		if = {
 		  limit = {
@@ -1201,24 +1205,7 @@ on_character_death = {
 			limit = { has_trait =  skull_curse_trait }
 			omni_raise_skull_curse_wraith = yes
 		}
-		if = {
-			limit = {
-				has_variable_list = item_list
-				exists = employer
-				employer = {
-					exists = current_ruler
-					NOT = { current_ruler = root }
-				}
-			}
-			employer = {
-				current_ruler = {
-					transfer_all_items_to = {
-						transfer_from = root
-						transfer_to = this
-					}
-				}
-			}
-		}
+		omni_reclaim_realm_inventory = { REALM = employer }
 	}
 }
 
@@ -1685,6 +1672,7 @@ on_being_imprisoned = {
 
 on_move_country = { #scope:old_country is the origin country
 	effect = {
+		omni_reclaim_realm_inventory = { REALM = scope:old_country }
 		clear_ambition_effect = yes
 		clear_loyalty_effect = yes #IMP19C NOTE: THIS EFFECT SHOULD BE UPDATED!
 		if = {

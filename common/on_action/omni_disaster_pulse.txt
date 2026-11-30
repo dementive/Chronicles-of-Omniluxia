@@ -1,10 +1,31 @@
-﻿# The season calendar runs annually, and each country rolls for incidents on a random day.
+﻿# The yearly country pulse starts in January. At each season boundary the
+# first surviving landed country applies the world effects.
 yearly_country_pulse = {
 	on_actions = {
-		omni_disaster_seasons_effect
+		delay = { days = 151 }
+		omni_summer_pulse
+		delay = { days = 334 }
+		omni_winter_food_pulse
 		delay = { days = { 1 364 } }
 		omni_disaster_frequency_pulse
 	}
+}
+
+omni_summer_pulse = {
+	trigger = {
+		has_land = yes
+		NOT = { has_global_variable = harvest_summer_var }
+	}
+	events = { omni_disaster.18 }
+}
+
+omni_winter_food_pulse = {
+	trigger = {
+		has_land = yes
+		has_global_variable = omni_rule_seasonal_food
+		NOT = { has_global_variable = omni_food_winter_applied }
+	}
+	events = { harvest.1 }
 }
 
 omni_disaster_frequency_pulse = {
@@ -13,22 +34,6 @@ omni_disaster_frequency_pulse = {
 		omni_yearly_disaster_pulse
 		omni_yearly_disaster_pulse_reduced
 		omni_yearly_disaster_pulse_frequent
-	}
-}
-
-omni_disaster_seasons_effect = {
-	effect = {
-		if = {
-			limit = {
-				NOT = { has_global_variable = omni_season_cycle_queued }
-			}
-			set_global_variable = { name = omni_season_cycle_queued days = 350 }
-			trigger_event = { id = omni_disaster.18 days = 148 }
-			if = {
-				limit = { has_global_variable = omni_rule_seasonal_food }
-				trigger_event = { id = harvest.1 days = 333 }
-			}
-		}
 	}
 }
 

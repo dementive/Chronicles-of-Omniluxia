@@ -1,6 +1,23 @@
 ﻿# Named children keep equipment work out of the shared pulse's effect block.
 omni_item_registry_monthly_pulse = {
-    effect = { omni_ensure_item_registry = yes omni_ai_ruler_item_catchup = yes }
+    effect = {
+        # Recover items still held by retired rulers in existing saves.
+        if = {
+            limit = { NOT = { has_variable = omni_retired_inventory_recovered } }
+            set_variable = omni_retired_inventory_recovered
+            every_character = {
+                limit = {
+                    is_ruler = no
+                    has_character_modifier = retired_ruler
+                    OR = { has_variable_list = item_list has_variable_list = equiped_item_list }
+                }
+                omni_reclaim_realm_inventory = { REALM = root }
+            }
+        }
+        omni_issue_recovered_inventory = yes
+        omni_ensure_item_registry = yes
+        omni_ai_ruler_item_catchup = yes
+    }
 }
 omni_ai_ruler_equipment_yearly_pulse = {
     trigger = { is_ai = yes exists = current_ruler }

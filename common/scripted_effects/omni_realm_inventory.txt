@@ -1,0 +1,103 @@
+﻿# Character scope. The caller supplies the realm that issued the equipment.
+omni_reclaim_realm_inventory = {
+	if = {
+		limit = {
+			OR = { has_variable_list = item_list has_variable_list = equiped_item_list }
+			exists = $REALM$
+			# Annexation can leave a country scope usable after its realm is gone.
+			$REALM$ = { has_land = yes }
+		}
+		$REALM$ = { save_scope_as = omni_inventory_realm }
+		omni_store_departing_inventory = yes
+	}
+}
+
+omni_store_departing_inventory = {
+	save_scope_as = omni_departing_bearer
+	hidden_effect = {
+		omni_return_departing_artifacts = yes
+		if = {
+			limit = { has_variable_list = equiped_item_list }
+			if = {
+				limit = { is_alive = yes }
+				clear_variable_list = omni_gen_item_dispatch_queue
+				clear_variable_list = omni_gen_layer_sync_queue
+			}
+			every_in_list = {
+				variable = equiped_item_list
+				scope:omni_departing_bearer = {
+					set_variable = { name = omni_removed_combat_item value = prev }
+					if = {
+						limit = { has_variable = omni_removed_combat_item }
+						omni_remove_fixed_combat_item_layers_by_var = yes
+						if = {
+							limit = { is_alive = yes }
+							add_to_variable_list = { name = omni_gen_layer_strip_queue target = var:omni_removed_combat_item }
+						}
+						remove_variable = omni_removed_combat_item
+					}
+				}
+			}
+			if = { limit = { is_alive = yes } trigger_event = { id = omni_item_dispatch.2 } }
+		}
+		clear_variable_list = equiped_item_list
+		every_in_list = {
+			variable = item_list
+			scope:omni_inventory_realm = {
+				if = {
+					limit = {
+						NOR = {
+							is_target_in_variable_list = { name = omni_recovered_inventory target = prev }
+							AND = { has_variable = omni_army_slot_weapon var:omni_army_slot_weapon = prev }
+							AND = { has_variable = omni_army_slot_ranged var:omni_army_slot_ranged = prev }
+							AND = { has_variable = omni_army_slot_armour var:omni_army_slot_armour = prev }
+							AND = { has_variable = omni_army_slot_shield var:omni_army_slot_shield = prev }
+							AND = { has_variable = omni_personal_slot_emblem var:omni_personal_slot_emblem = prev }
+							AND = { has_variable = omni_personal_slot_trinket var:omni_personal_slot_trinket = prev }
+						}
+					}
+					add_to_variable_list = { name = omni_recovered_inventory target = prev }
+				}
+			}
+		}
+		clear_variable_list = item_list
+		scope:omni_inventory_realm = {
+			if = {
+				limit = {
+					exists = current_ruler
+					NOT = { current_ruler = scope:omni_departing_bearer }
+				}
+				omni_issue_recovered_inventory = yes
+			}
+		}
+	}
+}
+
+# Country scope. Keep the reserve until a living ruler is available.
+omni_issue_recovered_inventory = {
+	if = {
+		limit = {
+			has_variable_list = omni_recovered_inventory
+			has_land = yes
+			exists = current_ruler
+			current_ruler = { is_alive = yes }
+		}
+		save_scope_as = omni_inventory_recipient_realm
+		every_in_list = {
+			variable = omni_recovered_inventory
+			scope:omni_inventory_recipient_realm.current_ruler = {
+				if = {
+					limit = { NOT = { is_target_in_variable_list = { name = item_list target = prev } } }
+					add_to_variable_list = { name = item_list target = prev }
+				}
+			}
+		}
+		clear_variable_list = omni_recovered_inventory
+	}
+}
+
+# Banishment may also remove a character without naming a destination.
+omni_banish_with_inventory_recovery = {
+	omni_reclaim_realm_inventory = { REALM = employer }
+	banish = $DESTINATION$
+}
