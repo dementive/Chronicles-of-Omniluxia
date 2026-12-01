@@ -1,0 +1,92 @@
+﻿# Area scope. Transfer Baetep's whole province without taking third-party land.
+dune_defect_frontier_province = {
+    if = {
+        limit = {
+            any_area_province = { owner = c:EGY }
+            NOT = {
+                any_area_province = {
+                    owner = c:EGY
+                    is_capital = yes
+                }
+            }
+        }
+        every_area_province = {
+            limit = { owner = c:EGY }
+            if = {
+                limit = { NOT = { exists = scope:dune_first_defection } }
+                save_scope_as = dune_first_defection
+            }
+            set_owned_by = c:DUN
+        }
+        c:DUN = { change_variable = { name = dune_frontier_defections add = 1 } }
+    }
+}
+
+# Dune country scope. Resolve the transfer before opening the report.
+dune_resolve_frontier_rising = {
+    set_variable = { name = dune_frontier_defections value = 0 }
+    area:upper_beatep_area_5 = { dune_defect_frontier_province = yes } # Minya
+    if = {
+        limit = { always = $WIDE$ }
+        area:golden_hills_area_2 = { dune_defect_frontier_province = yes } # Kuzit
+    }
+    if = {
+        limit = { exists = scope:dune_first_defection }
+        create_unit = {
+            name = me_dune_25_volunteers
+            location = scope:dune_first_defection
+            sub_unit = archers
+            if = {
+                limit = { c:DUN = { var:dune_frontier_defections = 2 } }
+                while = { count = 15 add_subunit = archers }
+            }
+            else_if = {
+                limit = { scope:dune_first_defection = { is_in_area = upper_beatep_area_5 } }
+                while = { count = 9 add_subunit = archers }
+            }
+            else = {
+                while = { count = 5 add_subunit = archers }
+            }
+        }
+    }
+    else = {
+        debug_log = "The River Answers: the uprising roll transferred no provinces"
+    }
+    trigger_event = me_dune.28
+}
+
+# Dune country scope. The report has already applied any defections.
+dune_declare_pomegranate_war = {
+    if = {
+        limit = {
+            exists = p:3419.owner
+            NOT = { this = p:3419.owner }
+            NOT = { war_with = p:3419.owner }
+        }
+        p:3419.owner = { save_scope_as = dune_ahris_defender }
+        declare_war_with_wargoal = {
+            war_goal = conquer_wargoal
+            province = 3419
+            target = scope:dune_ahris_defender
+        }
+        if = {
+            limit = { war_with = scope:dune_ahris_defender }
+            debug_log = "The River Answers: Dune declared war for Ahris"
+            every_country = {
+                limit = {
+                    NOR = {
+                        tag = EGY
+                        country_culture_group = beatepian_upper
+                    }
+                }
+                trigger_event = me_dune.5
+            }
+            c:EGA = {
+                trigger_event = {
+                    id = me_dune.6
+                    days = { 30 90 }
+                }
+            }
+        }
+    }
+}

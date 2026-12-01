@@ -173,30 +173,14 @@ me_dune.4 = {
         custom_tooltip = me_dune_4_tooltip
         hidden_effect = {
             c:DUN = {
-                declare_war_with_wargoal = {
-                    war_goal = conquer_wargoal
-                    province = 3419
-                    target = p:3419.owner
-                }
-            }
-            # GLOBAL ANNOUNCEMENT
-            every_country = {
-                limit = {
-                    NOT = {
-                        OR = {
-                            tag = EGY
-                            country_culture_group = beatepian_upper
-                        }
+                if = {
+                    limit = {
+                        p:3419 = { owner = c:EGY }
+                        NOT = { war_with = c:EGY }
                     }
+                    trigger_event = { on_action = dune_frontier_war_response }
                 }
-                trigger_event = me_dune.5
-            }
-            # Razani Intervention
-            c:EGA = {
-                trigger_event = {
-                    id = me_dune.6
-                    days = { 30 90 }
-                }
+                else = { dune_declare_pomegranate_war = yes }
             }
         }
     }
@@ -867,6 +851,109 @@ me_dune.24 = {
     }
 }
 
+
+# The frontier stays loyal to Baetep.
+me_dune.25 = {
+    type = country_event
+    title = me_dune_25_title
+    desc = {
+        desc = me_dune_25_desc
+        desc = me_dune_25_desc_silence
+    }
+    picture = omni_river_fortress_sails
+    left_portrait = current_ruler
+    right_portrait = c:EGY.current_ruler
+
+    trigger = {
+        tag = DUN
+        NOT = { war_with = c:EGY }
+    }
+
+    immediate = {
+        debug_log = "The River Answers selected: no uprising"
+    }
+
+    option = {
+        name = me_dune_25.a
+        custom_tooltip = me_dune_25.a.tt_none
+        custom_tooltip = me_dune_25.a.tt_declare
+        hidden_effect = { dune_declare_pomegranate_war = yes }
+    }
+}
+
+# These events also let each uprising be tested without repeating a saved roll.
+me_dune.26 = {
+    type = country_event
+    hidden = yes
+
+    trigger = {
+        tag = DUN
+        NOT = { war_with = c:EGY }
+    }
+
+    immediate = {
+        debug_log = "The River Answers selected: Minya"
+        dune_resolve_frontier_rising = { WIDE = no }
+    }
+}
+
+me_dune.27 = {
+    type = country_event
+    hidden = yes
+
+    trigger = {
+        tag = DUN
+        NOT = { war_with = c:EGY }
+    }
+
+    immediate = {
+        debug_log = "The River Answers selected: Minya and Kuzit"
+        dune_resolve_frontier_rising = { WIDE = yes }
+    }
+}
+
+me_dune.28 = {
+    type = country_event
+    title = me_dune_25_title
+    desc = {
+        desc = me_dune_25_desc
+        first_valid = {
+            triggered_desc = { trigger = { var:dune_frontier_defections = 2 } desc = me_dune_25_desc_rising }
+            triggered_desc = { trigger = { var:dune_frontier_defections > 0 } desc = me_dune_25_desc_pledge }
+            triggered_desc = { trigger = { always = yes } desc = me_dune_25_desc_blocked }
+        }
+    }
+    picture = omni_river_fortress_sails
+    left_portrait = current_ruler
+    right_portrait = c:EGY.current_ruler
+
+    option = {
+        name = me_dune_25.a
+        if = {
+            limit = { var:dune_frontier_defections = 2 }
+            custom_tooltip = me_dune_25.a.tt_both
+        }
+        else_if = {
+            limit = {
+                var:dune_frontier_defections = 1
+                scope:dune_first_defection = { is_in_area = golden_hills_area_2 }
+            }
+            custom_tooltip = me_dune_25.a.tt_kuzit
+        }
+        else_if = {
+            limit = { var:dune_frontier_defections = 1 }
+            custom_tooltip = me_dune_25.a.tt_minya
+        }
+        else = {
+            custom_tooltip = me_dune_25.a.tt_none
+        }
+        custom_tooltip = me_dune_25.a.tt_declare
+        hidden_effect = {
+            remove_variable = dune_frontier_defections
+            dune_declare_pomegranate_war = yes
+        }
+    }
+}
 
 # AI
 me_dune.999 = {
