@@ -108,11 +108,30 @@ jarenamfall.2 = { ##ETAREDICANS DECIDE HOW TO REACT
     	ai_chance = { factor = 1 }
         name = "jarenamfall_2.a"
         custom_tooltip = jarenamfall_2_tooltip.a
-        c:JRE = {
-            declare_war_with_wargoal = {
-                war_goal = conquer_wargoal
-                province = root.capital_scope
-                target = ROOT
+        if = {
+            limit = {
+                exists = c:JRE
+                exists = capital_scope
+                NOT = { tag = JRE }
+                c:JRE = {
+                    has_land = yes
+                    is_subject = no
+                    in_diplomatic_range = root
+                    NOR = {
+                        alliance_with = root
+                        has_truce_with = root
+                        war_with = root
+                        any_current_war = { any_war_participant = { this = root } }
+                    }
+                }
+                NOT = { is_subject_of = c:JRE }
+            }
+            c:JRE = {
+                declare_war_with_wargoal = {
+                    war_goal = conquer_wargoal
+                    province = root.capital_scope
+                    target = root
+                }
             }
         }
     }
@@ -727,6 +746,20 @@ jarenamfall.11 = { ##CONQUERED ESQUALIA (GOOD ENDING)
 jarenamfall.12 = { ##JARENAM CIVIL WAR
     type = country_event
 
+    trigger = {
+        is_subject = no
+        has_civil_war = no
+        num_of_provinces > 2
+        any_country_state = { count >= 2 always = yes }
+        exists = char:106
+        char:106 = {
+            is_alive = yes
+            is_ruler = no
+            prisoner = no
+            employer = root
+        }
+    }
+
     title = jarenamfall_12_title
     desc = jarenamfall_12_desc
     picture = city_country
@@ -744,33 +777,54 @@ jarenamfall.12 = { ##JARENAM CIVIL WAR
     option = {
         name = "jarenamfall_12.a"
         custom_tooltip = jarenamfall_12_tooltip
-        add_legitimacy = -20
-        add_stability = -10
-		start_civil_war = scope:rebel_scum
-        hidden_effect = { 
-            scope:rebel_scum.employer = {
-                change_country_name = "Great Salahad Ulus"
-                change_country_adjective = "Jarenamite"
-                change_country_color = forrj_red
-                change_country_flag = "SOV2_FLAG"
-                change_government = great_ulus
-                save_scope_as = jarenam_revolt_country
-            }
-        }
-		every_country = {
+        if = {
             limit = {
-            	NOT = {
-            		tag = JRE
-            	}
+                is_subject = no
+                has_civil_war = no
+                num_of_provinces > 2
+                any_country_state = { count >= 2 always = yes }
+                exists = scope:rebel_scum
+                scope:rebel_scum = {
+                    is_alive = yes
+                    is_ruler = no
+                    prisoner = no
+                    employer = root
+                }
             }
-            trigger_event = jarenamfall.13
+            scope:rebel_scum = { remove_all_positions = yes }
+            start_civil_war = scope:rebel_scum
         }
-        c:JRE = {
-			trigger_event = {
-			    id = jarenamfall.14
-			    days = { 180 220 }
-			}
-		}
+        if = {
+            limit = {
+                exists = scope:rebel_scum.employer
+                scope:rebel_scum.employer = { civil_war_with = root }
+            }
+            add_legitimacy = -20
+            add_stability = -10
+            hidden_effect = {
+                scope:rebel_scum.employer = {
+                    change_country_name = "Great Salahad Ulus"
+                    change_country_adjective = "Jarenamite"
+                    change_country_color = forrj_red
+                    change_country_flag = "SOV2_FLAG"
+                    change_government = great_ulus
+                    save_scope_as = jarenam_revolt_country
+                }
+            }
+            every_country = {
+                limit = { NOT = { tag = JRE } }
+                trigger_event = jarenamfall.13
+            }
+            if = {
+                limit = { exists = p:5017.owner }
+                p:5017.owner = {
+                    trigger_event = {
+                        id = jarenamfall.14
+                        days = { 180 220 }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -796,6 +850,8 @@ jarenamfall.13 = { ##JARENAM CIVIL WAR ANNOUNCEMENT
 jarenamfall.14 = {
    type = country_event
 
+   trigger = { owns = 5017 }
+
    title = jarenamfall_14_title
    desc = jarenamfall_14_desc
    picture = war_council
@@ -820,6 +876,11 @@ jarenamfall.14 = {
 
    option = {
        name = "me_azar_38.a"
+       trigger = {
+           p:5017 = { owner = root is_capital = no }
+           exists = scope:jarenam_magistrate_1
+           NOT = { exists = c:JQF }
+       }
        custom_tooltip = me_azar_38_tooltip_2
        hidden_effect = {
            p:5017 = {
@@ -830,47 +891,48 @@ jarenamfall.14 = {
                    }
                    change_country_color = olympian_white
                    if = {
-						limit = {
-							NOT = {
-								primary_culture = jarenam
-							}
-						}
-						set_primary_culture_cleanup_effect = {
-							NEW_PRIMARY_CULTURE = jarenam
-							MAKE_OLD_CULTURE_INTEGRATED = yes
-						}
-					}	
+                       limit = { NOT = { primary_culture = jarenam } }
+                       set_primary_culture_cleanup_effect = {
+                           NEW_PRIMARY_CULTURE = jarenam
+                           MAKE_OLD_CULTURE_INTEGRATED = yes
+                       }
+                   }
                    change_country_tag = JQF
-                   change_country_flag = "SOV2_FLAG" 
+                   change_country_flag = "SOV2_FLAG"
                    set_as_ruler = scope:jarenam_magistrate_1
                    set_country_religion = dragkhan_pantheon
                    change_government = despotic_monarchy
                    set_country_heritage = jarenam_refugee_heritage
                    save_scope_as = jarenam_qhaganate_country_scope
                }
-               define_pop = {
-                   type = nobles
-                   culture = jarenam
-                   religion = dragkhan_pantheon
-               }
-               define_pop = {
-                   type = freemen
-                   culture = jarenam
-                   religion = dragkhan_pantheon
-               }
-               define_pop = {
-                   type = serfs
-                   culture = jarenam
-                   religion = dragkhan_pantheon
-               }
            }
-           make_subject = {
-               target = c:JQF
-               type = feudatory
-           }
-           reverse_add_opinion = {
-               modifier = opinion_friendly_neighbor
-               target = scope:jarenam_qhaganate_country_scope
+           if = {
+               limit = { exists = scope:jarenam_qhaganate_country_scope }
+               p:5017 = {
+                   define_pop = {
+                       type = nobles
+                       culture = jarenam
+                       religion = dragkhan_pantheon
+                   }
+                   define_pop = {
+                       type = freemen
+                       culture = jarenam
+                       religion = dragkhan_pantheon
+                   }
+                   define_pop = {
+                       type = serfs
+                       culture = jarenam
+                       religion = dragkhan_pantheon
+                   }
+               }
+               make_subject = {
+                   target = scope:jarenam_qhaganate_country_scope
+                   type = feudatory
+               }
+               reverse_add_opinion = {
+                   modifier = opinion_friendly_neighbor
+                   target = scope:jarenam_qhaganate_country_scope
+               }
            }
        }
        #c:SOV = { trigger_event = jarenamfall.15 }

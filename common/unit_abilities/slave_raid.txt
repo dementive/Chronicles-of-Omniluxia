@@ -1,5 +1,5 @@
 ﻿# Land raid: carry one pop off from the province the army stands in, to our capital, as a slave.
-# Cooldown is a 30-day variable on the unit. Costs 3 tyranny and 3 corruption on success.
+# Cooldowns are 30 days per army and 365 days per target territory.
 slave_raid = {
 	duration = 0
 	enable = yes
@@ -9,12 +9,13 @@ slave_raid = {
 	hidden = {
 		OR = {
 			NOT = { is_army = yes }
-			unit_owner = { NOT = { omni_slaver_government = yes } }
+			unit_owner = { NOT = { omni_land_slave_raid_country = yes } }
 		}
 	}
 
 	allow = {
 		is_army = yes
+		unit_owner = { omni_land_slave_raid_country = yes }
 		in_combat = no
 		is_moving = no
 		in_siege = no
@@ -28,7 +29,8 @@ slave_raid = {
 			unit_location = {
 				has_owner = yes
 				NOT = { owner = root.unit_owner }
-				total_population > 0
+				total_population >= 2
+				NOT = { has_variable = slave_raid_territory_cooldown }
 				owner = {
 					NOR = {
 						alliance_with = root.unit_owner
@@ -58,18 +60,22 @@ slave_raid = {
 		if = {
 			limit = {
 				exists = unit_owner
+			unit_owner = { omni_land_slave_raid_country = yes }
+			NOT = { has_variable = slave_raid_cooldown }
 				exists = unit_owner.capital_scope
 				exists = unit_location
 				unit_location = {
 					exists = owner
 					NOT = { owner = root.unit_owner }
-					total_population > 0
+					total_population >= 2
+					NOT = { has_variable = slave_raid_territory_cooldown }
 				}
 			}
 			root = {
 				set_variable = { name = slave_raid_cooldown days = 30 }
 			}
 			unit_location = {
+				set_variable = { name = slave_raid_territory_cooldown days = 365 }
 				owner = {
 					add_opinion = {
 						modifier = opinion_we_pillaged_them
@@ -92,7 +98,7 @@ slave_raid = {
 					add_aggressive_expansion = 1
 				}
 			}
-			# Resolve diplomacy before removing a potentially last pop.
+			# Move the captive after applying the raid costs.
 			unit_location = {
 				random_pops_in_province = {
 					move_pop = root.unit_owner.capital_scope
@@ -112,10 +118,14 @@ slave_raid = {
 				unit_location = {
 					has_owner = yes
 					NOT = { owner = root.unit_owner }
-					total_population > 0
+					total_population >= 2
+					NOT = { has_variable = slave_raid_territory_cooldown }
 					owner = { war_with = root.unit_owner }
 				}
-				unit_owner = { tyranny < 70 }
+				unit_owner = {
+					omni_land_slave_raid_country = yes
+					tyranny < 70
+				}
 			}
 			add = 60
 		}
