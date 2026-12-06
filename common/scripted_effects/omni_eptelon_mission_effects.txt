@@ -1,13 +1,12 @@
-﻿# Country scope. Province here means an area (the game's claim unit).
+﻿# Country scope. A province in a claim tooltip corresponds to an entire area.
 omni_eptelon_opening_claims_effect = {
     custom_tooltip = omni_eptelon_opening_claims_tt
     hidden_effect = {
-        capital_scope.area = {
+        var:eptelon_campaign_capital.area = {
             save_scope_as = omni_eptelon_home_area
             every_area_province = { add_claim = root }
         }
-        # Pick a province bordering the home province, within the home region.
-        capital_scope.region = {
+        var:eptelon_campaign_capital.region = {
             random_region_province = {
                 limit = {
                     has_owner = yes
@@ -15,9 +14,7 @@ omni_eptelon_opening_claims_effect = {
                     NOT = { area = scope:omni_eptelon_home_area }
                     any_neighbor_province = { area = scope:omni_eptelon_home_area }
                 }
-                area = {
-                    every_area_province = { add_claim = root }
-                }
+                area = { every_area_province = { add_claim = root } }
             }
         }
     }
@@ -26,21 +23,19 @@ omni_eptelon_opening_claims_effect = {
 omni_eptelon_home_region_claims_effect = {
     custom_tooltip = omni_eptelon_home_region_claims_tt
     hidden_effect = {
-        capital_scope.region = {
-            every_region_province = { add_claim = root }
-        }
+        var:eptelon_campaign_capital.region = { every_region_province = { add_claim = root } }
     }
 }
 
-omni_eptelon_island_claims_effect = {
-    custom_tooltip = eptelon_claims_tt
-    hidden_effect = {
-        region:eptelon_north_region = {
-            every_region_province = { add_claim = root }
-        }
-        region:eptelon_shout_region = {
-            every_region_province = { add_claim = root }
-        }
+omni_eptelon_opposite_region_claims_effect = {
+    if = {
+        limit = { var:eptelon_campaign_capital = { is_in_region = eptelon_north_region } }
+        custom_tooltip = omni_eptelon_south_claims_tt
+        hidden_effect = { region:eptelon_shout_region = { every_region_province = { add_claim = root } } }
+    }
+    else = {
+        custom_tooltip = omni_eptelon_north_claims_tt
+        hidden_effect = { region:eptelon_north_region = { every_region_province = { add_claim = root } } }
     }
 }
 
@@ -108,30 +103,21 @@ omni_eptelon_slave_oath_payment_effect = {
     }
 }
 
-# Masters of the Silphium: a grain, vegetable, game or timber territory on the northern slopes is
-# terraced for silphium. Nothing happens if no such territory is owned.
+# Masters of the Silphium can terrace an owned timber territory on the northern slopes.
 omni_eptelon_new_silphium_terrace_effect = {
     if = {
         limit = {
             any_owned_province = {
                 is_in_region = eptelon_north_region
-                OR = {
-                    trade_goods = grain
-                    trade_goods = vegetables
-                    trade_goods = wild_game
-                    trade_goods = wood
-                }
+                trade_goods = wood
+                has_non_food_trade_good_trigger = yes
             }
         }
         random_owned_province = {
             limit = {
                 is_in_region = eptelon_north_region
-                OR = {
-                    trade_goods = grain
-                    trade_goods = vegetables
-                    trade_goods = wild_game
-                    trade_goods = wood
-                }
+                trade_goods = wood
+                has_non_food_trade_good_trigger = yes
             }
             custom_tooltip = omni_eptelon_new_silphium_terrace_tt
             hidden_effect = {
@@ -168,11 +154,87 @@ omni_eptelon_set_heritage_effect = {
     }
 }
 
+# Used at mission entry and once for a campaign begun on an older version.
+omni_eptelon_record_campaign_effect = {
+    if = {
+        limit = { NOT = { has_variable = eptelon_campaign_capital } }
+        if = {
+            limit = { omni_eptelon_heritage_recorded_trigger = no }
+            omni_eptelon_set_heritage_effect = yes
+        }
+        if = {
+            limit = { omni_eptelon_ascendic_route = yes }
+            set_variable = eptelon_ascendic_route
+        }
+        if = {
+            limit = { omni_eptelon_heptelon_formation_route = yes }
+            set_variable = eptelon_heptelon_formation_route
+        }
+        if = {
+            limit = { country_culture_group = arteonian omni_eptelon_heritage_recorded_trigger = no }
+            set_variable = eptelon_arteonian_civic_route
+        }
+        # Old saves may have moved off-island. Use an owned island territory if available.
+        capital_scope = { save_scope_as = eptelon_campaign_origin }
+        if = {
+            limit = {
+                capital_scope = { NOR = { is_in_region = eptelon_north_region is_in_region = eptelon_shout_region } }
+            }
+            p:428 = { save_scope_as = eptelon_campaign_origin }
+            random_owned_province = {
+                limit = { OR = { is_in_region = eptelon_north_region is_in_region = eptelon_shout_region } }
+                save_scope_as = eptelon_campaign_origin
+            }
+        }
+        set_variable = { name = eptelon_campaign_capital value = scope:eptelon_campaign_origin }
+    }
+}
+
+# Older campaigns that passed the 50% milestone before its reward moved keep their progress.
+omni_eptelon_restore_old_campaign_effect = {
+    if = {
+        limit = { NOT = { has_variable = eptelon_campaign_capital } }
+        omni_eptelon_record_campaign_effect = yes
+        if = {
+            limit = { has_completed_mission_task = 03_eptelon_generic_task_9 }
+            omni_eptelon_opposite_region_claims_effect = yes
+        }
+    }
+}
+
 omni_eptelon_clear_heritage_effect = {
     hidden_effect = {
         remove_variable = eptelon_heritage_aeptelonian
+        remove_variable = eptelon_ascendic_route
+        remove_variable = eptelon_heptelon_formation_route
+        remove_variable = eptelon_arteonian_civic_route
+        remove_variable = eptelon_campaign_capital
         remove_variable = eptelon_heritage_native
         remove_variable = eptelon_heritage_heptelonian
         remove_variable = eptelon_heritage_colonial
+    }
+}
+
+omni_eptelon_unification_rewards_effect = {
+    add_country_modifier = { name = eptelon_island_at_peace_mod duration = -1 }
+    add_5_free_province_investments = yes
+    current_ruler = {
+        if = {
+            limit = { root = { omni_eptelon_heritage_native_trigger = yes tag = EPT } }
+            add_bloodline_effect = { BLOODLINE = blood_of_the_eptelonian_chiefs }
+        }
+        else_if = {
+            limit = {
+                root = { omni_eptelon_ascendic_route = yes tag = ASE }
+                omni_eptelon_ascendic_bloodline_eligible = yes
+            }
+            add_bloodline_effect = { BLOODLINE = blood_of_atheusian_shores }
+        }
+        else_if = {
+            limit = { root = { omni_eptelon_heptelon_formation_route = yes tag = HPT } }
+            add_bloodline_effect = { BLOODLINE = blood_of_the_harbor_founders }
+        }
+        add_popularity = 25
+        family = { add_prestige = 200 }
     }
 }
