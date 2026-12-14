@@ -1,0 +1,748 @@
+﻿namespace = omni_duel
+
+# Queue outside the engine's combat callback, as battle magic does.
+omni_duel.1 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		NOT = { has_global_variable = omni_rule_duels_off }
+		omni_duel_can_fight = yes
+		NOT = { has_variable = omni_duel_recent_challenge }
+		NOT = { has_variable = omni_duel_queued }
+	}
+	immediate = {
+		set_variable = { name = omni_duel_queued days = 2 }
+		save_scope_as = duel_organic_check
+		trigger_event = { id = omni_duel.2 days = 1 }
+	}
+}
+
+# Console: event omni_duel.2 <challenging commander ID>. Skips only the chance roll.
+omni_duel.2 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		NOT = { has_global_variable = omni_rule_duels_off }
+		omni_duel_can_fight = yes
+		# Console runs ignore cooldowns so a failed test can't lock the commanders out.
+		OR = { NOT = { exists = scope:duel_organic_check } NOT = { has_variable = omni_duel_recent_challenge } }
+		exists = employer
+	}
+	immediate = {
+		save_scope_as = duel_challenger
+		# Units the character commands. Comparing a unit's commander link to a character
+		# never matched in testing, so search from the character instead.
+		random_character_unit = {
+			limit = {
+				is_army = yes
+				in_combat = yes
+				unit_location = {
+					OR = {
+						NOT = { exists = scope:duel_organic_check }
+						AND = {
+							NOT = { has_variable = omni_duel_battle_used }
+							NOT = { has_variable = omni_duel_battle_checked }
+						}
+					}
+				}
+			}
+			save_scope_as = duel_challenger_army
+			unit_owner = { save_scope_as = duel_challenger_country }
+			unit_location = {
+				save_scope_as = duel_site
+				random_unit_in_province = {
+					limit = {
+						is_army = yes
+						in_combat = yes
+						unit_owner = { war_with = scope:duel_challenger_country }
+						OR = {
+							unit_owner = { is_ai = no }
+							scope:duel_challenger_country = { is_ai = no }
+						}
+						exists = commander
+						commander = {
+							omni_duel_can_fight = yes
+							OR = { NOT = { exists = scope:duel_organic_check } NOT = { has_variable = omni_duel_recent_challenge } }
+						}
+					}
+					save_scope_as = duel_defender_army
+					unit_owner = { save_scope_as = duel_defender_country }
+					commander = { save_scope_as = duel_defender }
+				}
+			}
+		}
+		if = {
+			limit = {
+				omni_duel_pair_is_live = yes
+				OR = { NOT = { exists = scope:duel_organic_check } NOT = { has_variable = omni_duel_recent_challenge } }
+			}
+			# Record the attempt even when the roll fails. Both sides share it.
+			scope:duel_site = {
+				if = {
+					limit = { NOT = { has_variable = omni_duel_battle_checked } }
+					set_variable = omni_duel_battle_checked
+					trigger_event = { id = omni_duel.4 days = 1 }
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						NOT = { exists = scope:duel_organic_check }
+						has_global_variable = omni_rule_duels_frequent
+					}
+				}
+				omni_duel_start_offer = yes
+			}
+			else = {
+				random = {
+					chance = 8
+					omni_duel_start_offer = yes
+				}
+			}
+		}
+		else_if = {
+			limit = { NOT = { exists = scope:duel_organic_check } }
+			if = {
+				limit = { NOT = { exists = scope:duel_challenger_army } }
+				if = {
+					limit = { any_character_unit = { always = yes } }
+					if = {
+						limit = { any_character_unit = { in_combat = yes } }
+						debug_log = "omni_duel.2: Commander's army is in combat, but no enemy commander was found there."
+					}
+					else = { debug_log = "omni_duel.2: Commander leads an army, but it is not in combat right now." }
+				}
+				else = {
+					debug_log = "omni_duel.2: This character does not command any unit. Use the general's character ID, not the country's."
+					debug_log_scopes = no
+				}
+			}
+			else_if = {
+				limit = { NOT = { exists = scope:duel_defender } }
+				debug_log = "omni_duel.2: No eligible commander was found in an opposing army fighting in the province."
+			}
+			else = {
+				debug_log = "omni_duel.2: Both commanders were found, but the duel pair failed live validation."
+			}
+		}
+	}
+}
+
+omni_duel.3 = {
+	type = country_event
+	title = omni_duel.prompt.t
+	picture = event_marching_army
+	left_portrait = scope:duel_challenger
+	right_portrait = scope:duel_defender
+	goto_location = scope:duel_site
+	trigger = { omni_duel_offer_is_live = yes }
+
+	desc = {
+		random_valid = {
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = plains terrain = steppes terrain = dry_plains } } }
+				desc = omni_duel.scene.1
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = plains terrain = steppes terrain = dry_plains } } }
+				desc = omni_duel.scene.2
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = farmland } } }
+				desc = omni_duel.scene.3
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = farmland } } }
+				desc = omni_duel.scene.4
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = forest terrain = taiga terrain = eldritch_forest } } }
+				desc = omni_duel.scene.5
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = forest terrain = taiga terrain = eldritch_forest } } }
+				desc = omni_duel.scene.6
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = jungle terrain = mushroom_forest } } }
+				desc = omni_duel.scene.7
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = jungle terrain = mushroom_forest } } }
+				desc = omni_duel.scene.8
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = hills terrain = dry_hills terrain = desert_hills } } }
+				desc = omni_duel.scene.9
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = hills terrain = dry_hills terrain = desert_hills } } }
+				desc = omni_duel.scene.10
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = mountain } } }
+				desc = omni_duel.scene.11
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = mountain } } }
+				desc = omni_duel.scene.12
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = marsh terrain = flood_plain terrain = riverine_terrain } } }
+				desc = omni_duel.scene.13
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = marsh terrain = flood_plain terrain = riverine_terrain } } }
+				desc = omni_duel.scene.14
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = desert terrain = oasis } } }
+				desc = omni_duel.scene.15
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = desert terrain = oasis } } }
+				desc = omni_duel.scene.16
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = glacier } } }
+				desc = omni_duel.scene.17
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = glacier } } }
+				desc = omni_duel.scene.18
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = cavern } } }
+				desc = omni_duel.scene.19
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = cavern } } }
+				desc = omni_duel.scene.20
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = coastal_terrain } } }
+				desc = omni_duel.scene.21
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { OR = { terrain = coastal_terrain } } }
+				desc = omni_duel.scene.22
+			}
+			desc = omni_duel.scene.23
+			desc = omni_duel.scene.24
+			desc = omni_duel.scene.25
+			desc = omni_duel.scene.26
+			desc = omni_duel.scene.27
+			desc = omni_duel.scene.28
+		}
+		first_valid = {
+			triggered_desc = {
+				trigger = { this = scope:duel_challenger_country }
+				desc = omni_duel.taunt.proposed
+			}
+			desc = omni_duel.taunt.spoken
+		}
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 1 } }
+				desc = omni_duel.taunt.1
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 2 } }
+				desc = omni_duel.taunt.2
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 3 } }
+				desc = omni_duel.taunt.3
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 4 } }
+				desc = omni_duel.taunt.4
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 5 } }
+				desc = omni_duel.taunt.5
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 6 } }
+				desc = omni_duel.taunt.6
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 7 } }
+				desc = omni_duel.taunt.7
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 8 } }
+				desc = omni_duel.taunt.8
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 9 } }
+				desc = omni_duel.taunt.9
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 10 } }
+				desc = omni_duel.taunt.10
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 11 } }
+				desc = omni_duel.taunt.11
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 12 } }
+				desc = omni_duel.taunt.12
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 13 } }
+				desc = omni_duel.taunt.13
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 14 } }
+				desc = omni_duel.taunt.14
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 15 } }
+				desc = omni_duel.taunt.15
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 16 } }
+				desc = omni_duel.taunt.16
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 17 } }
+				desc = omni_duel.taunt.17
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 18 } }
+				desc = omni_duel.taunt.18
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 19 } }
+				desc = omni_duel.taunt.19
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 20 } }
+				desc = omni_duel.taunt.20
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 21 } }
+				desc = omni_duel.taunt.21
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 22 } }
+				desc = omni_duel.taunt.22
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 23 } }
+				desc = omni_duel.taunt.23
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 24 } }
+				desc = omni_duel.taunt.24
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 25 } }
+				desc = omni_duel.taunt.25
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 26 } }
+				desc = omni_duel.taunt.26
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 27 } }
+				desc = omni_duel.taunt.27
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 28 } }
+				desc = omni_duel.taunt.28
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 29 } }
+				desc = omni_duel.taunt.29
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 30 } }
+				desc = omni_duel.taunt.30
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 31 } }
+				desc = omni_duel.taunt.31
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 32 } }
+				desc = omni_duel.taunt.32
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 33 } }
+				desc = omni_duel.taunt.33
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 34 } }
+				desc = omni_duel.taunt.34
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 35 } }
+				desc = omni_duel.taunt.35
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 36 } }
+				desc = omni_duel.taunt.36
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 37 } }
+				desc = omni_duel.taunt.37
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 38 } }
+				desc = omni_duel.taunt.38
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 39 } }
+				desc = omni_duel.taunt.39
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 40 } }
+				desc = omni_duel.taunt.40
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 41 } }
+				desc = omni_duel.taunt.41
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 42 } }
+				desc = omni_duel.taunt.42
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 43 } }
+				desc = omni_duel.taunt.43
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 44 } }
+				desc = omni_duel.taunt.44
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 45 } }
+				desc = omni_duel.taunt.45
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 46 } }
+				desc = omni_duel.taunt.46
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 47 } }
+				desc = omni_duel.taunt.47
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 48 } }
+				desc = omni_duel.taunt.48
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 49 } }
+				desc = omni_duel.taunt.49
+			}
+			triggered_desc = {
+				trigger = { scope:duel_challenger = { var:omni_duel_taunt = 50 } }
+				desc = omni_duel.taunt.50
+			}
+		}
+	}
+
+	option = {
+		name = omni_duel.hold
+		trigger = { this = scope:duel_challenger_country }
+		hidden_effect = {
+			if = {
+				limit = {
+					omni_duel_offer_is_live = yes
+					scope:duel_site = { var:omni_duel_phase = 1 }
+				}
+				scope:duel_site = { remove_variable = omni_duel_phase }
+			}
+		}
+	}
+	option = {
+		name = omni_duel.decline
+		trigger = { this = scope:duel_defender_country }
+		custom_tooltip = omni_duel.decline.tt
+		hidden_effect = {
+			if = {
+				limit = {
+					omni_duel_offer_is_live = yes
+					scope:duel_site = { var:omni_duel_phase = 2 }
+				}
+				scope:duel_site = { remove_variable = omni_duel_phase }
+				if = {
+					limit = { scope:duel_challenger_country = { is_ai = yes } }
+					scope:duel_defender = { add_popularity = -2 }
+				}
+				else = {
+					scope:duel_challenger_country = { trigger_event = { id = omni_duel.6 } }
+				}
+			}
+		}
+	}
+	option = {
+		name = omni_duel.call
+		trigger = { this = scope:duel_challenger_country }
+		custom_tooltip = omni_duel.call.tt
+		hidden_effect = {
+			if = {
+				limit = {
+					omni_duel_offer_is_live = yes
+					scope:duel_site = { var:omni_duel_phase = 1 }
+				}
+				scope:duel_site = { set_variable = { name = omni_duel_phase value = 2 days = 3 } }
+				if = {
+				limit = { scope:duel_defender_country = { is_ai = yes } }
+				omni_duel_resolve = yes
+			}
+			else = {
+				scope:duel_defender_country = { trigger_event = { id = omni_duel.3 } }
+			}
+			}
+		}
+	}
+	option = {
+		name = omni_duel.accept
+		trigger = { this = scope:duel_defender_country }
+		custom_tooltip = omni_duel.accept.tt
+		hidden_effect = {
+			if = {
+				limit = {
+					omni_duel_offer_is_live = yes
+					scope:duel_site = { var:omni_duel_phase = 2 }
+				}
+				omni_duel_resolve = yes
+			}
+		}
+	}
+}
+
+omni_duel.4 = {
+	type = province_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { any_unit_in_province = { is_army = yes in_combat = yes } }
+			trigger_event = { id = omni_duel.4 days = 1 }
+		}
+		else = {
+			remove_variable = omni_duel_phase
+			remove_variable = omni_duel_battle_used
+			remove_variable = omni_duel_battle_checked
+		}
+	}
+}
+
+omni_duel.5 = {
+	type = country_event
+	title = omni_duel.result.t
+	picture = event_marching_army
+	left_portrait = scope:duel_winner
+	right_portrait = scope:duel_loser
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:duel_site = { has_variable = omni_duel_captured } }
+				desc = omni_duel.result.captured
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { var:omni_duel_severity = 3 } }
+				desc = omni_duel.result.both
+			}
+			triggered_desc = {
+				trigger = {
+					scope:duel_site = { var:omni_duel_severity = 2 }
+					scope:duel_loser.martial > scope:duel_winner.martial
+				}
+				desc = omni_duel.result.mischance
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { var:omni_duel_severity = 2 } }
+				desc = omni_duel.result.death
+			}
+			triggered_desc = {
+				trigger = { scope:duel_site = { var:omni_duel_severity = 1 } }
+				desc = omni_duel.result.wound
+			}
+			desc = omni_duel.result.escape
+		}
+	}
+	option = {
+		name = omni_duel.result.ok
+		# Effects already happened in omni_duel_resolve; this only describes them.
+		if = {
+			limit = { scope:duel_site = { has_variable = omni_duel_captured } }
+			custom_tooltip = omni_duel.tt.captured
+		}
+		else_if = {
+			limit = { scope:duel_site = { var:omni_duel_severity = 3 } }
+			custom_tooltip = omni_duel.tt.both
+		}
+		else_if = {
+			limit = { scope:duel_site = { var:omni_duel_severity = 2 } }
+			custom_tooltip = omni_duel.tt.death
+		}
+		else_if = {
+			limit = { scope:duel_site = { var:omni_duel_severity = 1 } }
+			custom_tooltip = omni_duel.tt.wound
+		}
+		else = { custom_tooltip = omni_duel.tt.escape }
+	}
+}
+
+omni_duel.6 = {
+	type = country_event
+	title = omni_duel.declined.t
+	desc = omni_duel.declined.desc
+	picture = event_marching_army
+	left_portrait = scope:duel_challenger
+	right_portrait = scope:duel_defender
+	option = {
+		name = omni_duel.result.ok
+		custom_tooltip = omni_duel.tt.declined
+	}
+}
+
+# Ordinary battlefield peril. Keep a quarter of the base weight even at high Martial.
+omni_duel.7 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		omni_battle_peril_eligible = yes
+		NOT = { has_variable = omni_battle_peril_queued }
+		any_character_unit = {
+			is_army = yes
+			in_combat = yes
+		}
+	}
+	weight_multiplier = {
+		modifier = {
+			add = {
+				value = root.martial
+				divide = 24
+				multiply = -1
+				min = -0.75
+			}
+		}
+	}
+	immediate = {
+		set_variable = { name = omni_battle_peril_queued days = 2 }
+		random_character_unit = {
+			limit = {
+				is_army = yes
+				in_combat = yes
+			}
+			save_scope_as = battle_peril_army
+		}
+		trigger_event = { id = omni_duel.8 days = 1 }
+	}
+}
+
+omni_duel.8 = {
+	type = character_event
+	hidden = yes
+	trigger = {
+		omni_battle_peril_eligible = yes
+		exists = scope:battle_peril_army
+		any_character_unit = {
+			this = scope:battle_peril_army
+			is_army = yes
+			in_combat = yes
+		}
+	}
+	immediate = {
+		save_scope_as = battle_captive
+		scope:battle_peril_army = {
+			unit_owner = { save_scope_as = battle_captive_country }
+			unit_location = {
+				save_scope_as = battle_location
+				if = {
+					limit = { omni_duel_two_fighting_armies = yes }
+					random_unit_in_province = {
+						limit = {
+							is_army = yes
+							in_combat = yes
+							unit_owner = { war_with = scope:battle_captive_country }
+						}
+						unit_owner = { save_scope_as = battle_captor }
+					}
+				}
+			}
+		}
+		if = {
+			limit = { omni_battle_can_surrender = yes }
+			omni_battle_offer_surrender = yes
+		}
+		else = { trigger_event = { id = warfare.7 } }
+	}
+}
+
+omni_duel.9 = {
+	type = character_event
+	title = omni_duel.surrender.t
+	picture = event_marching_army
+	left_portrait = root
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { exists = scope:duel_loser is_ruler = yes }
+				desc = omni_duel.surrender.duel.ruler
+			}
+			triggered_desc = {
+				trigger = { exists = scope:duel_loser }
+				desc = omni_duel.surrender.duel
+			}
+			triggered_desc = {
+				trigger = { is_ruler = yes }
+				desc = omni_duel.surrender.battle.ruler
+			}
+			desc = omni_duel.surrender.battle
+		}
+	}
+	option = {
+		name = omni_duel.surrender.yield
+		trigger = { omni_battle_can_surrender = yes }
+		custom_tooltip = omni_duel.surrender.yield.tt
+		ai_chance = { factor = 75 }
+		hidden_effect = {
+			if = {
+				limit = { has_variable = omni_battle_surrender_pending omni_battle_can_surrender = yes }
+				scope:battle_captor = { imprison = { target = root } }
+			}
+			if = {
+				limit = { has_variable = omni_battle_surrender_pending }
+				omni_battle_finish_surrender = yes
+			}
+		}
+	}
+	option = {
+		name = omni_duel.surrender.fight
+		custom_tooltip = omni_duel.surrender.fight.tt
+		ai_chance = { factor = 25 }
+		hidden_effect = {
+			if = {
+				limit = { has_variable = omni_battle_surrender_pending }
+				omni_battle_finish_surrender = yes
+			}
+		}
+	}
+}
+
+omni_duel.10 = {
+	type = country_event
+	title = omni_duel.capture.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:battle_captive = { is_ruler = yes } }
+				desc = omni_duel.capture.desc.ruler
+			}
+			desc = omni_duel.capture.desc
+		}
+	}
+	picture = event_marching_army
+	left_portrait = scope:battle_captive
+	option = {
+		name = omni_duel.result.ok
+		custom_tooltip = omni_duel.tt.capture
+	}
+}

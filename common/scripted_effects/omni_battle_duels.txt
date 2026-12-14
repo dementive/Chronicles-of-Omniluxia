@@ -1,0 +1,134 @@
+﻿omni_duel_start_offer = {
+	scope:duel_challenger = { set_variable = { name = omni_duel_recent_challenge days = 30 } }
+	scope:duel_defender = { set_variable = { name = omni_duel_recent_challenge days = 30 } }
+	scope:duel_site = {
+		set_variable = omni_duel_battle_used
+		if = {
+			limit = { NOT = { has_variable = omni_duel_serial } }
+			set_variable = { name = omni_duel_serial value = 0 }
+		}
+		change_variable = { name = omni_duel_serial add = 1 }
+		# Imperator can't save plain numbers as scopes, so per-offer numbers live in variables.
+		remove_variable = omni_duel_severity
+		remove_variable = omni_duel_captured
+	}
+	scope:duel_challenger = {
+		set_variable = { name = omni_duel_offer_serial value = scope:duel_site.var:omni_duel_serial days = 30 }
+		set_variable = { name = omni_duel_taunt value = { integer_range = { min = 1 max = 50 } } days = 30 }
+	}
+	if = {
+		limit = { scope:duel_challenger_country = { is_ai = no } }
+		scope:duel_site = { set_variable = { name = omni_duel_phase value = 1 days = 3 } }
+		scope:duel_challenger_country = { trigger_event = { id = omni_duel.3 } }
+	}
+	else = {
+		scope:duel_site = { set_variable = { name = omni_duel_phase value = 2 days = 3 } }
+		scope:duel_defender_country = { trigger_event = { id = omni_duel.3 } }
+	}
+}
+
+omni_duel_resolve = {
+	scope:duel_site = { remove_variable = omni_duel_phase }
+	# Evaluate the script value inside each character, then use the saved number.
+	scope:duel_challenger = { set_variable = { name = omni_duel_weight value = omni_duel_fighter_weight days = 1 } }
+	scope:duel_defender = { set_variable = { name = omni_duel_weight value = omni_duel_fighter_weight days = 1 } }
+	# The shared capped weights leave either commander at least a 1-in-5 chance.
+	random_list = {
+		1 = {
+			modifier = {
+				factor = scope:duel_challenger.var:omni_duel_weight
+			}
+			scope:duel_challenger = { save_scope_as = duel_winner }
+			scope:duel_defender = { save_scope_as = duel_loser }
+		}
+		1 = {
+			modifier = {
+				factor = scope:duel_defender.var:omni_duel_weight
+			}
+			scope:duel_defender = { save_scope_as = duel_winner }
+			scope:duel_challenger = { save_scope_as = duel_loser }
+		}
+	}
+	# CK2 base weights, combining the two individual deaths and four injury entries.
+	random_list = {
+		20 = { scope:duel_site = { set_variable = { name = omni_duel_severity value = 0 days = 30 } } }
+		30 = {
+			scope:duel_site = { set_variable = { name = omni_duel_severity value = 1 days = 30 } }
+			scope:duel_loser = {
+				if = {
+					limit = { NOT = { has_trait = wounded } }
+					add_trait = wounded
+				}
+			}
+		}
+		10 = {
+			scope:duel_site = { set_variable = { name = omni_duel_severity value = 2 days = 30 } }
+		}
+		5 = {
+			scope:duel_site = { set_variable = { name = omni_duel_severity value = 3 days = 30 } }
+			scope:duel_challenger = { death = { death_reason = death_battle } }
+			scope:duel_defender = { death = { death_reason = death_battle } }
+		}
+	}
+	if = {
+		limit = { scope:duel_site = { var:omni_duel_severity = 2 } }
+		if = {
+			limit = { scope:duel_loser = { this = scope:duel_challenger } }
+			scope:duel_defender_country = { save_scope_as = battle_captor }
+			scope:duel_challenger_country = { save_scope_as = battle_captive_country }
+		}
+		else = {
+			scope:duel_challenger_country = { save_scope_as = battle_captor }
+			scope:duel_defender_country = { save_scope_as = battle_captive_country }
+		}
+		scope:duel_loser = {
+			save_scope_as = battle_captive
+			omni_battle_offer_surrender = yes
+		}
+	}
+	else = { omni_duel_report_result = yes }
+}
+
+omni_duel_report_result = {
+	if = {
+		limit = { scope:duel_site = { NOT = { var:omni_duel_severity = 3 } } }
+		scope:duel_winner = { add_popularity = 5 }
+	}
+	if = {
+		limit = { scope:duel_defender_country = { is_ai = no } }
+		scope:duel_defender_country = { trigger_event = { id = omni_duel.5 } }
+	}
+	if = {
+		limit = { scope:duel_challenger_country = { is_ai = no } }
+		scope:duel_challenger_country = { trigger_event = { id = omni_duel.5 } }
+	}
+}
+
+omni_battle_offer_surrender = {
+	set_variable = omni_battle_surrender_pending
+	trigger_event = { id = omni_duel.9 }
+}
+
+omni_battle_finish_surrender = {
+	remove_variable = omni_battle_surrender_pending
+	if = {
+		limit = { exists = scope:duel_loser }
+		if = {
+			limit = { prisoner = yes }
+			scope:duel_site = { set_variable = { name = omni_duel_captured days = 30 } }
+		}
+		else_if = {
+			limit = { is_alive = yes }
+			death = { death_reason = death_battle }
+		}
+		omni_duel_report_result = yes
+	}
+	else_if = {
+		limit = { is_alive = yes prisoner = no }
+		trigger_event = { id = warfare.7 }
+	}
+	else_if = {
+		limit = { prisoner = yes scope:battle_captor = { is_ai = no } }
+		scope:battle_captor = { trigger_event = { id = omni_duel.10 } }
+	}
+}

@@ -1,0 +1,87 @@
+﻿omni_duel_can_fight = {
+	is_alive = yes
+	prisoner = no
+	is_adult = yes
+	NOT = { has_variable = omni_battle_surrender_pending }
+}
+
+omni_battle_peril_eligible = {
+	omni_duel_can_fight = yes
+	omni_has_dragon_identity = no
+	omni_lich_offensive_magic_immune = no
+	NOT = { has_variable = is_the_revant }
+}
+
+omni_battle_can_surrender = {
+	is_alive = yes
+	prisoner = no
+	exists = scope:battle_captor
+	exists = scope:battle_captive_country
+	scope:battle_captor = {
+		war_with = scope:battle_captive_country
+	}
+}
+
+# Ordinary battlefield surrender needs an unambiguous pair of fighting armies.
+omni_duel_two_fighting_armies = {
+	any_unit_in_province = {
+		count = 2
+		is_army = yes
+		in_combat = yes
+	}
+	NOT = {
+		any_unit_in_province = {
+			count = 3
+			is_army = yes
+			in_combat = yes
+		}
+	}
+}
+
+omni_duel_pair_is_live = {
+	NOT = { has_global_variable = omni_rule_duels_off }
+	exists = scope:duel_site
+	exists = scope:duel_challenger
+	exists = scope:duel_defender
+	exists = scope:duel_challenger_army
+	exists = scope:duel_defender_army
+	exists = scope:duel_challenger_country
+	exists = scope:duel_defender_country
+	scope:duel_challenger = { omni_duel_can_fight = yes }
+	scope:duel_defender = { omni_duel_can_fight = yes }
+	scope:duel_challenger = {
+		any_character_unit = {
+			this = scope:duel_challenger_army
+			is_army = yes
+			in_combat = yes
+			unit_location = scope:duel_site
+			unit_owner = scope:duel_challenger_country
+		}
+	}
+	scope:duel_defender = {
+		any_character_unit = {
+			this = scope:duel_defender_army
+			is_army = yes
+			in_combat = yes
+			unit_location = scope:duel_site
+			unit_owner = scope:duel_defender_country
+		}
+	}
+	scope:duel_challenger_country = { war_with = scope:duel_defender_country }
+}
+
+omni_duel_offer_is_live = {
+	exists = scope:duel_site
+	exists = scope:duel_challenger
+	scope:duel_challenger = { has_variable = omni_duel_offer_serial }
+	scope:duel_site = {
+		has_variable = omni_duel_phase
+		has_variable = omni_duel_serial
+		var:omni_duel_serial = scope:duel_challenger.var:omni_duel_offer_serial
+	}
+	omni_duel_pair_is_live = yes
+	OR = {
+		scope:duel_defender_country = { is_ai = no }
+		scope:duel_challenger_country = { is_ai = no }
+	}
+}

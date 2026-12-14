@@ -38,7 +38,6 @@ omni_tut_guild = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s1
 		NOT = { has_variable = omni_tut_s2 }
 		any_owned_province = { num_of_adventurer_guild_building >= 1 } # num_of_: has_building errors on settlements
 	}
@@ -64,7 +63,6 @@ omni_tut_equip = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s1
 		NOT = { has_variable = omni_tut_s3 }
 		# Only an actual market purchase by the ruler counts. Starting equipment and
 		# the starting national loadout must NOT complete this step. The mark is set
@@ -148,7 +146,6 @@ omni_tut_academy = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s1
 		NOT = { has_variable = omni_tut_s6 }
 		current_ruler = { omni_tutorial_has_enrolled = yes }
 	}
@@ -175,7 +172,6 @@ omni_tut_set_out = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s2
 		has_variable = omni_tut_s5
 		NOT = { has_variable = omni_tut_s7 }
 		# Away now, or already back (cooldown only exists after a finished trip). The ward
@@ -234,9 +230,9 @@ omni_tut_ram = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s8
 		NOT = { has_variable = omni_tut_s10 }
 		OR = {
+			has_variable = omni_tut_ram_allowance_used # purchases in older saves
 			current_ruler = { omni_kit_has = { KIT = ram } }
 			any_character = { omni_kit_has = { KIT = ram } } # bought by another visitor
 			has_variable = omni_tut_used_ram
@@ -251,8 +247,7 @@ omni_tut_ram = {
 		}
 	}
 	effect = {
-		set_variable = omni_tut_s10
-		add_military_experience = 10
+		omni_tut_complete_ram_effect = yes
 	}
 }
 
@@ -264,8 +259,6 @@ omni_tut_battle_spell = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s8
-		has_variable = omni_tut_war_phase
 		NOT = { has_variable = omni_tut_s11 }
 		OR = {
 			has_variable = omni_tut_battle_cast
@@ -292,8 +285,6 @@ omni_tut_breach = {
 	}
 	allow = {
 		has_variable = omni_tut_on
-		has_variable = omni_tut_s10
-		has_variable = omni_tut_s11
 		NOT = { has_variable = omni_tut_s12 }
 		OR = {
 			has_variable = omni_tut_used_ram
@@ -322,6 +313,11 @@ omni_tut_retake = {
 	}
 	allow = {
 		has_variable = omni_tut_on
+		# Keep the original required lessons, but allow independent actions in any order.
+		has_variable = omni_tut_s1
+		has_variable = omni_tut_s2
+		has_variable = omni_tut_s10
+		has_variable = omni_tut_s11
 		has_variable = omni_tut_s12
 		NOT = { has_variable = omni_tut_s13 }
 		exists = var:omni_tut_raid_province
@@ -331,8 +327,10 @@ omni_tut_retake = {
 			# third party): nothing left to retake, so let the tutorial finish.
 			AND = {
 				omni_tutorial_raid_war_over = yes
-				exists = var:omni_tut_raiders
-				var:omni_tut_raid_province = { NOT = { owner = root.var:omni_tut_raiders } }
+				OR = {
+					NOT = { exists = var:omni_tut_raiders }
+					var:omni_tut_raid_province = { NOT = { owner = root.var:omni_tut_raiders } }
+				}
 			}
 		}
 	}
