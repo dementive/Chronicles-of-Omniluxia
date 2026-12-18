@@ -10,11 +10,23 @@ me_gardowie.1 = {
 
     option = {
         name = "me_gardowie_1.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = 50
+        }
         custom_tooltip = me_gardowie_1_tooltip
         add_country_modifier = {
                 name = last_oath_mod
                 duration = 3650
             }
+        set_variable = {
+            name = gardowie_oath_running
+            days = 3650
+        }
+        custom_tooltip = gardowie_oath_deadline_tt
+        hidden_effect = {
+            trigger_event = { id = me_gardowie.10 days = 3285 }
+            trigger_event = { id = me_gardowie.11 days = 3650 }
+        }
     }
 }
 
@@ -25,10 +37,24 @@ me_gardowie.2 = {
     desc = me_gardowie_2_desc
     picture = hellenic_temple
     left_portrait = current_ruler
-    right_portrait = c:PT3.current_ruler
+    right_portrait = scope:gardowie_pt3_ruler
+
+    immediate = {
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = PT3 }
+            }
+            save_scope_as = gardowie_pt3_ruler
+        }
+    }
 
     option = {
         name = "me_gardowie_2.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -15
+            area:navshodia_area_9 = { add_provincial_claim_effect = yes }
+        }
         custom_tooltip = me_gardowie_2_tooltip
     }
 }
@@ -40,16 +66,44 @@ me_gardowie.3 = {
     desc = me_gardowie_3_desc
     picture = celtic_religious_festival
     left_portrait = current_ruler
-    right_portrait = c:PT3.current_ruler
+    right_portrait = scope:gardowie_pt3_ruler
+
+    immediate = {
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = PT3 }
+            }
+            save_scope_as = gardowie_pt3_ruler
+        }
+    }
 
     option = {
         name = "me_gardowie_3.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+        }
         custom_tooltip = me_gardowie_3_tooltip
-        add_stability = 10
-        current_ruler = {
-                add_popularity = 30
-                add_zeal = 2
+        if = {
+            limit = {
+                owns = 5058
+                exists = c:PT3
+                c:PT3 = { is_subject_of = root }
             }
+            p:5058 = { set_owned_by = c:PT3 }
+        }
+        add_stability = 10
+    }
+
+    option = {
+        name = "me_gardowie_3.b"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+        }
+        custom_tooltip = me_gardowie_3_tooltip
+        add_stability = -5
+        current_ruler = { add_popularity = -10 }
+        add_treasury = 75
     }
 }
 
@@ -60,10 +114,16 @@ me_gardowie.4 = {
     desc = me_gardowie_4_desc
     picture = gladiators
     left_portrait = current_ruler
-    right_portrait = c:PT6.current_ruler
+    left_portrait = char:339 # Skaudibar
+    right_portrait = char:340 # Istamil
+    right_portrait = char:341 # Maratudich
 
     option = {
         name = "me_gardowie_4.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -15
+            area:navshodia_area_11 = { add_provincial_claim_effect = yes }
+        }
         custom_tooltip = me_gardowie_4_tooltip
     }
 }
@@ -75,12 +135,95 @@ me_gardowie.5 = {
     desc = me_gardowie_5_desc
     picture = greek_court
     left_portrait = current_ruler
-    right_portrait = c:PT6.current_ruler
+    right_portrait = scope:gardowie_husband # Skaudibar
+    right_portrait = scope:gardowie_sutia # Sütia Romanti
+
+    immediate = {
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = PT6 }
+            }
+            save_scope_as = gardowie_husband
+        }
+        if = {
+            limit = { exists = scope:gardowie_husband }
+            hidden_effect = {
+                scope:gardowie_husband = {
+                    if = {
+                        limit = { exists = spouse }
+                        divorce_character = spouse
+                    }
+                }
+            }
+            scope:gardowie_husband.employer = {
+                create_character = {
+                    first_name = "Sütia"
+                    family_name = "Romanti"
+                    female = yes
+                    age = 17
+                    culture = scope:gardowie_husband.culture
+                    religion = scope:gardowie_husband.religion
+                    marry_character = scope:gardowie_husband
+                    save_scope_as = gardowie_sutia
+                }
+            }
+        }
+        else = {
+            create_character = {
+                first_name = "Sütia"
+                family_name = "Romanti"
+                female = yes
+                age = 17
+                culture = root.culture
+                religion = root.religion
+                save_scope_as = gardowie_sutia
+            }
+        }
+    }
 
     option = {
         name = "me_gardowie_5.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_treasury = -50
+        }
         custom_tooltip = me_gardowie_5_tooltip
         add_political_influence = 50
+    }
+
+    option = {
+        name = "me_gardowie_5.b"
+        show_as_tooltip = { # already granted by the mission task
+            add_treasury = -50
+        }
+        trigger = { has_completed_mission_task = 03_gardowie_task_4 }
+        custom_tooltip = me_gardowie_5_tooltip
+        add_stability = -10
+        add_political_influence = -25
+        current_ruler = {
+            add_popularity = 20
+            remove_trait = arbitrary
+        }
+        p:5058 = {
+            add_province_modifier = {
+                name = gardowie_sutia_prayers_mod
+                duration = -1
+            }
+        }
+    }
+
+    option = {
+        name = "me_gardowie_5.c"
+        show_as_tooltip = { # already granted by the mission task
+            add_treasury = -50
+        }
+        custom_tooltip = me_gardowie_5_tooltip
+        add_treasury = -100
+        add_political_influence = 25
+        current_ruler = {
+            add_popularity = 10
+            remove_trait = arbitrary
+        }
     }
 }
 
@@ -91,10 +234,24 @@ me_gardowie.6 = {
     desc = me_gardowie_6_desc
     picture = mountains
     left_portrait = current_ruler
-    right_portrait = c:NDJ.current_ruler
+    right_portrait = scope:gardowie_ndj_ruler
+
+    immediate = {
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = NDJ }
+            }
+            save_scope_as = gardowie_ndj_ruler
+        }
+    }
 
     option = {
         name = "me_gardowie_6.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -15
+            area:navshodia_area_13 = { add_provincial_claim_effect = yes }
+        }
         custom_tooltip = me_gardowie_6_tooltip
         add_country_modifier = {
                 name = construction_mandate_mod
@@ -110,7 +267,17 @@ me_gardowie.7 = {
     desc = me_gardowie_7_desc
     picture = pataliputra
     left_portrait = current_ruler
-    right_portrait = c:NDJ.current_ruler
+    right_portrait = scope:gardowie_ndj_ruler
+
+    immediate = {
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = NDJ }
+            }
+            save_scope_as = gardowie_ndj_ruler
+        }
+    }
 
     option = {
         name = "me_gardowie_7.a"
@@ -126,74 +293,130 @@ me_gardowie.8 = {
     desc = me_gardowie_8_desc
     picture = pataliputra
     left_portrait = current_ruler
-    right_portrait = c:PT3.current_ruler
-    right_portrait = c:PT6.current_ruler
-    right_portrait = c:NDJ.current_ruler
+    left_portrait = scope:gardowie_chief_1 # PT3 chief
+    right_portrait = scope:gardowie_chief_2 # PT6 chief
+    right_portrait = scope:gardowie_chief_3 # NDJ chief
+
+    immediate = {
+        # Clan chief 1 (PT3): save before annexation, else seat an elder
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = PT3 }
+            }
+            save_scope_as = gardowie_chief_1
+        }
+        if = {
+            limit = { NOT = { exists = scope:gardowie_chief_1 } }
+            hidden_effect = {
+                create_character = {
+                    female = no
+                    age = 55
+                    culture = root.culture
+                    religion = root.religion
+                    save_scope_as = gardowie_chief_1
+                }
+            }
+        }
+        # Clan chief 2 (PT6): save before annexation, else seat an elder
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = PT6 }
+            }
+            save_scope_as = gardowie_chief_2
+        }
+        if = {
+            limit = { NOT = { exists = scope:gardowie_chief_2 } }
+            hidden_effect = {
+                create_character = {
+                    female = no
+                    age = 55
+                    culture = root.culture
+                    religion = root.religion
+                    save_scope_as = gardowie_chief_2
+                }
+            }
+        }
+        # Clan chief 3 (NDJ): save before annexation, else seat an elder
+        every_living_character = {
+            limit = {
+                is_ruler = yes
+                employer = { tag = NDJ }
+            }
+            save_scope_as = gardowie_chief_3
+        }
+        if = {
+            limit = { NOT = { exists = scope:gardowie_chief_3 } }
+            hidden_effect = {
+                create_character = {
+                    female = no
+                    age = 55
+                    culture = root.culture
+                    religion = root.religion
+                    save_scope_as = gardowie_chief_3
+                }
+            }
+        }
+        p:5142 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5124 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5186 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5187 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5184 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5169 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5098 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5115 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5072 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5161 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5194 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5188 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5166 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5199 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5202 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5221 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5210 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        p:5178 = { if = { limit = { owner = { is_subject_of = root } } set_owned_by = root } }
+        if = {
+            limit = { has_variable = gardowie_oath_running }
+            remove_variable = gardowie_oath_running
+            add_country_modifier = {
+                name = gardowie_oath_kept_mod
+                duration = -1
+            }
+        }
+    }
 
     option = {
         name = "me_gardowie_8.a"
+        show_as_tooltip = { # already granted by the mission task
+            current_ruler = { add_popularity = 30 }
+        }
         custom_tooltip = me_gardowie_8_tooltip
+        custom_tooltip = gardowie_clans_folded_tt
         add_treasury = 200
         add_stability = 20
         current_ruler = {
-                add_zeal = 1
-                add_martial = 1
-                add_finesse = 2
-                add_charisma = 2
-            }
-        p:5142 = {
-            set_owned_by = PT5
+            add_zeal = 1
+            add_martial = 1
+            add_finesse = 2
+            add_charisma = 2
         }
-        p:5124 = {
-            set_owned_by = PT5
+    }
+
+    option = {
+        name = "me_gardowie_8.b"
+        show_as_tooltip = { # already granted by the mission task
+            current_ruler = { add_popularity = 30 }
         }
-        p:5186 = {
-            set_owned_by = PT5
+        custom_tooltip = me_gardowie_8_tooltip
+        custom_tooltip = gardowie_clans_folded_tt
+        add_stability = 10
+        add_country_modifier = {
+            name = gardowie_reaver_oath_mod
+            duration = 7300
         }
-        p:5187 = {
-            set_owned_by = PT5
-        }
-        p:5184 = {
-            set_owned_by = PT5
-        }
-        p:5169 = {
-            set_owned_by = PT5
-        }
-        p:5098 = {
-            set_owned_by = PT5
-        }
-        p:5115 = {
-            set_owned_by = PT5
-        }
-        p:5072 = {
-            set_owned_by = PT5
-        }
-        p:5161 = {
-            set_owned_by = PT5
-        }
-        p:5194 = {
-            set_owned_by = PT5
-        }
-        p:5188 = {
-            set_owned_by = PT5
-        }
-        p:5166 = {
-            set_owned_by = PT5
-        }
-        p:5199 = {
-            set_owned_by = PT5
-        }
-        p:5202 = {
-            set_owned_by = PT5
-        }
-        p:5221 = {
-            set_owned_by = PT5
-        }
-        p:5210 = {
-            set_owned_by = PT5
-        }
-        p:5178 = {
-            set_owned_by = PT5
+        current_ruler = {
+            add_martial = 2
         }
     }
 }
@@ -207,6 +430,16 @@ me_gardowie.9 = {
     left_portrait = current_ruler
     option = {
         name = "me_gardowie_9.a"
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = 50
+            current_ruler = {
+                add_prominence = 100
+                add_popularity = 30
+            }
+            p:5189 = { add_province_modifier = { name = natural_border_mod duration = -1 } }
+            p:5248 = { add_province_modifier = { name = natural_border_mod duration = -1 } }
+            p:5263 = { add_province_modifier = { name = natural_border_mod duration = -1 } }
+        }
         custom_tooltip = me_gardowie_9_tooltip
         p:5189 = {
         establish_city_effect = yes
@@ -214,4 +447,304 @@ me_gardowie.9 = {
     }
  }
 
+me_gardowie.10 = { # Nine winters: warning before the oath runs out
+    type = country_event
+    title = me_gardowie_10_title
+    desc = me_gardowie_10_desc
+    picture = celtic_chiefs
+    left_portrait = current_ruler
 
+    trigger = {
+        NOT = { has_variable = gardowie_confederacy_restored }
+    }
+
+    option = {
+        name = "me_gardowie_10.a"
+    }
+}
+
+me_gardowie.11 = { # The oath runs out
+    type = country_event
+    title = me_gardowie_11_title
+    desc = me_gardowie_11_desc
+    picture = war_council
+    left_portrait = current_ruler
+
+    trigger = {
+        NOT = { has_variable = gardowie_confederacy_restored }
+    }
+
+    option = {
+        name = "me_gardowie_11.a"
+        custom_tooltip = gardowie_oath_broken_tt
+        add_stability = -15
+        hidden_effect = {
+            if = {
+                limit = { has_country_modifier = last_oath_mod }
+                remove_country_modifier = last_oath_mod
+            }
+            if = {
+                limit = { exists = c:PT3 c:PT3 = { is_subject_of = root } }
+                release_subject = c:PT3
+            }
+            if = {
+                limit = { exists = c:PT6 c:PT6 = { is_subject_of = root } }
+                release_subject = c:PT6
+            }
+            if = {
+                limit = { exists = c:NDJ c:NDJ = { is_subject_of = root } }
+                release_subject = c:NDJ
+            }
+        }
+    }
+}
+
+me_gardowie.12 = { # Smoke over the Reefs
+    type = country_event
+    title = me_gardowie_12_title
+    desc = me_gardowie_12_desc
+    picture = ship_in_storm
+    left_portrait = current_ruler
+
+    option = {
+        name = "me_gardowie_12.a"
+        custom_tooltip = me_gardowie_12_tooltip
+        add_country_modifier = {
+            name = gardowie_rosalkai_wardens_mod
+            duration = 7300
+        }
+    }
+
+    option = {
+        name = "me_gardowie_12.b"
+        custom_tooltip = me_gardowie_12_tooltip
+        p:5058 = {
+            add_province_modifier = {
+                name = gardowie_figureheads_mod
+                duration = -1
+            }
+        }
+    }
+}
+
+me_gardowie.13 = {
+    type = country_event
+
+    title = me_gardowie_13_title
+    desc = me_gardowie_13_desc
+    picture = celtic_religious_festival
+    left_portrait = current_ruler
+    right_portrait = char:342 # Vagariak
+
+    option = {
+        name = "me_gardowie_13.a"
+        custom_tooltip = me_gardowie_13_tooltip
+        p:5058 = {
+            add_province_modifier = {
+                name = gardowie_eternal_flame_mod
+                duration = -1
+            }
+        }
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            add_treasury = -75
+            current_ruler = { add_popularity = 30 }
+            p:5058 = { set_province_deity = deity:omen_rosalkai }
+        }
+    }
+
+    option = {
+        name = "me_gardowie_13.b"
+        custom_tooltip = me_gardowie_13_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            add_treasury = -75
+            current_ruler = { add_popularity = 30 }
+            p:5058 = { set_province_deity = deity:omen_rosalkai }
+        }
+        add_treasury = -50
+        add_stability = 5
+        current_ruler = { add_zeal = 1 }
+    }
+
+    option = {
+        name = "me_gardowie_13.c"
+        custom_tooltip = me_gardowie_13_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            add_treasury = -75
+            current_ruler = { add_popularity = 30 }
+            p:5058 = { set_province_deity = deity:omen_rosalkai }
+        }
+        add_political_influence = 20
+        current_ruler = { add_popularity = -5 }
+    }
+}
+
+me_gardowie.14 = {
+    type = country_event
+
+    title = me_gardowie_14_title
+    desc = me_gardowie_14_desc
+    picture = crucifixion
+    left_portrait = current_ruler
+    right_portrait = char:339 # Skaudibar
+
+    option = {
+        name = "me_gardowie_14.a"
+        custom_tooltip = me_gardowie_14_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            current_ruler = {
+                force_add_trait = arbitrary
+                add_popularity = -10
+            }
+        }
+    }
+
+    option = {
+        name = "me_gardowie_14.b"
+        custom_tooltip = me_gardowie_14_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            current_ruler = {
+                force_add_trait = arbitrary
+                add_popularity = -10
+            }
+        }
+        add_manpower = 3
+        current_ruler = { add_popularity = 5 }
+    }
+
+    option = {
+        name = "me_gardowie_14.c"
+        custom_tooltip = me_gardowie_14_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            add_political_influence = -25
+            current_ruler = {
+                force_add_trait = arbitrary
+                add_popularity = -10
+            }
+        }
+        add_stability = 5
+        current_ruler = {
+            add_prominence = 25
+            add_popularity = -5
+        }
+    }
+}
+
+me_gardowie.15 = {
+    type = country_event
+
+    title = me_gardowie_15_title
+    desc = me_gardowie_15_desc
+    picture = hellenic_temple
+    left_portrait = current_ruler
+
+    option = {
+        name = "me_gardowie_15.a"
+        custom_tooltip = me_gardowie_15_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5058 = {
+                add_province_modifier = {
+                    name = jewa_temples_mod
+                    duration = -1
+                }
+            }
+        }
+    }
+
+    option = {
+        name = "me_gardowie_15.b"
+        custom_tooltip = me_gardowie_15_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5058 = {
+                add_province_modifier = {
+                    name = jewa_temples_mod
+                    duration = -1
+                }
+            }
+        }
+        add_treasury = 100
+        current_ruler = { add_popularity = -5 }
+    }
+
+    option = {
+        name = "me_gardowie_15.c"
+        custom_tooltip = me_gardowie_15_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5058 = {
+                add_province_modifier = {
+                    name = jewa_temples_mod
+                    duration = -1
+                }
+            }
+        }
+        add_country_modifier = {
+            name = gardowie_coast_missions_mod
+            duration = 3650
+        }
+    }
+}
+
+me_gardowie.16 = {
+    type = country_event
+
+    title = me_gardowie_16_title
+    desc = me_gardowie_16_desc
+    picture = omni_event_scene_starogod_walls
+    left_portrait = current_ruler
+
+    option = {
+        name = "me_gardowie_16.a"
+        custom_tooltip = me_gardowie_16_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5189 = {
+                add_province_modifier = {
+                    name = guardians_of_the_pomerans_gates_mod
+                    duration = -1
+                }
+            }
+            custom_tooltip = gardowie_gate_wardens_tt
+        }
+    }
+
+    option = {
+        name = "me_gardowie_16.b"
+        custom_tooltip = me_gardowie_16_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5189 = {
+                add_province_modifier = {
+                    name = guardians_of_the_pomerans_gates_mod
+                    duration = -1
+                }
+            }
+            custom_tooltip = gardowie_gate_wardens_tt
+        }
+        p:5189 = {
+            add_province_modifier = {
+                name = gardowie_gate_toll_mod
+                duration = -1
+            }
+        }
+    }
+
+    option = {
+        name = "me_gardowie_16.c"
+        custom_tooltip = me_gardowie_16_tooltip
+        show_as_tooltip = { # already granted by the mission task
+            p:5189 = {
+                add_province_modifier = {
+                    name = guardians_of_the_pomerans_gates_mod
+                    duration = -1
+                }
+            }
+            custom_tooltip = gardowie_gate_wardens_tt
+        }
+        add_country_modifier = {
+            name = gardowie_warden_drill_mod
+            duration = 3650
+        }
+    }
+}
