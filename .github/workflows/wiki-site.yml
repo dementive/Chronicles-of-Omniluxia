@@ -1,16 +1,15 @@
+# Everything here comes from the wiki repository: text, art, maps, and the builder.
+
 name: Build wiki site
 
-# The `gollum` event fires whenever a page in this repository's wiki is
-# created or edited, so the published site rebuilds itself within a minute
-# of anyone editing the wiki on GitHub. No local step is required.
+# "gollum" fires when a wiki page is created or edited. A push that changes only
+# the site's code or images, and no page, does not fire it: use Run workflow on
+# the Actions tab for those.
 on:
   gollum:
   push:
     branches: [main]
     paths:
-      - 'tools/wiki_site/**'
-      - 'gfx/loadingscreens/**'
-      - 'gfx/interface/frontend/**'
       - '.github/workflows/wiki-site.yml'
   workflow_dispatch:
 
@@ -27,9 +26,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the mod repository
-        uses: actions/checkout@v4
-
       - name: Check out the wiki repository
         uses: actions/checkout@v4
         with:
@@ -42,25 +38,20 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install markdown pillow
-
-      - name: Grade the mod's art into web plates
-        run: python tools/wiki_site/build_art.py --out docs/assets/img
+        run: pip install markdown
 
       - name: Build the site
         run: |
-          python tools/wiki_site/build.py \
-            --wiki .wiki \
-            --out docs \
+          python .wiki/site/build.py \
             --base "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
 
       - name: Check generated links and assets
-        run: python tools/wiki_site/check_site.py docs
+        run: python .wiki/tools/check_site.py .wiki/site/preview
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: .wiki/site/preview
 
   deploy:
     needs: build
