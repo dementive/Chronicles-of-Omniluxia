@@ -1,0 +1,236 @@
+﻿namespace = rival_duel
+
+# A tribal ruler settles a rivalry in the ring. Started by the challenge_duel character interaction.
+#   1 the challenge -> 2 weapons -> 3 a round, up to three times -> 5 the elders' judgment
+#   A rival who is losing may yield between rounds (4), and either fighter may die in any of them.
+# Saved scopes: rival_duel_fighter (ours), rival_duel_rival, rival_duel_champion if one is available.
+
+# The challenge
+rival_duel.1 = {
+	type = country_event
+	title = rival_duel.1.t
+	desc = {
+		desc = rival_duel.1.desc
+		first_valid = {
+			triggered_desc = { trigger = { exists = scope:rival_duel_champion } desc = rival_duel.1.desc_champion }
+			desc = rival_duel.1.desc_alone
+		}
+	}
+	picture = celtic_chiefs
+	left_portrait = current_ruler
+	left_portrait = scope:rival_duel_champion
+	right_portrait = scope:rival_duel_rival
+
+	trigger = { scope:rival_duel_rival = { is_alive = yes } }
+
+	option = {
+		name = rival_duel.1.a
+		custom_tooltip = rival_duel.1.a.tt
+		current_ruler = {
+			save_scope_as = rival_duel_fighter
+			family = { add_prestige = 50 }
+		}
+		trigger_event = rival_duel.2
+	}
+	option = {
+		name = rival_duel.1.b
+		trigger = {
+			exists = scope:rival_duel_champion
+			scope:rival_duel_champion = { is_alive = yes }
+		}
+		custom_tooltip = rival_duel.1.b.tt
+		current_ruler = { family = { add_prestige = -50 } }
+		scope:rival_duel_champion = {
+			save_scope_as = rival_duel_fighter
+			add_character_modifier = { name = duel_champion duration = 730 }
+		}
+		trigger_event = rival_duel.2
+	}
+}
+
+# The choice of weapons
+rival_duel.2 = {
+	type = country_event
+	title = rival_duel.2.t
+	desc = rival_duel.2.desc
+	picture = celtic_chiefs
+	left_portrait = scope:rival_duel_fighter
+	right_portrait = scope:rival_duel_rival
+
+	trigger = { rival_duel_both_alive = yes }
+
+	immediate = { hidden_effect = { rival_duel_prepare = yes } }
+
+	option = {
+		name = rival_duel.2.axe
+		custom_tooltip = rival_duel.2.axe.tt
+		rival_duel_take_weapon = { WEAPON = 1 }
+	}
+	option = {
+		name = rival_duel.2.spear
+		custom_tooltip = rival_duel.2.spear.tt
+		rival_duel_take_weapon = { WEAPON = 2 }
+	}
+	option = {
+		name = rival_duel.2.horse
+		custom_tooltip = rival_duel.2.horse.tt
+		rival_duel_take_weapon = { WEAPON = 3 }
+	}
+	option = {
+		name = rival_duel.2.sword
+		custom_tooltip = rival_duel.2.sword.tt
+		rival_duel_take_weapon = { WEAPON = 4 }
+	}
+	option = {
+		name = rival_duel.2.hands
+		custom_tooltip = rival_duel.2.hands.tt
+		scope:rival_duel_fighter = { add_popularity = 10 }
+		rival_duel_take_weapon = { WEAPON = 5 }
+	}
+	option = {
+		name = rival_duel.2.withdraw
+		custom_tooltip = rival_duel.2.withdraw.tt
+		current_ruler = { add_popularity = -10 }
+	}
+}
+
+# A round
+rival_duel.3 = {
+	type = country_event
+	title = rival_duel.3.t
+	desc = {
+		random_valid = {
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 1 } } desc = rival_duel.scene.axe_1 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 1 } } desc = rival_duel.scene.axe_2 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 2 } } desc = rival_duel.scene.spear_1 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 2 } } desc = rival_duel.scene.spear_2 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 3 } } desc = rival_duel.scene.horse_1 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 3 } } desc = rival_duel.scene.horse_2 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 4 } } desc = rival_duel.scene.sword_1 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 4 } } desc = rival_duel.scene.sword_2 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 5 } } desc = rival_duel.scene.hands_1 }
+			triggered_desc = { trigger = { rival_duel_opening_scene = { WEAPON = 5 } } desc = rival_duel.scene.hands_2 }
+
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 2 } } desc = rival_duel.scene.round_2_1 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 2 } } desc = rival_duel.scene.round_2_2 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 2 } } desc = rival_duel.scene.round_2_3 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 2 } } desc = rival_duel.scene.round_2_4 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 3 } } desc = rival_duel.scene.round_3_1 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 3 } } desc = rival_duel.scene.round_3_2 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 3 } } desc = rival_duel.scene.round_3_3 }
+			triggered_desc = { trigger = { rival_duel_later_scene = { ROUND = 3 } } desc = rival_duel.scene.round_3_4 }
+
+			triggered_desc = { trigger = { rival_duel_killing_scene = { WEAPON = 1 } } desc = rival_duel.scene.axe_kill }
+			triggered_desc = { trigger = { rival_duel_killing_scene = { WEAPON = 2 } } desc = rival_duel.scene.spear_kill }
+			triggered_desc = { trigger = { rival_duel_killing_scene = { WEAPON = 3 } } desc = rival_duel.scene.horse_kill }
+			triggered_desc = { trigger = { rival_duel_killing_scene = { WEAPON = 4 } } desc = rival_duel.scene.sword_kill }
+			triggered_desc = { trigger = { rival_duel_killing_scene = { WEAPON = 5 } } desc = rival_duel.scene.hands_kill }
+		}
+	}
+	picture = gladiators
+	left_portrait = scope:rival_duel_fighter
+	right_portrait = scope:rival_duel_rival
+
+	trigger = { rival_duel_both_alive = yes }
+
+	immediate = {
+		hidden_effect = { rival_duel_fight_round = yes }
+		custom_tooltip = rival_duel.3.blow_tt
+		rival_duel_inflict_wound = yes
+	}
+
+	option = {
+		name = rival_duel.3.fight
+		trigger = {
+			rival_duel_both_alive = yes
+			rival_duel_is_decided = no
+		}
+		custom_tooltip = rival_duel.3.fight.tt
+		hidden_effect = { rival_duel_fight_on = yes }
+	}
+	option = {
+		name = rival_duel.3.yield
+		trigger = {
+			rival_duel_both_alive = yes
+			rival_duel_is_decided = no
+		}
+		rival_duel_concede = yes
+	}
+	option = {
+		name = rival_duel.3.judge
+		trigger = {
+			rival_duel_both_alive = yes
+			rival_duel_is_decided = yes
+		}
+		custom_tooltip = rival_duel.3.judge.tt
+		hidden_effect = { trigger_event = rival_duel.5 }
+	}
+	option = {
+		name = rival_duel.3.won
+		trigger = { scope:rival_duel_rival = { is_alive = no } }
+		rival_duel_claim_victory = yes
+	}
+	option = {
+		name = rival_duel.3.fallen
+		trigger = { scope:rival_duel_fighter = { is_alive = no } }
+		add_stability = -5
+	}
+}
+
+# The rival yields
+rival_duel.4 = {
+	type = country_event
+	title = rival_duel.4.t
+	desc = rival_duel.4.desc
+	picture = gladiators
+	left_portrait = scope:rival_duel_fighter
+	right_portrait = scope:rival_duel_rival
+
+	trigger = { rival_duel_both_alive = yes }
+
+	option = {
+		name = rival_duel.4.accept
+		rival_duel_shame_rival = yes
+	}
+	option = {
+		name = rival_duel.4.refuse
+		custom_tooltip = rival_duel.4.refuse.tt
+		scope:rival_duel_fighter = { add_popularity = -5 }
+		hidden_effect = { trigger_event = rival_duel.3 }
+	}
+}
+
+# The elders' judgment
+rival_duel.5 = {
+	type = country_event
+	title = rival_duel.5.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { rival_duel_lead > 0 } desc = rival_duel.5.desc_won }
+			triggered_desc = { trigger = { rival_duel_lead < 0 } desc = rival_duel.5.desc_lost }
+			desc = rival_duel.5.desc_draw
+		}
+	}
+	picture = celtic_village
+	left_portrait = scope:rival_duel_fighter
+	right_portrait = scope:rival_duel_rival
+
+	trigger = { rival_duel_both_alive = yes }
+
+	option = {
+		name = rival_duel.5.won
+		trigger = { rival_duel_lead > 0 }
+		rival_duel_shame_rival = yes
+	}
+	option = {
+		name = rival_duel.5.lost
+		trigger = { rival_duel_lead < 0 }
+		rival_duel_concede = yes
+	}
+	option = {
+		name = rival_duel.5.draw
+		trigger = { rival_duel_lead = 0 }
+		scope:rival_duel_fighter = { add_martial = 1 add_popularity = 5 }
+		scope:rival_duel_rival = { add_martial = 1 add_popularity = 5 }
+	}
+}
