@@ -292,13 +292,11 @@ revant.1 = {
     				family = scope:revant_scope.family
     			}
     		}
+			# The southern isles come first. revant.14 leads to revant.18, which
+			# opens the mainland invasion (revant.2) and the Blood Angel (revant.8).
 			trigger_event = {
-				id = revant.2
+				id = revant.14
 				days = { 365 400 } # give them time to build up and take bonuses before war
-			}
-			trigger_event = {
-				id = revant.8
-				days = { 465 500 } # Blood Angel Girl
 			}
 		}
 		every_country = {
@@ -412,6 +410,14 @@ revant.2 = {
 					}
     			}
     			set_owned_by = root
+    		}
+    	}
+    	if = {
+    		# Saves from before the isles campaign already have revant.8 queued by revant.1
+    		limit = { has_variable = revant_mainland_begun }
+    		trigger_event = {
+    			id = revant.8
+    			days = { 80 120 } # Blood Angel Girl
     		}
     	}
     	trigger_event = {
@@ -1029,5 +1035,341 @@ revant.13 = {
     option = {
         name = revant.13.b
         ai_chance = { factor = 0 }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# The southern isles. The Revant takes the islands between the Dissolved Lands
+# and the mainland before he lands at Durobaeraste.
+#   14 (hidden) ultimatums, claims and news    15 an isle realm: resist or kneel
+#   16 a mainland realm holding isles          17 news for players in Luxterra
+#   18 (hidden) waits for the isles to fall    19 (hidden) the host lands
+# ---------------------------------------------------------------------------
+
+revant.14 = { # The Revant sails for the southern isles
+    type = country_event
+    hidden = yes
+
+    trigger = {
+        has_variable = first_attack
+    }
+
+    immediate = {
+        # The mainland waits at most this long for the last isle to fall
+        set_variable = {
+            name = revant_isles_deadline
+            days = 900
+        }
+        every_province = {
+            limit = {
+                revant_isle_province_trigger = yes
+                has_owner = yes
+                NOT = { owner = root }
+            }
+            add_claim = root
+        }
+        every_country = {
+            limit = {
+                revant_isle_realm_trigger = yes
+                NOT = { this = root }
+                NOT = { is_subject_of = root }
+            }
+            trigger_event = revant.15
+        }
+        every_country = {
+            limit = {
+                revant_isle_landlord_trigger = yes
+                NOT = { this = root }
+                NOT = { is_subject_of = root }
+            }
+            trigger_event = revant.16
+        }
+        every_country = {
+            limit = {
+                is_ai = no
+                NOT = { this = root }
+                NOT = { revant_isle_realm_trigger = yes }
+                NOT = { revant_isle_landlord_trigger = yes }
+                revant_isles_news_trigger = yes
+            }
+            trigger_event = {
+                id = revant.17
+                days = { 5 15 }
+            }
+        }
+        trigger_event = {
+            id = revant.18
+            days = 365
+        }
+    }
+}
+
+revant.15 = { # An island realm in the Revant's path: resist or kneel
+    type = country_event
+    title = revant.15.t
+    desc = {
+        desc = revant.15.desc
+        first_valid = {
+            triggered_desc = {
+                trigger = { capital_scope = { this = p:2175 } }
+                desc = revant.15.desc_zewggadmeza
+            }
+            triggered_desc = {
+                trigger = { capital_scope = { this = p:6042 } }
+                desc = revant.15.desc_ilytheon
+            }
+            triggered_desc = {
+                trigger = { capital_scope = { this = p:6041 } }
+                desc = revant.15.desc_veyravel
+            }
+            triggered_desc = {
+                trigger = { capital_scope = { this = p:6056 } }
+                desc = revant.15.desc_vaqara
+            }
+            triggered_desc = {
+                trigger = { capital_scope = { this = p:6066 } }
+                desc = revant.15.desc_thalkeir
+            }
+        }
+    }
+    picture = event_naval_raid
+    left_portrait = scope:revant_scope
+    right_portrait = current_ruler
+
+    option = { # Resist
+        name = revant.15.a
+        custom_tooltip = revant_tooltip.15.a
+        add_treasury = 150
+        add_manpower = 3
+        current_ruler = { add_popularity = 15 }
+        add_country_modifier = {
+            name = revant_isles_defiance_mod
+            duration = 1825
+        }
+        hidden_effect = { revant_isles_war_effect = yes }
+        ai_chance = {
+            factor = 45
+            modifier = { factor = 2 num_of_cities >= 6 }
+            modifier = { factor = 1.5 current_ruler = { has_trait = brave } }
+        }
+    }
+
+    option = { # Kneel
+        name = revant.15.b
+        trigger = {
+            exists = scope:revant_tag
+            scope:revant_tag = { is_subject = no }
+        }
+        custom_tooltip = revant_tooltip.15.b
+        add_stability = -10
+        current_ruler = { add_popularity = -15 }
+        hidden_effect = {
+            every_subject = {
+                save_scope_as = revant_isle_freed_subject
+                root = { release_subject = scope:revant_isle_freed_subject }
+            }
+            if = {
+                limit = { is_subject = yes }
+                overlord = { release_subject = root }
+            }
+            scope:revant_tag = {
+                make_subject = {
+                    target = root
+                    type = feudatory
+                }
+            }
+        }
+        ai_chance = { factor = 55 }
+    }
+}
+
+revant.16 = { # A mainland realm that holds some of the isles: defend or abandon
+    type = country_event
+    title = revant.16.t
+    desc = revant.16.desc
+    picture = omni_sea_assault_on_walls
+    left_portrait = scope:revant_scope
+    right_portrait = current_ruler
+
+    option = { # Defend
+        name = revant.16.a
+        custom_tooltip = revant_tooltip.16.a
+        add_military_experience = 10
+        current_ruler = { add_popularity = 10 }
+        hidden_effect = { revant_isles_war_effect = yes }
+        ai_chance = { factor = 15 }
+    }
+
+    option = { # Abandon
+        name = revant.16.b
+        custom_tooltip = revant_tooltip.16.b
+        add_stability = -5
+        current_ruler = { add_popularity = -10 }
+        hidden_effect = {
+            every_owned_province = {
+                limit = { revant_isle_province_trigger = yes }
+                set_owned_by = scope:revant_tag
+            }
+        }
+        ai_chance = { factor = 85 }
+    }
+}
+
+revant.17 = { # The isles are falling LUXTERRA
+    type = country_event
+    title = revant.17.t
+    desc = {
+        desc = revant.17.desc
+        first_valid = {
+            triggered_desc = {
+                trigger = {
+                    capital_scope = {
+                        OR = {
+                            is_in_region = egalia_majori_region
+                            is_in_region = egalia_north
+                            is_in_region = egalia_desert
+                            is_in_region = egalia_east
+                            is_in_region = far_march_of_empire
+                        }
+                    }
+                }
+                desc = revant.17.desc_egalia
+            }
+        }
+    }
+    picture = omni_burning_ship_battle
+    left_portrait = scope:revant_scope
+    right_portrait = current_ruler
+
+    option = {
+        name = revant.17.a
+        add_treasury = -50
+        add_country_modifier = {
+            name = revant_isles_watchfires_mod
+            duration = 1825
+        }
+    }
+    option = {
+        name = revant.17.b
+        custom_tooltip = revant_tooltip.17.b
+        add_treasury = -25
+        current_ruler = { add_popularity = 5 }
+        hidden_effect = {
+            capital_scope = {
+                define_pop = {
+                    type = freemen
+                    culture = gellazanian
+                    religion = helluvian
+                }
+                define_pop = {
+                    type = freemen
+                    culture = gellazanian
+                    religion = helluvian
+                }
+            }
+        }
+    }
+    option = {
+        name = revant.17.c
+        add_stability = -3
+    }
+}
+
+revant.18 = { # Have the isles fallen? Then the mainland is next
+    type = country_event
+    hidden = yes
+
+    trigger = {
+        NOT = { has_variable = revant_mainland_begun }
+    }
+
+    immediate = {
+        if = {
+            limit = {
+                has_variable = revant_isles_deadline
+                any_country = {
+                    revant_isle_realm_trigger = yes
+                    war_with = root
+                }
+            }
+            trigger_event = {
+                id = revant.18
+                days = 90
+            }
+        }
+        else = {
+            set_variable = revant_mainland_begun
+            trigger_event = {
+                id = revant.2
+                days = { 30 60 }
+            }
+        }
+    }
+}
+
+revant.19 = { # The host lands on the realm that resisted
+    type = country_event
+    hidden = yes
+
+    trigger = {
+        exists = scope:revant_tag
+        war_with = scope:revant_tag
+        any_owned_province = { revant_isle_province_trigger = yes }
+    }
+
+    immediate = {
+        if = {
+            limit = { capital_scope = { revant_isle_province_trigger = yes } }
+            capital_scope = { save_scope_as = revant_isles_landing }
+        }
+        else = {
+            random_owned_province = {
+                limit = { revant_isle_province_trigger = yes }
+                save_scope_as = revant_isles_landing
+            }
+        }
+        if = {
+            limit = { num_of_cities >= 6 }
+            scope:revant_tag = {
+                create_unit = {
+                    location = scope:revant_isles_landing
+                    while = {
+                        count = 5
+                        add_subunit = light_infantry
+                    }
+                    while = {
+                        count = 6
+                        add_subunit = omni_warborn
+                    }
+                    while = {
+                        count = 5
+                        add_subunit = heavy_infantry
+                    }
+                    while = {
+                        count = 4
+                        add_subunit = heavy_cavalry
+                    }
+                }
+            }
+        }
+        else = {
+            scope:revant_tag = {
+                create_unit = {
+                    location = scope:revant_isles_landing
+                    while = {
+                        count = 4
+                        add_subunit = light_infantry
+                    }
+                    while = {
+                        count = 4
+                        add_subunit = omni_warborn
+                    }
+                    while = {
+                        count = 4
+                        add_subunit = heavy_infantry
+                    }
+                }
+            }
+        }
     }
 }

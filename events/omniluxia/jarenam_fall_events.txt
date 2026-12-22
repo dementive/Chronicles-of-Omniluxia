@@ -65,11 +65,33 @@ jarenamfall.1 = { ##JARENAM-ETAREDICAN INVASION
 	            }
 	        }
 	    }
-	    c:PHK = {
-		    trigger_event = {
-	            id = jarenamfall.4
-	            days = { 15 30 }
-	        }
+        hidden_effect = { #PHANICIAN AND BAETEP OPPORTUNISTS
+            every_country = {
+                limit = { phanician_can_strike_jarenam_trigger = yes }
+                trigger_event = {
+                    id = jarenamfall.4
+                    days = { 15 30 }
+                }
+            }
+            # The collapse runs through Baetep, whatever the Phanicians decide
+            if = {
+                limit = {
+                    exists = c:EGY
+                    c:EGY = { has_land = yes }
+                }
+                c:EGY = {
+                    trigger_event = {
+                        id = jarenamfall.6
+                        days = { 30 60 }
+                    }
+                }
+            }
+            else = {
+                trigger_event = {
+                    id = jarenamfall.8
+                    days = { 210 280 }
+                }
+            }
         }
         hidden_effect = { #GLOBAL ANNOUNCEMENT
             every_country = {
@@ -158,7 +180,7 @@ jarenamfall.3 = { ##WORLD DECLARATION JARENAM-ETAREDICAN INVASION
     }
 }
 
-jarenamfall.4 = { ##PHANICIAN OPPORTUNISTS
+jarenamfall.4 = { ##PHANICIAN OPPORTUNISTS (every independent Phanician kingdom)
     type = country_event
 
     title = jarenamfall_4_title
@@ -167,28 +189,26 @@ jarenamfall.4 = { ##PHANICIAN OPPORTUNISTS
     left_portrait = current_ruler
     right_portrait = c:JRE.current_ruler
 
-    fire_only_once = yes
+    trigger = {
+        phanician_can_strike_jarenam_trigger = yes
+    }
 
     option = {
         name = "jarenamfall_4.a"
         custom_tooltip = jarenamfall_4_tooltip.a
         hidden_effect = {
-	        c:PHK = {
-	            declare_war_with_wargoal = {
-	                war_goal = conquer_wargoal
-	                province = p:3408
-	                target = c:JRE
-	            }
-	        }
-            c:JRE = {
-                trigger_event = jarenamfall.5
+            phanician_strike_jarenam_effect = yes
+        }
+        ai_chance = {
+            factor = 50
+            modifier = {
+                factor = 0.3
+                NOT = {
+                    any_owned_province = {
+                        any_neighbor_province = { owner = c:JRE }
+                    }
+                }
             }
-            c:EGY = {
-			    trigger_event = {
-		            id = jarenamfall.6
-		            days = { 15 30 }
-		        }
-        	}
         }
     }
     option = {
@@ -196,12 +216,7 @@ jarenamfall.4 = { ##PHANICIAN OPPORTUNISTS
         custom_tooltip = jarenamfall_4_tooltip.b
         add_stability = 10
         add_tyranny = 5
-        c:EGY = {
-			trigger_event = {
-		        id = jarenamfall.6
-		        days = { 15 30 }
-		    }
-        }
+        ai_chance = { factor = 50 }
     }
 }
 
@@ -212,7 +227,7 @@ jarenamfall.5 = { ##PHANICIAN OPPORTUNISTS ATTACK
     desc = jarenamfall_5_desc
     picture = city_country
     left_portrait = c:JRE.current_ruler
-    right_portrait = c:PHK.current_ruler
+    right_portrait = scope:phanician_ruler
 
     option = {
         name = "jarenamfall_5.a"
@@ -284,8 +299,8 @@ jarenamfall.6 = { ##BAETEP OPPORTUNISTS
 jarenamfall.7 = { ##BAETEP OPPORTUNISTS ATTACK
     type = country_event
 
-    title = jarenamfall_4_title
-    desc = jarenamfall_4_desc
+    title = jarenamfall_7_title
+    desc = jarenamfall_7_desc
     picture = city_country
     left_portrait = c:JRE.current_ruler
     right_portrait = c:EGY.current_ruler
