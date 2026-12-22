@@ -1,0 +1,368 @@
+﻿03_gardowie2 = {
+    header = "lotr_generic_mission_ships_headers"
+    icon = "lotr_generic_ship_mission_icon"
+
+    repeatable = no
+
+    chance = 1000
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        has_completed_mission = 03_gardowie
+    }
+
+    abort = {}
+
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+
+    on_abort = {
+        custom_tooltip = general_mission_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+
+    03_gardowie2_task_1 = { # Introduction: generations of raids
+        icon = "task_political"
+        duration = 30
+
+        allow = {
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            trigger_event = me_gardowie2.1
+        }
+    }
+
+    03_gardowie2_task_2 = { # Anti-piracy policy: the havens at Abelk and Trabow
+        icon = "task_dying_gaul"
+        requires = {03_gardowie2_task_1}
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5009
+                    province_id = 4909
+                }
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 5009
+            owns_or_subject_owns = 4909
+            stability >= 40
+            political_influence >= 50
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.2
+            add_political_influence = -50
+            add_stability = -10
+            p:5009 = {
+                if = {
+                    limit = { has_province_modifier = pirate_haven_modifier }
+                    remove_province_modifier = pirate_haven_modifier
+                }
+            }
+            p:4909 = {
+                if = {
+                    limit = { has_province_modifier = pirate_haven_modifier }
+                    remove_province_modifier = pirate_haven_modifier
+                }
+            }
+            gardowie2_steppe_claims_effect = yes
+        }
+    }
+
+    03_gardowie2_task_3 = { # One fleet of at least 12 ships under an admiral
+        icon = "task_battle"
+        requires = {03_gardowie2_task_1}
+
+        highlight = {
+            scope:province = {
+                is_in_area = cafean_shoals_area
+            }
+        }
+
+        allow = {
+            custom_tooltip = {
+                text = gardowie2_one_fleet_tt
+                any_navy = {
+                    any_sub_unit = {
+                        count >= 12
+                    }
+                    has_commander = yes
+                }
+            }
+            political_influence >= 15
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.3
+            add_political_influence = -15
+            area:cafean_shoals_area = {
+                add_provincial_claim_effect = yes
+            }
+        }
+    }
+
+    03_gardowie2_task_4 = { # Optional: colonial policy in the steppes
+        icon = "task_expansion"
+        requires = {03_gardowie2_task_2}
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 3963
+                    province_id = 4008
+                    province_id = 4018
+                    province_id = 3608
+                    province_id = 3546
+                    province_id = 3416
+                }
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 3963
+            owns_or_subject_owns = 4008
+            owns_or_subject_owns = 4018
+            owns_or_subject_owns = 3608
+            owns_or_subject_owns = 3546
+            owns_or_subject_owns = 3416
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.4
+            gardowie2_steppe_settlers_effect = yes
+        }
+    }
+
+    03_gardowie2_task_5 = { # Conquer the Cafean Shoals
+        icon = "task_conquest"
+        requires = {03_gardowie2_task_3}
+
+        highlight = {
+            scope:province = {
+                is_in_area = cafean_shoals_area
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 6014
+            owns_or_subject_owns = 6013
+            owns_or_subject_owns = 6016
+            owns_or_subject_owns = 6078
+            owns_or_subject_owns = 6079
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.5
+            add_military_experience = 10
+            current_ruler = {
+                add_popularity = 10
+            }
+        }
+    }
+
+    03_gardowie2_task_6 = { # Optional: level 3 port at Wiaalda Garda
+        icon = "task_economical"
+        requires = {03_gardowie2_task_3}
+
+        highlight = {
+            scope:province = { this = p:5143 }
+        }
+
+        allow = {
+            owns_or_subject_owns = 5143
+            p:5143 = { num_of_port_building >= 3 }
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.6
+        }
+    }
+
+    03_gardowie2_task_7 = { # First step reward
+        icon = "task_zeus_cornucopia"
+        requires = {03_gardowie2_task_2 03_gardowie2_task_5}
+
+        allow = {
+            war = no
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.7
+            current_ruler = {
+                add_popularity = 10
+            }
+        }
+    }
+
+    03_gardowie2_task_8 = { # Secure the loyalty of the islands
+        icon = "task_happiness"
+        requires = {03_gardowie2_task_7}
+
+        highlight = {
+            scope:province = { this = p:6014 }
+        }
+
+        allow = {
+            owns_or_subject_owns = 6014
+            p:6014 = {
+                OR = {
+                    has_building = court_building
+                    has_building = commerce_building
+                }
+            }
+            treasury >= 75
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.8
+            add_treasury = -75
+            p:6014 = {
+                add_state_loyalty = 25
+                add_province_modifier = {
+                    name = gardowie2_keepers_of_the_shoals_mod
+                    duration = 3650
+                }
+            }
+        }
+    }
+
+    03_gardowie2_task_9 = { # War council and invasion fleet
+        icon = "task_diplomatic"
+        duration = 60
+        requires = {03_gardowie2_task_8}
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = bloody_peninsula_1
+                    is_in_area = bloody_peninsula_2
+                }
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 5143
+            political_influence >= 30
+            treasury >= 150
+            military_experience >= 20
+            manpower >= 8
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.9
+            add_political_influence = -30
+            add_treasury = -150
+            area:bloody_peninsula_1 = {
+                add_provincial_claim_effect = yes
+            }
+            area:bloody_peninsula_2 = {
+                add_provincial_claim_effect = yes
+            }
+            create_unit = {
+                navy = yes
+                name = "The Answering Fleet"
+                location = 5143
+                hidden_effect = {
+                    add_subunit = tetrere
+                    add_subunit = tetrere
+                    add_subunit = tetrere
+                    add_subunit = tetrere
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                }
+            }
+            custom_tooltip = gardowie2_answering_fleet_tt
+        }
+    }
+
+    03_gardowie2_task_10 = { # Invade bloody_peninsula_1
+        icon = "task_conquest"
+        requires = {03_gardowie2_task_9}
+
+        highlight = {
+            scope:province = {
+                is_in_area = bloody_peninsula_1
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 1877
+            owns_percent_of_area = {
+                PROVINCE = "p:1877"
+                PERCENT = "0.75"
+            }
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.10
+            add_military_experience = 10
+            current_ruler = {
+                add_prominence = 25
+            }
+        }
+    }
+
+    03_gardowie2_task_11 = { # Invade bloody_peninsula_2
+        icon = "task_battle"
+        requires = {03_gardowie2_task_9}
+
+        highlight = {
+            scope:province = {
+                is_in_area = bloody_peninsula_2
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns = 2003
+            owns_percent_of_area = {
+                PROVINCE = "p:2003"
+                PERCENT = "0.6"
+            }
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.11
+            add_military_experience = 10
+            current_ruler = {
+                add_prominence = 25
+            }
+        }
+    }
+
+    03_gardowie2_task_12 = { # End of the elven raids
+        icon = "task_atlas"
+        final = yes
+        requires = {03_gardowie2_task_10 03_gardowie2_task_11}
+
+        highlight = {
+            scope:province = { this = p:1879 }
+        }
+
+        allow = {
+            war = no
+            owns_or_subject_owns = 1879
+            current_ruler = { popularity >= 50 }
+        }
+
+        on_completion = {
+            trigger_event = me_gardowie2.12
+            add_stability = 10
+            current_ruler = {
+                add_popularity = 30
+            }
+        }
+    }
+}
