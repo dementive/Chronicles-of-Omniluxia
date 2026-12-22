@@ -11,6 +11,7 @@ me_dune.1 = {
     option = {
         name = "me_dune_1.a"
         custom_tooltip = me_dune_1_tooltip.a
+        custom_tooltip = me_dune_1_army_tt.a
         add_country_modifier = {
             name = senedejr_mod
             duration = 3652
@@ -40,6 +41,7 @@ me_dune.1 = {
     option = {
         name = "me_dune_1.b"
         custom_tooltip = me_dune_1_tooltip.b
+        custom_tooltip = me_dune_1_army_tt.b
         add_country_modifier = {
             name = khewer_mod
             duration = 3652
@@ -110,6 +112,7 @@ me_dune.3 = {
     option = {
         name = "me_dune_3.a"
         custom_tooltip = me_dune_3_tooltip
+        custom_tooltip = me_dune_3_army_tt
         # Either realm may already have been destroyed when this event fires.
         if = {
             limit = { c:PTH = { has_land = yes } }
@@ -657,15 +660,39 @@ me_dune.19 = {
 
     option = {
         name = "me_dune_19.a"
-        current_ruler = { marry_character = c:AGE.current_ruler }
+        hidden_effect = {
+            c:AGE.current_ruler = {
+                save_scope_as = age_spouse
+            }
+        }
+        current_ruler = {
+            marry_character = scope:age_spouse
+            add_friend = scope:age_spouse
+        }
+        hidden_effect = {
+            scope:age_spouse = {
+                remove_trait = ambitious
+                add_loyalty = family_head_pos_loyalty
+            }
+        }
         make_subject = {
             target = c:AGE
             type = feudatory
         } 
         add_legitimacy = 10
         add_stability = 5
-        show_as_tooltip = {
-            change_country_name = "Djehid Baetep"
+        change_country_name = "Djedhid Baetep"
+        # Announce the wedding abroad now, while both spouses still rule.
+        hidden_effect = {
+            every_country = {
+                limit = {
+                    NOR = {
+                        tag = DUN
+                        tag = AGE
+                    }
+                }
+                trigger_event = me_dune.22
+            }
         }
     }
 }
@@ -701,6 +728,7 @@ me_dune.20 = {
 
     option = {
         name = "me_dune_20.a"
+        custom_tooltip = me_dune_20_tooltip
         add_stability = 3
 
         hidden_effect = {
@@ -774,7 +802,7 @@ me_dune.21 = {
     }
 }
 
-# WORLD ANNOUNCEMENT DJEHID MARRIAGE
+# WORLD ANNOUNCEMENT DJEDHID MARRIAGE
 me_dune.22 = {
     type = country_event
 
@@ -782,10 +810,7 @@ me_dune.22 = {
     desc = me_dune_22_desc
     picture = egypt2
     left_portrait = c:DUN.current_ruler
-    left_portrait = c:AGE.current_ruler
-    right_portrait = scope:egypt_son
-
-    fire_only_once = yes
+    right_portrait = c:AGE.current_ruler
 
     option = {
         name = "me_dune_22.a"

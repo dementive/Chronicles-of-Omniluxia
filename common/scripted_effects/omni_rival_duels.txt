@@ -1,0 +1,294 @@
+﻿# Rival duels (events/omniluxia/omni_rival_duels.txt).
+# Every round has a striker and someone struck. Either can be our fighter, so each rule is written once.
+
+# ------------------------------------------------------------------------------
+# Before the fight
+# ------------------------------------------------------------------------------
+
+# Country scope. The rival arms first, so the player can answer the choice.
+rival_duel_prepare = {
+	set_variable = { name = rival_duel_round value = 0 days = 90 }
+	set_variable = { name = rival_duel_wound value = 0 days = 90 }
+	scope:rival_duel_fighter = { set_variable = { name = rival_duel_harm value = 0 days = 90 } }
+	scope:rival_duel_rival = {
+		set_variable = { name = rival_duel_harm value = 0 days = 90 }
+		set_variable = {
+			name = rival_duel_weapon
+			value = { integer_range = { min = 1 max = 4 } }
+			days = 90
+		}
+	}
+}
+
+# Country scope.
+rival_duel_take_weapon = {
+	hidden_effect = {
+		scope:rival_duel_fighter = { set_variable = { name = rival_duel_weapon value = $WEAPON$ days = 90 } }
+		trigger_event = rival_duel.3
+	}
+}
+
+# ------------------------------------------------------------------------------
+# One round
+# ------------------------------------------------------------------------------
+
+# Country scope. Decides who lands the blow and what it does. rival_duel_inflict_wound applies it.
+rival_duel_fight_round = {
+	change_variable = { name = rival_duel_round add = 1 }
+	rival_duel_weigh = { FIGHTER = scope:rival_duel_fighter FOE = scope:rival_duel_rival }
+	rival_duel_weigh = { FIGHTER = scope:rival_duel_rival FOE = scope:rival_duel_fighter }
+	random_list = {
+		1 = {
+			modifier = { factor = scope:rival_duel_fighter.var:rival_duel_might }
+			scope:rival_duel_fighter = { save_scope_as = rival_duel_striker }
+			scope:rival_duel_rival = { save_scope_as = rival_duel_struck }
+		}
+		1 = {
+			modifier = { factor = scope:rival_duel_rival.var:rival_duel_might }
+			scope:rival_duel_rival = { save_scope_as = rival_duel_striker }
+			scope:rival_duel_fighter = { save_scope_as = rival_duel_struck }
+		}
+	}
+	scope:rival_duel_struck = { rival_duel_choose_wound = yes }
+}
+
+rival_duel_weigh = {
+	$FIGHTER$ = {
+		set_variable = { name = rival_duel_might value = rival_duel_might days = 90 }
+		if = {
+			limit = { rival_duel_has_better_weapon_than = { FOE = $FOE$ } }
+			change_variable = { name = rival_duel_might multiply = 1.25 }
+		}
+	}
+}
+
+# Scope: the character struck. Nobody is given an injury they already have, and liches keep their eyes.
+rival_duel_choose_wound = {
+	if = {
+		limit = { health <= rival_duel_blow }
+		rival_duel_mark_wound = { WOUND = 8 HARM = 0 }
+	}
+	else = {
+		random_list = {
+			50 = { rival_duel_mark_wound = { WOUND = 1 HARM = 1 } }
+			20 = {
+				trigger = { NOT = { has_trait = wounded } }
+				rival_duel_mark_wound = { WOUND = 2 HARM = 2 }
+			}
+			8 = {
+				trigger = { NOR = { has_trait = one_eyed has_trait = blind has_trait = lich_trait } }
+				rival_duel_mark_wound = { WOUND = 3 HARM = 3 }
+			}
+			12 = {
+				trigger = { NOT = { has_trait = maimed } }
+				rival_duel_mark_wound = { WOUND = 4 HARM = 4 }
+			}
+			2 = {
+				trigger = { NOR = { has_trait = blind has_trait = lich_trait } }
+				rival_duel_mark_wound = { WOUND = 5 HARM = 20 }
+			}
+			2 = {
+				trigger = { NOT = { has_trait = brain_damaged } }
+				rival_duel_mark_wound = { WOUND = 6 HARM = 20 }
+			}
+			2 = {
+				trigger = { NOT = { has_trait = paralysis } }
+				rival_duel_mark_wound = { WOUND = 7 HARM = 20 }
+			}
+			4 = { rival_duel_mark_wound = { WOUND = 8 HARM = 0 } }
+		}
+	}
+}
+
+# Scope: the character struck. HARM is what the elders count. A crippling wound outweighs any two others.
+rival_duel_mark_wound = {
+	change_variable = { name = rival_duel_harm add = $HARM$ }
+	root = { set_variable = { name = rival_duel_wound value = $WOUND$ days = 90 } }
+}
+
+# Country scope. Left visible, so the game lists the new trait or the death by itself.
+rival_duel_inflict_wound = {
+	rival_duel_inflict = { WOUND = 2 TRAIT = wounded }
+	rival_duel_inflict = { WOUND = 3 TRAIT = one_eyed }
+	rival_duel_inflict = { WOUND = 4 TRAIT = maimed }
+	rival_duel_inflict = { WOUND = 5 TRAIT = blind }
+	rival_duel_inflict = { WOUND = 6 TRAIT = brain_damaged }
+	rival_duel_inflict = { WOUND = 7 TRAIT = paralysis }
+	if = {
+		limit = { var:rival_duel_wound = 8 }
+		scope:rival_duel_struck = {
+			death = {
+				killer = scope:rival_duel_striker
+				death_reason = death_tribal_duel
+			}
+		}
+	}
+	else = {
+		hidden_effect = {
+			scope:rival_duel_struck = {
+				add_health = {
+					value = rival_duel_blow
+					multiply = -1
+				}
+			}
+		}
+	}
+}
+
+rival_duel_inflict = {
+	if = {
+		limit = { var:rival_duel_wound = $WOUND$ }
+		scope:rival_duel_struck = { force_add_trait = $TRAIT$ }
+	}
+}
+
+# Country scope. A rival who is clearly losing may give up before the next round.
+rival_duel_fight_on = {
+	random_list = {
+		40 = {
+			modifier = {
+				factor = 0
+				rival_duel_lead < 2
+			}
+			modifier = {
+				factor = 1.5
+				scope:rival_duel_rival = { health < 35 }
+			}
+			modifier = {
+				factor = 2
+				scope:rival_duel_rival = {
+					OR = {
+						has_trait = cautious
+						has_trait = coward
+						has_trait = humble
+						has_trait = submissive
+						has_trait = weak_willed
+					}
+				}
+			}
+			modifier = {
+				factor = 0.5
+				scope:rival_duel_rival = {
+					OR = {
+						has_trait = arrogant
+						has_trait = brave
+						has_trait = proud
+						has_trait = reckless
+						has_trait = stubborn
+					}
+				}
+			}
+			trigger_event = rival_duel.4
+		}
+		60 = { trigger_event = rival_duel.3 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# After the fight
+# ------------------------------------------------------------------------------
+
+# Country scope. The rival lived, and lost.
+rival_duel_shame_rival = {
+	scope:rival_duel_rival = {
+		rival_duel_disgrace = yes
+		if = {
+			limit = { NOT = { employer = root } }
+			employer = { add_stability = -5 }
+		}
+	}
+	rival_duel_claim_victory = yes
+}
+
+# Country scope. Our fighter lived, and lost.
+rival_duel_concede = {
+	add_stability = -5
+	scope:rival_duel_fighter = { rival_duel_disgrace = yes }
+	scope:rival_duel_rival = { add_popularity = 10 }
+}
+
+# Character scope.
+rival_duel_disgrace = {
+	add_popularity = -25
+	add_character_modifier = {
+		name = disgraced_in_duel
+		duration = 1825
+	}
+	custom_tooltip = rival_duel_followers_leave_tt
+	hidden_effect = { rival_duel_halve_followers = yes }
+}
+
+# Character scope.
+rival_duel_halve_followers = {
+	save_scope_as = rival_duel_disgraced
+	set_variable = {
+		name = rival_duel_veterans_kept
+		value = {
+			value = num_loyal_veterans
+			multiply = 0.5
+		}
+		days = 1
+	}
+	while = {
+		limit = { num_loyal_veterans > var:rival_duel_veterans_kept }
+		add_loyal_veterans = -1
+	}
+	employer = {
+		every_country_sub_unit = {
+			limit = {
+				has_personal_loyalty = yes
+				personal_loyalty = scope:rival_duel_disgraced
+			}
+			random = {
+				chance = 50
+				remove_subunit_loyalty = yes
+			}
+		}
+	}
+}
+
+# Country scope. The two bloodiest names are only given for a kill.
+rival_duel_claim_victory = {
+	scope:rival_duel_fighter = {
+		random_list = {
+			25 = {
+				add_popularity = 10
+				rival_duel_earn_name = { NAME = THE_FIGHTER }
+			}
+			25 = {
+				add_martial = 1
+				employer = { add_stability = 5 }
+				rival_duel_earn_name = { NAME = THE_CHAMPION }
+			}
+			25 = {
+				add_character_modifier = { name = renowned_fighter duration = 3650 }
+				if = {
+					limit = { scope:rival_duel_rival = { is_alive = no } }
+					rival_duel_earn_name = { NAME = THE_SLAYER }
+				}
+			}
+			15 = {
+				add_martial = 1
+				add_finesse = 1
+				rival_duel_earn_name = { NAME = THE_STRONG }
+			}
+			10 = {
+				add_popularity = 5
+				add_character_modifier = { name = renowned_fighter duration = 3650 }
+				family = { add_prestige = 100 }
+				if = {
+					limit = { scope:rival_duel_rival = { is_alive = no } }
+					rival_duel_earn_name = { NAME = THE_TAKER_OF_SOULS }
+				}
+			}
+		}
+	}
+}
+
+# Character scope.
+rival_duel_earn_name = {
+	if = {
+		limit = { has_nickname = no }
+		add_nickname = $NAME$
+	}
+}

@@ -1,0 +1,47 @@
+﻿# Rival duels: who may fight, who has the better weapon, and which scene to tell.
+# Weapons: 1 axe, 2 spear, 3 horse, 4 sword, 5 bare hands.
+# Wounds:  1 graze, 2 wounded, 3 lost eye, 4 maimed, 5 blinded, 6 brain damage, 7 paralyzed, 8 dead.
+
+# Country scope.
+rival_duel_both_alive = {
+	scope:rival_duel_fighter = { is_alive = yes }
+	scope:rival_duel_rival = { is_alive = yes }
+}
+
+# Country scope. Three rounds have been fought, or somebody can't stand up for another.
+rival_duel_is_decided = {
+	OR = {
+		var:rival_duel_round >= 3
+		var:rival_duel_wound >= 5
+	}
+}
+
+# Character scope. Each weapon beats the next one around the ring, and all of them beat bare hands.
+rival_duel_has_better_weapon_than = {
+	OR = {
+		AND = { var:rival_duel_weapon = 1 $FOE$ = { var:rival_duel_weapon = 2 } }
+		AND = { var:rival_duel_weapon = 2 $FOE$ = { var:rival_duel_weapon = 3 } }
+		AND = { var:rival_duel_weapon = 3 $FOE$ = { var:rival_duel_weapon = 4 } }
+		AND = { var:rival_duel_weapon = 4 $FOE$ = { var:rival_duel_weapon = 1 } }
+		AND = { var:rival_duel_weapon < 5 $FOE$ = { var:rival_duel_weapon = 5 } }
+	}
+}
+
+# Country scope. The opening round is told by the weapon that landed the blow.
+rival_duel_opening_scene = {
+	var:rival_duel_round = 1
+	var:rival_duel_wound < 8
+	scope:rival_duel_striker = { var:rival_duel_weapon = $WEAPON$ }
+}
+
+# Country scope. Later rounds each have scenes of their own, so no scene can repeat in a duel.
+rival_duel_later_scene = {
+	var:rival_duel_round = $ROUND$
+	var:rival_duel_wound < 8
+}
+
+# Country scope.
+rival_duel_killing_scene = {
+	var:rival_duel_wound = 8
+	scope:rival_duel_striker = { var:rival_duel_weapon = $WEAPON$ }
+}
