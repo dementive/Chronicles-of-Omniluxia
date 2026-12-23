@@ -1,16 +1,26 @@
 ﻿# Recipient is the winning commander or ruler. ROOT is the winning country.
 omni_resolve_battle_loot = {
 	save_scope_as = omni_battle_loot_recipient
+	root = { save_scope_as = omni_loot_winner }
+	scope:target.unit_owner = { save_scope_as = omni_loot_loser }
 	set_local_variable = { name = omni_battle_loot_count value = 0 }
 	scope:target.commander = {
 		# Unique artifact recovery follows its own defeat and inheritance rules.
 		if = {
 			limit = { omni_wears_revant_helmet = yes }
 			remove_list_variable = { name = item_list target = flag:item_artifact_revant_helmet }
+			remove_list_variable = { name = equiped_item_list target = flag:item_artifact_revant_helmet }
+			set_variable = omni_helmet_set_aside
 		}
 		every_in_list = {
 			variable = item_list
+			prev = { set_variable = { name = omni_loot_scan value = prev } }
 			if = {
+				# Artifacts go to the winner's reliquary below, outside the limit of five.
+				limit = { prev = { omni_loot_scan_is_artifact = yes } }
+				add_to_list = omni_battle_loot
+			}
+			else_if = {
 				limit = {
 					local_var:omni_battle_loot_count < 5
 					scope:omni_battle_loot_recipient = {
@@ -27,10 +37,17 @@ omni_resolve_battle_loot = {
 				root = { save_scope_as = omni_battle_loot_discarded }
 			}
 		}
+		remove_variable = omni_loot_scan
+		# The loser gives up what they wore as well as what they carried. Clearing
+		# only item_list left them with every bonus and a slot that never freed.
+		omni_capture_all_artifacts = yes
+		omni_strip_all_worn_gear = yes
 		clear_variable_list = item_list
 		if = {
-			limit = { omni_wears_revant_helmet = yes }
+			limit = { has_variable = omni_helmet_set_aside }
 			add_to_variable_list = { name = item_list target = flag:item_artifact_revant_helmet }
+			add_to_variable_list = { name = equiped_item_list target = flag:item_artifact_revant_helmet }
+			remove_variable = omni_helmet_set_aside
 		}
 	}
 	root = {
@@ -59,6 +76,10 @@ omni_show_battle_loot = {
 	every_in_list = {
 		list = omni_battle_loot
 		custom_tooltip = omni_loot_item_tt
+	}
+	if = {
+		limit = { exists = scope:omni_battle_loot_artifact }
+		custom_tooltip = omni_loot_artifact_tt
 	}
 	if = {
 		limit = { exists = scope:omni_battle_loot_discarded }

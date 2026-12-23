@@ -1,0 +1,87 @@
+﻿# Character scope. Who falls ill, and who grows old. Used by events/omni_illness.txt, events/death.txt
+# and the seek_treatment AI weights. Follows the race descriptions in traits_royalblood_l_english.yml.
+
+# No living body for a sickness to take hold in.
+omni_is_illness_immune_trigger = {
+	OR = {
+		has_trait = golem_trait
+		has_trait = wraith_trait
+		has_trait = lich_trait
+		has_trait = omni_dracolich_trait
+		has_character_modifier = revant_modifier
+	}
+}
+
+# Never develops dementia, cancer, gout or diphtheria from old age.
+# Sea elves are deliberately absent: they traded their long lives away.
+omni_is_ageless_trigger = {
+	OR = {
+		omni_is_illness_immune_trigger = yes
+		has_trait = high_elf_trait
+		has_trait = forest_elf_trait
+		has_trait = ayrith_trait
+		has_trait = omni_dragon_sovereign_trait
+	}
+}
+
+# Old-age disease starts after 65 for these, and after 50 for everyone else.
+omni_is_long_lived_trigger = {
+	OR = {
+		has_trait = half_elf_trait
+		has_trait = sea_elf_trait
+		has_trait = drow_trait
+		has_trait = copper_dwarf_trait
+		has_trait = gold_dwarf_trait
+		has_trait = silver_dwarf_trait
+		has_trait = castaway_dwarf_trait
+		has_trait = vothkin_trait
+		has_trait = gnome_trait
+		has_trait = deep_gnome_trait
+		has_trait = mycelar_trait
+		has_trait = ettin_trait
+		has_trait = vampire_trait
+		has_trait = ob_rimebound_trait
+	}
+}
+
+# Full illness popup for the player.
+omni_illness_court_trigger = {
+	exists = employer
+	OR = {
+		is_ruler = yes
+		is_primary_heir = yes
+		is_co_ruler = yes
+		this = employer.consort
+	}
+}
+
+# Small illness popup: the ruler's children, their spouses, and the heir's children, in monarchies.
+# Someone already carrying a treatable illness does not raise another one.
+# ROOT must be the patient: a spouse can still belong to a country that no longer exists.
+omni_illness_family_trigger = {
+	exists = employer
+	employer = {
+		is_monarchy = yes
+		exists = current_ruler
+	}
+	omni_illness_court_trigger = no
+	char_valid_for_country_events_trigger = yes
+	recoverable_ailments_trigger = no
+	health > 25
+	OR = {
+		age < 60
+		omni_is_ageless_trigger = yes
+		omni_is_long_lived_trigger = yes
+	}
+	OR = {
+		is_child_of = employer.current_ruler
+		AND = {
+			exists = spouse
+			spouse = { is_child_of = root.employer.current_ruler }
+		}
+		AND = {
+			exists = employer.primary_heir
+			is_child_of = employer.primary_heir
+		}
+	}
+}

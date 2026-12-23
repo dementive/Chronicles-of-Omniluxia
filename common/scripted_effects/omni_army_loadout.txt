@@ -156,9 +156,15 @@ omni_army_equip_current = {
 		limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_gen_fx_item } }
 		omni_army_replace_slot = { SLOTVAR = omni_army_slot_shield }
 	}
-	else = {
-		# emblem / trinket: personal-only, no national slot
-		omni_apply_army_item_layers = yes
+	# Emblems and trinkets have a slot too. They used to be applied without one, so
+	# each AI purchase added another permanent modifier that nothing could remove.
+	else_if = {
+		limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_gen_fx_item } }
+		omni_army_replace_slot = { SLOTVAR = omni_personal_slot_emblem }
+	}
+	else_if = {
+		limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_gen_fx_item } }
+		omni_army_replace_slot = { SLOTVAR = omni_personal_slot_trinket }
 	}
 }
 
@@ -252,6 +258,7 @@ omni_army_clear_all = {
 # COUNTRY scope. AI army-supply purchasing, called from the yearly pulse. Picks
 # an item, then buys it at its tier price only if the treasury allows.
 omni_army_ai_purchase = {
+	if = { limit = { is_ai = yes } omni_purge_leaked_ai_gear = yes }
 	if = {
 		limit = { is_ai = yes exists = current_ruler omni_ai_luxury_spendable_treasury >= 130 }
 		if = {
@@ -261,7 +268,60 @@ omni_army_ai_purchase = {
 		else = {
 			random_in_global_list = { variable = item_common_rarity save_scope_as = omni_ai_item_pick }
 		}
-		if = { limit = { exists = scope:omni_ai_item_pick } omni_army_ai_try_buy = yes }
+		if = { limit = { exists = scope:omni_ai_item_pick } omni_army_ai_consider_pick = yes }
+	}
+}
+
+# COUNTRY scope. Buys the pick only if it beats what the slot already holds. The
+# AI used to pay for any random item and throw away a better one for it.
+omni_army_ai_consider_pick = {
+	set_variable = { name = omni_ai_pick_item value = scope:omni_ai_item_pick }
+	omni_score_gear = { ITEMVAR = omni_ai_pick_item OUT = omni_ai_pick_score }
+	set_variable = { name = omni_ai_held_score value = 0 }
+	if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_army_slot_weapon } omni_score_gear = { ITEMVAR = omni_army_slot_weapon OUT = omni_ai_held_score } } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_army_slot_ranged } omni_score_gear = { ITEMVAR = omni_army_slot_ranged OUT = omni_ai_held_score } } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_army_slot_armour } omni_score_gear = { ITEMVAR = omni_army_slot_armour OUT = omni_ai_held_score } } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_army_slot_shield } omni_score_gear = { ITEMVAR = omni_army_slot_shield OUT = omni_ai_held_score } } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_personal_slot_emblem } omni_score_gear = { ITEMVAR = omni_personal_slot_emblem OUT = omni_ai_held_score } } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_personal_slot_trinket } omni_score_gear = { ITEMVAR = omni_personal_slot_trinket OUT = omni_ai_held_score } } }
+	# The right side of a comparison cannot be a variable, so compare the difference with 0.
+	change_variable = { name = omni_ai_pick_score subtract = var:omni_ai_held_score }
+	if = { limit = { var:omni_ai_pick_score > 0 } omni_army_ai_try_buy = yes }
+	remove_variable = omni_ai_pick_item
+	remove_variable = omni_ai_pick_score
+	remove_variable = omni_ai_held_score
+}
+
+# COUNTRY scope. Existing saves only: removes the emblem and trinket modifiers
+# left behind by purchases that never recorded a slot. Once per AI country.
+omni_purge_leaked_ai_gear = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = omni_ai_gear_never_leaked }
+			NOT = { has_variable = omni_leaked_gear_purged }
+			exists = current_ruler
+		}
+		set_variable = omni_leaked_gear_purged
+		save_scope_as = omni_purge_realm
+		omni_purge_leaked_ai_gear_in = { LIST = item_emblem }
+		omni_purge_leaked_ai_gear_in = { LIST = item_trinket }
+	}
+}
+omni_purge_leaked_ai_gear_in = {
+	every_in_global_list = {
+		variable = $LIST$
+		scope:omni_purge_realm = {
+			set_variable = { name = omni_gen_fx_item value = prev }
+			if = {
+				limit = {
+					omni_is_generated_item = { ITEM = var:omni_gen_fx_item }
+					NOT = { omni_country_slots_hold_current_item = yes }
+					current_ruler = { NOT = { is_target_in_variable_list = { name = equiped_item_list target = scope:omni_purge_realm.var:omni_gen_fx_item } } }
+				}
+				omni_remove_army_item_layers = yes
+			}
+			remove_variable = omni_gen_fx_item
+		}
 	}
 }
 

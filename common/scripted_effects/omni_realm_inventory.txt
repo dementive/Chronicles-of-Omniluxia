@@ -30,6 +30,20 @@ omni_store_departing_inventory = {
 					if = {
 						limit = { has_variable = omni_removed_combat_item }
 						omni_remove_fixed_combat_item_layers_by_var = yes
+						# The line above clears the country layer only while the bearer
+						# is still ruler. Clear it here for one who already lost the title.
+						scope:omni_inventory_realm = {
+							set_variable = { name = omni_gen_fx_item value = scope:omni_departing_bearer.var:omni_removed_combat_item }
+							if = {
+								limit = {
+									exists = current_ruler
+									NOT = { omni_country_slots_hold_current_item = yes }
+									current_ruler = { NOT = { is_target_in_variable_list = { name = equiped_item_list target = scope:omni_departing_bearer.var:omni_removed_combat_item } } }
+								}
+								omni_remove_army_item_layers = yes
+							}
+							remove_variable = omni_gen_fx_item
+						}
 						if = {
 							limit = { is_alive = yes }
 							add_to_variable_list = { name = omni_gen_layer_strip_queue target = var:omni_removed_combat_item }

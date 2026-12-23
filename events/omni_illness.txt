@@ -1,0 +1,245 @@
+﻿namespace = omni_illness
+
+# Character illness, adapted from Supermash's health update for Invictus. yearly_medical_pulse rolls .1 and .2
+# in place of the vanilla traits.4 and traits.6, and disease_possibilities rolls .4 in place of traits.15, so vanilla events/traits.txt stays untouched.
+
+omni_illness.1 = { # A character falls ill
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		omni_is_illness_immune_trigger = no
+		NOT = { has_ambition = scheme_seek_treatment }
+		NOT = {
+			calc_true_if = {
+				amount >= 3
+				has_trait = hemorrhagic_fever
+				has_trait = plague
+				has_trait = mentagra
+				has_trait = arthritis
+				has_trait = pox
+				has_trait = dysentery
+				has_trait = infection
+				has_trait = inflammation
+				has_trait = wounded
+				has_trait = pneumonia
+				has_trait = gangrene
+				has_trait = leper
+			}
+		}
+	}
+
+	weight_multiplier = {
+		modifier = { # keeps more young mothers alive
+			factor = 0.65
+			age <= 35
+			is_female = yes
+			employer = { gender_equality = no }
+		}
+		modifier = {
+			factor = 0.8
+			age <= 35
+			is_female = yes
+			employer = { gender_equality = yes }
+		}
+		modifier = {
+			factor = 1.25
+			age >= 40
+			age < 50
+			omni_is_ageless_trigger = no
+			omni_is_long_lived_trigger = no
+		}
+		modifier = {
+			factor = 1.5
+			age >= 50
+			omni_is_ageless_trigger = no
+			omni_is_long_lived_trigger = no
+		}
+	}
+
+	immediate = {
+		# Values are read by add_correct_trait_effect in vanilla 00_medical.txt.
+		random_list = {
+			10 = {
+				trigger = {
+					age >= 15
+					NOT = { has_trait = mentagra }
+				}
+				modifier = {
+					factor = 0.2
+					age >= 40
+				}
+				set_variable = {
+					name = which_disease
+					value = 1
+				}
+			}
+			15 = {
+				trigger = {
+					age > 36
+					NOT = { has_trait = arthritis }
+				}
+				set_variable = {
+					name = which_disease
+					value = 2
+				}
+			}
+			10 = {
+				trigger = {
+					NOT = { has_trait = dysentery }
+				}
+				set_variable = {
+					name = which_disease
+					value = 4
+				}
+			}
+			15 = {
+				trigger = {
+					NOT = { has_trait = infection }
+				}
+				set_variable = {
+					name = which_disease
+					value = 5
+				}
+			}
+			10 = {
+				trigger = {
+					NOT = { has_trait = inflammation }
+				}
+				set_variable = {
+					name = which_disease
+					value = 6
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = employer
+				employer = { is_ai = no } # first, so AI courts skip the family checks
+				omni_illness_court_trigger = yes
+				char_valid_for_country_events_trigger = yes
+			}
+			save_scope_as = injured_personage
+			employer = { trigger_event = { id = traits.5 } }
+		}
+		else_if = {
+			limit = {
+				exists = employer
+				employer = { is_ai = no } # first, so AI courts skip the family checks
+				omni_illness_family_trigger = yes
+			}
+			save_scope_as = injured_personage
+			employer = { trigger_event = { id = omni_illness.3 } }
+		}
+		else = {
+			add_correct_trait_effect = yes
+		}
+	}
+}
+
+omni_illness.2 = { # An infection turns severe: vanilla traits.6, for anyone who can fall ill
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		exists = employer
+		has_any_infection = yes
+		omni_is_illness_immune_trigger = no
+		NOT = { has_ambition = scheme_seek_treatment }
+	}
+
+	immediate = {
+		trigger_event = { id = traits.6 }
+	}
+}
+
+omni_illness.3 = { # A member of the ruling family falls ill
+	type = minor_country_event
+	title = "traits.5.t"
+	desc = "traits.5.desc"
+	picture = throneroom
+
+	left_portrait = scope:injured_personage
+
+	interface_lock = no
+
+	trigger = {
+		exists = scope:injured_personage
+		scope:injured_personage = { is_alive = yes }
+	}
+
+	immediate = {
+		scope:injured_personage = { add_correct_trait_effect = yes }
+	}
+
+	option = {
+		name = "traits.5.a"
+		ai_chance = { factor = 100 }
+	}
+
+	option = {
+		name = "omni_illness.3.b"
+		ai_chance = { factor = 0 } # the AI pays through the seek_treatment interaction instead
+		trigger = {
+			treasury >= omni_treatment_cost_country_svalue
+			any_character = {
+				has_doctor_office_trigger = yes
+				NOT = { this = scope:injured_personage }
+			}
+			scope:injured_personage = {
+				recoverable_ailments_trigger = yes
+				NOR = {
+					has_ambition = scheme_seek_treatment
+					has_variable = seeking_treatment
+					has_variable = untreatable_flag
+				}
+			}
+		}
+		add_treasury = {
+			value = omni_treatment_cost_country_svalue
+			multiply = -1
+		}
+		scope:injured_personage = {
+			clear_ambition_effect_ci = yes
+			set_variable = { name = manually_sought_treatment } # already paid for, see scheme_seek_treatment_start
+			hidden_effect = { set_ambition = scheme_seek_treatment }
+			show_as_tooltip = { set_ambition = scheme_seek_treatment }
+		}
+	}
+}
+
+omni_illness.4 = { # Recovery without a physician: vanilla traits.15, rarer with age for shorter-lived races
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		exists = employer
+		char_valid_for_country_events_trigger = yes
+		recoverable_ailments_trigger = yes
+	}
+
+	weight_multiplier = {
+		modifier = {
+			factor = 1.15
+			age <= 15
+		}
+		modifier = {
+			factor = 0.5
+			age >= 50
+			omni_is_ageless_trigger = no
+			omni_is_long_lived_trigger = no
+		}
+		modifier = { # stacks with the one above
+			factor = 0.1
+			age >= 70
+			omni_is_ageless_trigger = no
+			omni_is_long_lived_trigger = no
+		}
+	}
+
+	immediate = {
+		trigger_event = { id = traits.15 }
+	}
+}

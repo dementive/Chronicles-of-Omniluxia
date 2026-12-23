@@ -1,0 +1,525 @@
+﻿# Character scope. Effects for personally worn gear.
+#
+# Generated items (item_gen_*) reach equiped_item_list from the starting kit,
+# adventure loot and purchases. The Equipment menu only had literal options for
+# the hand-made items, so a worn generated item held its slot unseen and could
+# not be taken off. The menu now lists them through the variables set here.
+#
+# The second half swaps a reliquary artifact into an occupied slot.
+
+# Remembers the generated item worn in each category, for the Unequip menu.
+omni_note_worn_generated_gear = {
+	omni_note_worn_generated_item = { CAT = weapon }
+	omni_note_worn_generated_item = { CAT = weapon_ranged }
+	omni_note_worn_generated_item = { CAT = armour }
+	omni_note_worn_generated_item = { CAT = shield }
+	omni_note_worn_generated_item = { CAT = emblem }
+	omni_note_worn_generated_item = { CAT = trinket }
+}
+
+omni_note_worn_generated_item = {
+	remove_variable = omni_worn_gen_$CAT$
+	if = {
+		limit = { has_variable_list = equiped_item_list }
+		every_in_list = {
+			variable = equiped_item_list
+			prev = {
+				if = {
+					limit = {
+						is_target_in_global_variable_list = { name = item_$CAT$ target = prev }
+						omni_is_generated_item = { ITEM = prev }
+					}
+					set_variable = { name = omni_worn_gen_$CAT$ value = prev }
+				}
+			}
+		}
+	}
+}
+
+# Fills omni_pack_slot_1 to 10 with generated items that are owned but not worn.
+# $FILTER$ is a trigger reading var:omni_gear_scan, or always. Items past the
+# tenth appear once earlier ones are equipped or discarded.
+omni_note_packed_generated_gear = {
+	remove_variable = omni_pack_slot_1
+	remove_variable = omni_pack_slot_2
+	remove_variable = omni_pack_slot_3
+	remove_variable = omni_pack_slot_4
+	remove_variable = omni_pack_slot_5
+	remove_variable = omni_pack_slot_6
+	remove_variable = omni_pack_slot_7
+	remove_variable = omni_pack_slot_8
+	remove_variable = omni_pack_slot_9
+	remove_variable = omni_pack_slot_10
+	if = {
+		limit = { has_variable_list = item_list }
+		set_local_variable = { name = omni_pack_cursor value = 0 }
+		every_in_list = {
+			variable = item_list
+			prev = {
+				set_variable = { name = omni_gear_scan value = prev }
+				if = {
+					limit = {
+						omni_is_generated_item = { ITEM = var:omni_gear_scan }
+						NOT = { is_target_in_variable_list = { name = equiped_item_list target = var:omni_gear_scan } }
+						$FILTER$ = yes
+					}
+					change_local_variable = { name = omni_pack_cursor add = 1 }
+					if = { limit = { local_var:omni_pack_cursor = 1 } set_variable = { name = omni_pack_slot_1 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 2 } set_variable = { name = omni_pack_slot_2 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 3 } set_variable = { name = omni_pack_slot_3 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 4 } set_variable = { name = omni_pack_slot_4 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 5 } set_variable = { name = omni_pack_slot_5 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 6 } set_variable = { name = omni_pack_slot_6 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 7 } set_variable = { name = omni_pack_slot_7 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 8 } set_variable = { name = omni_pack_slot_8 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 9 } set_variable = { name = omni_pack_slot_9 value = var:omni_gear_scan } }
+					else_if = { limit = { local_var:omni_pack_cursor = 10 } set_variable = { name = omni_pack_slot_10 value = var:omni_gear_scan } }
+				}
+				remove_variable = omni_gear_scan
+			}
+		}
+	}
+}
+
+# Takes off the generated item in var:omni_worn_gen_$CAT$. It stays in item_list.
+omni_unequip_worn_generated_item = {
+	if = {
+		limit = { has_variable = omni_worn_gen_$CAT$ }
+		set_variable = { name = omni_shop_slot_worn value = var:omni_worn_gen_$CAT$ }
+		omni_unequip_var_gen_item = { SLOT = worn }
+		remove_variable = omni_shop_slot_worn
+		remove_variable = omni_worn_gen_$CAT$
+		omni_restore_ruler_loadout_layers = yes
+	}
+}
+
+# The strip event removes a personal layer outright. If the realm loadout holds
+# the same item, the ruler is still owed that layer, so assert it again.
+omni_restore_ruler_loadout_layers = {
+	if = {
+		limit = { is_ruler = yes }
+		country = { omni_army_sync_ruler_layers = yes }
+	}
+}
+
+# Takes off every item worn in category $CAT$. Gear stays in item_list. Same
+# removal path as omni_store_departing_inventory: the fixed-item dispatch strips
+# the _personal, _army and _unit layers, then the queued strip event removes
+# _modifier and the generated items' layers. Copied to a queue first, because
+# the worn list cannot be edited while it is being walked.
+omni_unequip_worn_category = {
+	if = {
+		limit = { omni_category_is_worn = { CAT = $CAT$ } }
+		every_in_list = {
+			variable = equiped_item_list
+			prev = {
+				if = {
+					limit = { is_target_in_global_variable_list = { name = item_$CAT$ target = prev } }
+					add_to_variable_list = { name = omni_slot_swap_queue target = prev }
+				}
+			}
+		}
+		every_in_list = {
+			variable = omni_slot_swap_queue
+			prev = {
+				remove_list_variable = { name = equiped_item_list target = prev }
+				set_variable = { name = omni_removed_combat_item value = prev }
+				omni_remove_fixed_combat_item_layers_by_var = yes
+				add_to_variable_list = { name = omni_gen_layer_strip_queue target = var:omni_removed_combat_item }
+				remove_variable = omni_removed_combat_item
+			}
+		}
+		clear_variable_list = omni_slot_swap_queue
+		trigger_event = { id = omni_item_dispatch.2 }
+		omni_restore_ruler_loadout_layers = yes
+	}
+}
+
+# Names each item that the swap will take off.
+omni_show_worn_category = {
+	if = {
+		limit = { omni_category_is_worn = { CAT = $CAT$ } }
+		custom_tooltip = omni_artifact_swap_tt
+		every_in_list = {
+			variable = equiped_item_list
+			if = {
+				limit = { prev = { is_target_in_global_variable_list = { name = item_$CAT$ target = prev } } }
+				custom_tooltip = omni_artifact_swap_item_tt
+			}
+		}
+	}
+}
+
+# One per artifact category, without parameters so each compiles once however
+# many menu options call it. A worn artifact returns to the reliquary first, then
+# any other gear in the slot goes back to the inventory. New artifacts need a
+# line here as well as in omni_assign_artifact_item_categories.
+omni_swap_worn_weapon_for_artifact = {
+	omni_show_worn_category = { CAT = weapon }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_mother_warrior_mace RESTORE = omni_artifact_recreate_treasure_mother_warrior_mace }
+		omni_return_departing_artifact = { KEY = treasure_soul_reaver RESTORE = omni_artifact_recreate_treasure_soul_reaver }
+		omni_return_departing_artifact = { KEY = treasure_deathraze RESTORE = omni_artifact_recreate_treasure_deathraze }
+		omni_return_departing_artifact = { KEY = treasure_godslayer RESTORE = omni_artifact_recreate_treasure_godslayer }
+		omni_return_departing_artifact = { KEY = treasure_unmaker RESTORE = omni_artifact_recreate_treasure_unmaker }
+		omni_return_departing_artifact = { KEY = treasure_zani_vetalian_serpent RESTORE = omni_artifact_recreate_treasure_zani_vetalian_serpent }
+		omni_return_departing_artifact = { KEY = arteon_blood_drinker_blade RESTORE = omni_artifact_recreate_arteon_blood_drinker_blade }
+		omni_return_departing_artifact = { KEY = arteon_vampire_slayer_blade RESTORE = omni_artifact_recreate_arteon_vampire_slayer_blade }
+		omni_return_departing_artifact = { KEY = ob_rimebound_blade RESTORE = omni_artifact_recreate_ob_rimebound_blade }
+		omni_return_departing_artifact = { KEY = ob_lord_protector_sword RESTORE = ob_store_lord_protector_sword }
+		omni_return_departing_artifact = { KEY = treasure_arcane_doomblade RESTORE = omni_artifact_recreate_treasure_arcane_doomblade }
+		omni_return_departing_artifact = { KEY = treasure_axe_of_Fiorinoes RESTORE = omni_artifact_recreate_treasure_axe_of_Fiorinoes }
+		omni_return_departing_artifact = { KEY = treasure_dragon_blade RESTORE = omni_artifact_recreate_treasure_dragon_blade }
+		omni_return_departing_artifact = { KEY = treasure_eptelon_sword RESTORE = omni_artifact_recreate_treasure_eptelon_sword }
+		omni_return_departing_artifact = { KEY = treasure_grom_axe RESTORE = omni_artifact_recreate_treasure_grom_axe }
+		omni_return_departing_artifact = { KEY = treasure_hobgob_droitra_dagger RESTORE = omni_artifact_recreate_treasure_hobgob_droitra_dagger }
+		omni_return_departing_artifact = { KEY = treasure_martyr RESTORE = omni_artifact_recreate_treasure_martyr }
+		omni_return_departing_artifact = { KEY = treasure_primal_maul RESTORE = omni_artifact_recreate_treasure_primal_maul }
+		omni_return_departing_artifact = { KEY = treasure_spear_krak RESTORE = omni_artifact_recreate_treasure_spear_krak }
+		omni_return_departing_artifact = { KEY = treasure_sword_of_artheousan RESTORE = omni_artifact_recreate_treasure_sword_of_artheousan }
+		omni_return_departing_artifact = { KEY = treasure_sword_of_the_victory_goddess RESTORE = omni_artifact_recreate_treasure_sword_of_the_victory_goddess }
+		omni_return_departing_artifact = { KEY = treasure_sword_rebels RESTORE = omni_artifact_recreate_treasure_sword_rebels }
+		omni_return_departing_artifact = { KEY = treasure_blade_night RESTORE = omni_artifact_recreate_treasure_blade_night }
+		omni_return_departing_artifact = { KEY = treasure_staff_elements RESTORE = omni_artifact_recreate_treasure_staff_elements }
+		omni_return_departing_artifact = { KEY = treasure_omni_gilded_axe_dimnas RESTORE = omni_artifact_recreate_treasure_omni_gilded_axe_dimnas }
+		omni_return_departing_artifact = { KEY = treasure_omni_spearhead_spear_wind RESTORE = omni_artifact_recreate_treasure_omni_spearhead_spear_wind }
+		omni_return_departing_artifact = { KEY = treasure_omni_spore_staff_tzagrin RESTORE = omni_artifact_recreate_treasure_omni_spore_staff_tzagrin }
+		omni_return_departing_artifact = { KEY = treasure_glimmer RESTORE = omni_artifact_recreate_treasure_glimmer }
+		omni_return_departing_artifact = { KEY = treasure_wrath_of_woodspirit RESTORE = omni_artifact_recreate_treasure_wrath_of_woodspirit }
+		omni_unequip_worn_category = { CAT = weapon }
+	}
+}
+omni_swap_worn_weapon_ranged_for_artifact = {
+	omni_show_worn_category = { CAT = weapon_ranged }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_arrows_of_ghadione RESTORE = omni_artifact_recreate_treasure_arrows_of_ghadione }
+		omni_return_departing_artifact = { KEY = treasure_ros_bow RESTORE = omni_artifact_recreate_treasure_ros_bow }
+		omni_unequip_worn_category = { CAT = weapon_ranged }
+	}
+}
+omni_swap_worn_shield_for_artifact = {
+	omni_show_worn_category = { CAT = shield }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_king_defend RESTORE = omni_artifact_recreate_treasure_king_defend }
+		omni_return_departing_artifact = { KEY = treasure_Shield_krak RESTORE = omni_artifact_recreate_treasure_Shield_krak }
+		omni_return_departing_artifact = { KEY = treasure_eternity_shield RESTORE = omni_artifact_recreate_treasure_eternity_shield }
+		omni_return_departing_artifact = { KEY = ob_bastion_shield RESTORE = ob_store_bastion_shield }
+		omni_return_departing_artifact = { KEY = treasure_roldalls_shield RESTORE = omni_artifact_recreate_treasure_roldalls_shield }
+		omni_return_departing_artifact = { KEY = treasure_omni_copper_aegis_usreva RESTORE = omni_artifact_recreate_treasure_omni_copper_aegis_usreva }
+		omni_unequip_worn_category = { CAT = shield }
+	}
+}
+omni_swap_worn_armour_for_artifact = {
+	omni_show_worn_category = { CAT = armour }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_fire_fleece RESTORE = omni_artifact_recreate_treasure_fire_fleece }
+		omni_return_departing_artifact = { KEY = treasure_lech_cape RESTORE = omni_artifact_recreate_treasure_lech_cape }
+		omni_return_departing_artifact = { KEY = treasure_mending_cloak RESTORE = omni_artifact_recreate_treasure_mending_cloak }
+		omni_return_departing_artifact = { KEY = treasure_nuvians_robe_orcanite RESTORE = omni_artifact_recreate_treasure_nuvians_robe_orcanite }
+		omni_return_departing_artifact = { KEY = treasure_cloak_shadows RESTORE = omni_artifact_recreate_treasure_cloak_shadows }
+		omni_return_departing_artifact = { KEY = treasure_omni_mantle_istrilneth RESTORE = omni_artifact_recreate_treasure_omni_mantle_istrilneth }
+		omni_return_departing_artifact = { KEY = treasure_omni_cuirass_uttarasmake RESTORE = omni_artifact_recreate_treasure_omni_cuirass_uttarasmake }
+		omni_unequip_worn_category = { CAT = armour }
+	}
+}
+omni_swap_worn_helmet_for_artifact = {
+	omni_show_worn_category = { CAT = helmet }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = revant_helmet RESTORE = omni_artifact_recreate_revant_helmet }
+		omni_return_departing_artifact = { KEY = treasure_helm_of_the_mother_warrior RESTORE = omni_artifact_recreate_treasure_helm_of_the_mother_warrior }
+		omni_return_departing_artifact = { KEY = treasure_helm_ancients RESTORE = omni_artifact_recreate_treasure_helm_ancients }
+		omni_return_departing_artifact = { KEY = treasure_omni_peaked_helm_aydar RESTORE = omni_artifact_recreate_treasure_omni_peaked_helm_aydar }
+		omni_return_departing_artifact = { KEY = treasure_omni_bronze_helm_lanieonguth RESTORE = omni_artifact_recreate_treasure_omni_bronze_helm_lanieonguth }
+		omni_return_departing_artifact = { KEY = nw_mask_unborn_ancestor RESTORE = omni_artifact_recreate_nw_mask_unborn_ancestor }
+		omni_return_departing_artifact = { KEY = treasure_omni_mask_great_hunt RESTORE = omni_artifact_recreate_treasure_omni_mask_great_hunt }
+		omni_return_departing_artifact = { KEY = treasure_omni_laughing_mask_nallarra RESTORE = omni_artifact_recreate_treasure_omni_laughing_mask_nallarra }
+		omni_unequip_worn_category = { CAT = helmet }
+	}
+}
+omni_swap_worn_emblem_for_artifact = {
+	omni_show_worn_category = { CAT = emblem }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = Cyrogley_crown_of_eagalia RESTORE = omni_artifact_recreate_Cyrogley_crown_of_eagalia }
+		omni_return_departing_artifact = { KEY = iron_crown_of_herue RESTORE = omni_artifact_recreate_iron_crown_of_herue }
+		omni_return_departing_artifact = { KEY = treasure_ascendic_diadem RESTORE = omni_artifact_recreate_treasure_ascendic_diadem }
+		omni_return_departing_artifact = { KEY = treasure_krak_diadem RESTORE = omni_artifact_recreate_treasure_krak_diadem }
+		omni_return_departing_artifact = { KEY = treasure_omni_golden_bough_sidhwenthal RESTORE = omni_artifact_recreate_treasure_omni_golden_bough_sidhwenthal }
+		omni_return_departing_artifact = { KEY = treasure_omni_gold_band_dyddri RESTORE = omni_artifact_recreate_treasure_omni_gold_band_dyddri }
+		omni_return_departing_artifact = { KEY = treasure_imperial_zani_regalia RESTORE = omni_artifact_recreate_treasure_imperial_zani_regalia }
+		omni_return_departing_artifact = { KEY = zaraken_crown_of_eszarakayn_treasure RESTORE = omni_artifact_recreate_zaraken_crown_of_eszarakayn_treasure }
+		omni_unequip_worn_category = { CAT = emblem }
+	}
+}
+omni_swap_worn_trinket_for_artifact = {
+	omni_show_worn_category = { CAT = trinket }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_Dunydurcerg_royal_scale RESTORE = omni_artifact_recreate_treasure_Dunydurcerg_royal_scale }
+		omni_return_departing_artifact = { KEY = treasure_flame_chalice RESTORE = omni_artifact_recreate_treasure_flame_chalice }
+		omni_return_departing_artifact = { KEY = treasure_kinone_bowl_of_plenty RESTORE = omni_artifact_recreate_treasure_kinone_bowl_of_plenty }
+		omni_return_departing_artifact = { KEY = treasure_wolf_tooth RESTORE = omni_artifact_recreate_treasure_wolf_tooth }
+		omni_return_departing_artifact = { KEY = treasure_amulet_life RESTORE = omni_artifact_recreate_treasure_amulet_life }
+		omni_return_departing_artifact = { KEY = treasure_chalice_blood RESTORE = omni_artifact_recreate_treasure_chalice_blood }
+		omni_return_departing_artifact = { KEY = treasure_eye_storm RESTORE = omni_artifact_recreate_treasure_eye_storm }
+		omni_return_departing_artifact = { KEY = treasure_kings_heart RESTORE = omni_artifact_recreate_treasure_kings_heart }
+		omni_return_departing_artifact = { KEY = treasure_orb_knowledge RESTORE = omni_artifact_recreate_treasure_orb_knowledge }
+		omni_return_departing_artifact = { KEY = treasure_omni_moon_collar_jelenia RESTORE = omni_artifact_recreate_treasure_omni_moon_collar_jelenia }
+		omni_return_departing_artifact = { KEY = treasure_omni_twin_serpent_wand RESTORE = omni_artifact_recreate_treasure_omni_twin_serpent_wand }
+		omni_return_departing_artifact = { KEY = zaraken_standard_of_five_districts_treasure RESTORE = omni_artifact_recreate_zaraken_standard_of_five_districts_treasure }
+		omni_return_departing_artifact = { KEY = nw_amber_first_bloom RESTORE = omni_artifact_recreate_nw_amber_first_bloom }
+		omni_return_departing_artifact = { KEY = nw_lantern_last_watch RESTORE = omni_artifact_recreate_nw_lantern_last_watch }
+		omni_return_departing_artifact = { KEY = treasure_eye_precision RESTORE = omni_artifact_recreate_treasure_eye_precision }
+		omni_return_departing_artifact = { KEY = treasure_orb_of_shardul RESTORE = omni_artifact_recreate_treasure_orb_of_shardul }
+		omni_return_departing_artifact = { KEY = treasure_bronze_flask_qhidis RESTORE = omni_artifact_recreate_treasure_bronze_flask_qhidis }
+		omni_return_departing_artifact = { KEY = treasure_lantern_of_Trajan RESTORE = omni_artifact_recreate_treasure_lantern_of_Trajan }
+		omni_return_departing_artifact = { KEY = treasure_czarnopani_tear RESTORE = omni_artifact_recreate_treasure_czarnopani_tear }
+		omni_return_departing_artifact = { KEY = treasure_witomir_greeting RESTORE = omni_artifact_recreate_treasure_witomir_greeting }
+		omni_return_departing_artifact = { KEY = treasure_Piorun_lightning_bolt_bottle RESTORE = omni_artifact_recreate_treasure_Piorun_lightning_bolt_bottle }
+		omni_return_departing_artifact = { KEY = treasure_fear_disc RESTORE = omni_artifact_recreate_treasure_fear_disc }
+		omni_return_departing_artifact = { KEY = treasure_tetraspherion RESTORE = omni_artifact_recreate_treasure_tetraspherion }
+		omni_return_departing_artifact = { KEY = treasure_mirror_judgement RESTORE = omni_artifact_recreate_treasure_mirror_judgement }
+		omni_return_departing_artifact = { KEY = treasure_eptelonian_tribal_totem RESTORE = omni_artifact_recreate_treasure_eptelonian_tribal_totem }
+		omni_return_departing_artifact = { KEY = treasure_unmelting_ice RESTORE = omni_artifact_recreate_treasure_unmelting_ice }
+		omni_return_departing_artifact = { KEY = treasure_omni_medallion_quva RESTORE = omni_artifact_recreate_treasure_omni_medallion_quva }
+		omni_return_departing_artifact = { KEY = wv_t_astrolabe RESTORE = omni_artifact_recreate_wv_t_astrolabe }
+		omni_return_departing_artifact = { KEY = wv_t_pearl_strand RESTORE = omni_artifact_recreate_wv_t_pearl_strand }
+		omni_unequip_worn_category = { CAT = trinket }
+	}
+}
+omni_swap_worn_ring_for_artifact = {
+	omni_show_worn_category = { CAT = ring }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_agony_band RESTORE = omni_artifact_recreate_treasure_agony_band }
+		omni_return_departing_artifact = { KEY = treasure_invisible_ring RESTORE = omni_artifact_recreate_treasure_invisible_ring }
+		omni_return_departing_artifact = { KEY = treasure_ring_of_feelings RESTORE = omni_artifact_recreate_treasure_ring_of_feelings }
+		omni_return_departing_artifact = { KEY = treasure_ring_power RESTORE = omni_artifact_recreate_treasure_ring_power }
+		omni_return_departing_artifact = { KEY = treasure_omni_oath_ring_falmankia RESTORE = omni_artifact_recreate_treasure_omni_oath_ring_falmankia }
+		omni_return_departing_artifact = { KEY = wv_t_seal_ring RESTORE = omni_artifact_recreate_wv_t_seal_ring }
+		omni_unequip_worn_category = { CAT = ring }
+	}
+}
+omni_swap_worn_special_for_artifact = {
+	omni_show_worn_category = { CAT = special }
+	hidden_effect = {
+		employer = { save_scope_as = omni_inventory_realm }
+		omni_return_departing_artifact = { KEY = treasure_zehia_horse_saddle RESTORE = omni_artifact_recreate_treasure_zehia_horse_saddle }
+		omni_return_departing_artifact = { KEY = treasure_horn_beasts RESTORE = omni_artifact_recreate_treasure_horn_beasts }
+		omni_return_departing_artifact = { KEY = treasure_omni_boar_horn_killdrukaath RESTORE = omni_artifact_recreate_treasure_omni_boar_horn_killdrukaath }
+		omni_return_departing_artifact = { KEY = treasure_nightmares_instrument RESTORE = omni_artifact_recreate_treasure_nightmares_instrument }
+		omni_unequip_worn_category = { CAT = special }
+	}
+}
+
+# A ruler's fixed combat item also gives the country its _army layer. That layer
+# was only added by the equip menus, so gear worn before taking the throne, or
+# equipped by the starting kit, never gave it. var:omni_shop_slot_dispatch is the
+# worn item. Removes before it applies, so running it again never stacks.
+omni_assert_ruler_army_layer = {
+	if = {
+		limit = { is_ruler = yes NOT = { omni_is_generated_item = { ITEM = var:omni_shop_slot_dispatch } } }
+		save_scope_as = omni_gear_bearer
+		country = {
+			set_variable = { name = omni_gen_fx_item value = scope:omni_gear_bearer.var:omni_shop_slot_dispatch }
+			if = {
+				limit = { NOT = { omni_country_slots_hold_current_item = yes } }
+				omni_remove_army_item_layers = yes
+				omni_apply_army_item_layers = yes
+			}
+			remove_variable = omni_gen_fx_item
+		}
+	}
+}
+
+# Run for a new ruler. The _unit layers of a commander come off here too.
+omni_assert_new_ruler_gear = {
+	if = {
+		limit = { has_variable_list = equiped_item_list }
+		omni_sync_commander_gear_layers = yes
+		every_in_list = {
+			variable = equiped_item_list
+			prev = {
+				set_variable = { name = omni_shop_slot_dispatch value = prev }
+				omni_assert_ruler_army_layer = yes
+				remove_variable = omni_shop_slot_dispatch
+			}
+		}
+	}
+}
+
+# Strips the layers of every item worn, whatever its category, then empties the
+# worn list. Artifacts must be dealt with first.
+omni_strip_all_worn_gear = {
+	if = {
+		limit = { has_variable_list = equiped_item_list }
+		every_in_list = {
+			variable = equiped_item_list
+			prev = {
+				set_variable = { name = omni_removed_combat_item value = prev }
+				omni_remove_fixed_combat_item_layers_by_var = yes
+				if = {
+					limit = { is_alive = yes }
+					add_to_variable_list = { name = omni_gen_layer_strip_queue target = var:omni_removed_combat_item }
+				}
+				remove_variable = omni_removed_combat_item
+			}
+		}
+		clear_variable_list = equiped_item_list
+		if = {
+			limit = { is_alive = yes has_variable_list = omni_gen_layer_strip_queue }
+			trigger_event = { id = omni_item_dispatch.2 }
+			omni_restore_ruler_loadout_layers = yes
+		}
+	}
+}
+
+# Battle loot. Moves one artifact from its bearer (this scope) to the reliquary
+# of scope:omni_loot_winner, and takes its bonuses off scope:omni_loot_loser.
+omni_capture_artifact = {
+	if = {
+		limit = {
+			OR = {
+				has_item = { item_ID = item_artifact_$KEY$ }
+				is_target_in_variable_list = { name = equiped_item_list target = flag:item_artifact_$KEY$ }
+			}
+		}
+		remove_list_variable = { name = item_list target = flag:item_artifact_$KEY$ }
+		remove_list_variable = { name = equiped_item_list target = flag:item_artifact_$KEY$ }
+		remove_character_modifier = item_artifact_$KEY$_modifier
+		scope:omni_loot_loser = { remove_country_modifier = item_artifact_$KEY$_army }
+		if = {
+			limit = { NOT = { exists = treasure:$KEY$ } }
+			scope:omni_loot_winner = {
+				$RESTORE$ = yes
+				save_scope_as = omni_battle_loot_artifact
+			}
+		}
+	}
+}
+
+omni_capture_all_artifacts = {
+	omni_capture_artifact = { KEY = Cyrogley_crown_of_eagalia RESTORE = omni_artifact_recreate_Cyrogley_crown_of_eagalia }
+	omni_capture_artifact = { KEY = arteon_blood_drinker_blade RESTORE = omni_artifact_recreate_arteon_blood_drinker_blade }
+	omni_capture_artifact = { KEY = arteon_vampire_slayer_blade RESTORE = omni_artifact_recreate_arteon_vampire_slayer_blade }
+	omni_capture_artifact = { KEY = iron_crown_of_herue RESTORE = omni_artifact_recreate_iron_crown_of_herue }
+	omni_capture_artifact = { KEY = ob_bastion_shield RESTORE = ob_store_bastion_shield }
+	omni_capture_artifact = { KEY = ob_lord_protector_sword RESTORE = ob_store_lord_protector_sword }
+	omni_capture_artifact = { KEY = ob_rimebound_blade RESTORE = omni_artifact_recreate_ob_rimebound_blade }
+	omni_capture_artifact = { KEY = treasure_Dunydurcerg_royal_scale RESTORE = omni_artifact_recreate_treasure_Dunydurcerg_royal_scale }
+	omni_capture_artifact = { KEY = treasure_Piorun_lightning_bolt_bottle RESTORE = omni_artifact_recreate_treasure_Piorun_lightning_bolt_bottle }
+	omni_capture_artifact = { KEY = treasure_Shield_krak RESTORE = omni_artifact_recreate_treasure_Shield_krak }
+	omni_capture_artifact = { KEY = treasure_agony_band RESTORE = omni_artifact_recreate_treasure_agony_band }
+	omni_capture_artifact = { KEY = treasure_amulet_life RESTORE = omni_artifact_recreate_treasure_amulet_life }
+	omni_capture_artifact = { KEY = treasure_arcane_doomblade RESTORE = omni_artifact_recreate_treasure_arcane_doomblade }
+	omni_capture_artifact = { KEY = treasure_arrows_of_ghadione RESTORE = omni_artifact_recreate_treasure_arrows_of_ghadione }
+	omni_capture_artifact = { KEY = treasure_ascendic_diadem RESTORE = omni_artifact_recreate_treasure_ascendic_diadem }
+	omni_capture_artifact = { KEY = treasure_axe_of_Fiorinoes RESTORE = omni_artifact_recreate_treasure_axe_of_Fiorinoes }
+	omni_capture_artifact = { KEY = treasure_blade_night RESTORE = omni_artifact_recreate_treasure_blade_night }
+	omni_capture_artifact = { KEY = treasure_chalice_blood RESTORE = omni_artifact_recreate_treasure_chalice_blood }
+	omni_capture_artifact = { KEY = treasure_cloak_shadows RESTORE = omni_artifact_recreate_treasure_cloak_shadows }
+	omni_capture_artifact = { KEY = treasure_czarnopani_tear RESTORE = omni_artifact_recreate_treasure_czarnopani_tear }
+	omni_capture_artifact = { KEY = treasure_deathraze RESTORE = omni_artifact_recreate_treasure_deathraze }
+	omni_capture_artifact = { KEY = treasure_dragon_blade RESTORE = omni_artifact_recreate_treasure_dragon_blade }
+	omni_capture_artifact = { KEY = treasure_eptelon_sword RESTORE = omni_artifact_recreate_treasure_eptelon_sword }
+	omni_capture_artifact = { KEY = treasure_eternity_shield RESTORE = omni_artifact_recreate_treasure_eternity_shield }
+	omni_capture_artifact = { KEY = treasure_eye_storm RESTORE = omni_artifact_recreate_treasure_eye_storm }
+	omni_capture_artifact = { KEY = treasure_fear_disc RESTORE = omni_artifact_recreate_treasure_fear_disc }
+	omni_capture_artifact = { KEY = treasure_fire_fleece RESTORE = omni_artifact_recreate_treasure_fire_fleece }
+	omni_capture_artifact = { KEY = treasure_flame_chalice RESTORE = omni_artifact_recreate_treasure_flame_chalice }
+	omni_capture_artifact = { KEY = treasure_godslayer RESTORE = omni_artifact_recreate_treasure_godslayer }
+	omni_capture_artifact = { KEY = treasure_grom_axe RESTORE = omni_artifact_recreate_treasure_grom_axe }
+	omni_capture_artifact = { KEY = treasure_helm_ancients RESTORE = omni_artifact_recreate_treasure_helm_ancients }
+	omni_capture_artifact = { KEY = treasure_helm_of_the_mother_warrior RESTORE = omni_artifact_recreate_treasure_helm_of_the_mother_warrior }
+	omni_capture_artifact = { KEY = treasure_hobgob_droitra_dagger RESTORE = omni_artifact_recreate_treasure_hobgob_droitra_dagger }
+	omni_capture_artifact = { KEY = treasure_horn_beasts RESTORE = omni_artifact_recreate_treasure_horn_beasts }
+	omni_capture_artifact = { KEY = treasure_invisible_ring RESTORE = omni_artifact_recreate_treasure_invisible_ring }
+	omni_capture_artifact = { KEY = treasure_jeddiah_wiseman_scroll RESTORE = omni_artifact_recreate_treasure_jeddiah_wiseman_scroll }
+	omni_capture_artifact = { KEY = treasure_king_defend RESTORE = omni_artifact_recreate_treasure_king_defend }
+	omni_capture_artifact = { KEY = treasure_kings_heart RESTORE = omni_artifact_recreate_treasure_kings_heart }
+	omni_capture_artifact = { KEY = treasure_kinone_bowl_of_plenty RESTORE = omni_artifact_recreate_treasure_kinone_bowl_of_plenty }
+	omni_capture_artifact = { KEY = treasure_krak_diadem RESTORE = omni_artifact_recreate_treasure_krak_diadem }
+	omni_capture_artifact = { KEY = treasure_krak_slain_dragon_skull RESTORE = omni_artifact_recreate_treasure_krak_slain_dragon_skull }
+	omni_capture_artifact = { KEY = treasure_lantern_of_Trajan RESTORE = omni_artifact_recreate_treasure_lantern_of_Trajan }
+	omni_capture_artifact = { KEY = treasure_lech_cape RESTORE = omni_artifact_recreate_treasure_lech_cape }
+	omni_capture_artifact = { KEY = treasure_martyr RESTORE = omni_artifact_recreate_treasure_martyr }
+	omni_capture_artifact = { KEY = treasure_mending_cloak RESTORE = omni_artifact_recreate_treasure_mending_cloak }
+	omni_capture_artifact = { KEY = treasure_mother_warrior_mace RESTORE = omni_artifact_recreate_treasure_mother_warrior_mace }
+	omni_capture_artifact = { KEY = treasure_nuvians_robe_orcanite RESTORE = omni_artifact_recreate_treasure_nuvians_robe_orcanite }
+	omni_capture_artifact = { KEY = treasure_omni_boar_horn_killdrukaath RESTORE = omni_artifact_recreate_treasure_omni_boar_horn_killdrukaath }
+	omni_capture_artifact = { KEY = treasure_omni_bronze_helm_lanieonguth RESTORE = omni_artifact_recreate_treasure_omni_bronze_helm_lanieonguth }
+	omni_capture_artifact = { KEY = treasure_omni_copper_aegis_usreva RESTORE = omni_artifact_recreate_treasure_omni_copper_aegis_usreva }
+	omni_capture_artifact = { KEY = treasure_omni_cuirass_uttarasmake RESTORE = omni_artifact_recreate_treasure_omni_cuirass_uttarasmake }
+	omni_capture_artifact = { KEY = treasure_omni_gilded_axe_dimnas RESTORE = omni_artifact_recreate_treasure_omni_gilded_axe_dimnas }
+	omni_capture_artifact = { KEY = treasure_omni_gold_band_dyddri RESTORE = omni_artifact_recreate_treasure_omni_gold_band_dyddri }
+	omni_capture_artifact = { KEY = treasure_omni_golden_bough_sidhwenthal RESTORE = omni_artifact_recreate_treasure_omni_golden_bough_sidhwenthal }
+	omni_capture_artifact = { KEY = treasure_omni_mantle_istrilneth RESTORE = omni_artifact_recreate_treasure_omni_mantle_istrilneth }
+	omni_capture_artifact = { KEY = treasure_omni_moon_collar_jelenia RESTORE = omni_artifact_recreate_treasure_omni_moon_collar_jelenia }
+	omni_capture_artifact = { KEY = treasure_omni_oath_ring_falmankia RESTORE = omni_artifact_recreate_treasure_omni_oath_ring_falmankia }
+	omni_capture_artifact = { KEY = treasure_omni_peaked_helm_aydar RESTORE = omni_artifact_recreate_treasure_omni_peaked_helm_aydar }
+	omni_capture_artifact = { KEY = treasure_omni_spearhead_spear_wind RESTORE = omni_artifact_recreate_treasure_omni_spearhead_spear_wind }
+	omni_capture_artifact = { KEY = treasure_omni_spore_staff_tzagrin RESTORE = omni_artifact_recreate_treasure_omni_spore_staff_tzagrin }
+	omni_capture_artifact = { KEY = treasure_omni_twin_serpent_wand RESTORE = omni_artifact_recreate_treasure_omni_twin_serpent_wand }
+	omni_capture_artifact = { KEY = treasure_orb_knowledge RESTORE = omni_artifact_recreate_treasure_orb_knowledge }
+	omni_capture_artifact = { KEY = treasure_primal_maul RESTORE = omni_artifact_recreate_treasure_primal_maul }
+	omni_capture_artifact = { KEY = treasure_ring_of_feelings RESTORE = omni_artifact_recreate_treasure_ring_of_feelings }
+	omni_capture_artifact = { KEY = treasure_ring_power RESTORE = omni_artifact_recreate_treasure_ring_power }
+	omni_capture_artifact = { KEY = treasure_roldalls_shield RESTORE = omni_artifact_recreate_treasure_roldalls_shield }
+	omni_capture_artifact = { KEY = treasure_ros_bow RESTORE = omni_artifact_recreate_treasure_ros_bow }
+	omni_capture_artifact = { KEY = treasure_soul_reaver RESTORE = omni_artifact_recreate_treasure_soul_reaver }
+	omni_capture_artifact = { KEY = treasure_spear_krak RESTORE = omni_artifact_recreate_treasure_spear_krak }
+	omni_capture_artifact = { KEY = treasure_staff_elements RESTORE = omni_artifact_recreate_treasure_staff_elements }
+	omni_capture_artifact = { KEY = treasure_sword_of_artheousan RESTORE = omni_artifact_recreate_treasure_sword_of_artheousan }
+	omni_capture_artifact = { KEY = treasure_sword_of_the_victory_goddess RESTORE = omni_artifact_recreate_treasure_sword_of_the_victory_goddess }
+	omni_capture_artifact = { KEY = treasure_sword_rebels RESTORE = omni_artifact_recreate_treasure_sword_rebels }
+	omni_capture_artifact = { KEY = treasure_tablet_transformation RESTORE = omni_artifact_recreate_treasure_tablet_transformation }
+	omni_capture_artifact = { KEY = treasure_unmaker RESTORE = omni_artifact_recreate_treasure_unmaker }
+	omni_capture_artifact = { KEY = treasure_witomir_greeting RESTORE = omni_artifact_recreate_treasure_witomir_greeting }
+	omni_capture_artifact = { KEY = treasure_wolf_tooth RESTORE = omni_artifact_recreate_treasure_wolf_tooth }
+	omni_capture_artifact = { KEY = treasure_zani_vetalian_serpent RESTORE = omni_artifact_recreate_treasure_zani_vetalian_serpent }
+	omni_capture_artifact = { KEY = treasure_zehia_horse_saddle RESTORE = omni_artifact_recreate_treasure_zehia_horse_saddle }
+	omni_capture_artifact = { KEY = treasure_glimmer RESTORE = omni_artifact_recreate_treasure_glimmer }
+	omni_capture_artifact = { KEY = treasure_wrath_of_woodspirit RESTORE = omni_artifact_recreate_treasure_wrath_of_woodspirit }
+	omni_capture_artifact = { KEY = nw_mask_unborn_ancestor RESTORE = omni_artifact_recreate_nw_mask_unborn_ancestor }
+	omni_capture_artifact = { KEY = treasure_omni_mask_great_hunt RESTORE = omni_artifact_recreate_treasure_omni_mask_great_hunt }
+	omni_capture_artifact = { KEY = treasure_omni_laughing_mask_nallarra RESTORE = omni_artifact_recreate_treasure_omni_laughing_mask_nallarra }
+	omni_capture_artifact = { KEY = treasure_imperial_zani_regalia RESTORE = omni_artifact_recreate_treasure_imperial_zani_regalia }
+	omni_capture_artifact = { KEY = zaraken_crown_of_eszarakayn_treasure RESTORE = omni_artifact_recreate_zaraken_crown_of_eszarakayn_treasure }
+	omni_capture_artifact = { KEY = zaraken_standard_of_five_districts_treasure RESTORE = omni_artifact_recreate_zaraken_standard_of_five_districts_treasure }
+	omni_capture_artifact = { KEY = nw_amber_first_bloom RESTORE = omni_artifact_recreate_nw_amber_first_bloom }
+	omni_capture_artifact = { KEY = nw_lantern_last_watch RESTORE = omni_artifact_recreate_nw_lantern_last_watch }
+	omni_capture_artifact = { KEY = treasure_eye_precision RESTORE = omni_artifact_recreate_treasure_eye_precision }
+	omni_capture_artifact = { KEY = treasure_orb_of_shardul RESTORE = omni_artifact_recreate_treasure_orb_of_shardul }
+	omni_capture_artifact = { KEY = treasure_bronze_flask_qhidis RESTORE = omni_artifact_recreate_treasure_bronze_flask_qhidis }
+	omni_capture_artifact = { KEY = treasure_tetraspherion RESTORE = omni_artifact_recreate_treasure_tetraspherion }
+	omni_capture_artifact = { KEY = treasure_nightmares_instrument RESTORE = omni_artifact_recreate_treasure_nightmares_instrument }
+	omni_capture_artifact = { KEY = treasure_mirror_judgement RESTORE = omni_artifact_recreate_treasure_mirror_judgement }
+	omni_capture_artifact = { KEY = treasure_eptelonian_tribal_totem RESTORE = omni_artifact_recreate_treasure_eptelonian_tribal_totem }
+	omni_capture_artifact = { KEY = treasure_unmelting_ice RESTORE = omni_artifact_recreate_treasure_unmelting_ice }
+	omni_capture_artifact = { KEY = treasure_omni_medallion_quva RESTORE = omni_artifact_recreate_treasure_omni_medallion_quva }
+	omni_capture_artifact = { KEY = wv_t_astrolabe RESTORE = omni_artifact_recreate_wv_t_astrolabe }
+	omni_capture_artifact = { KEY = wv_t_pearl_strand RESTORE = omni_artifact_recreate_wv_t_pearl_strand }
+	omni_capture_artifact = { KEY = wv_t_seal_ring RESTORE = omni_artifact_recreate_wv_t_seal_ring }
+}
+
+# Scores the item in var:$ITEMVAR$ from 0 to 8 into var:$OUT$, so the AI can tell
+# an upgrade from a downgrade. Generated items use their price tier, fixed items
+# their rarity.
+omni_score_gear = {
+	set_variable = { name = $OUT$ value = 0 }
+	if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_2 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 2 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_3 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 3 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_4 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 4 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_5 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 5 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_6 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 6 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_7 target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 7 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_unique_rarity target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 8 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_rare_rarity target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 6 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_uncommon_rarity target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 3 } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_common_rarity target = var:$ITEMVAR$ } } set_variable = { name = $OUT$ value = 1 } }
+}

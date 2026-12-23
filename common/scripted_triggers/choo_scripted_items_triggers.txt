@@ -86,39 +86,29 @@ has_any_other_same_category_item_equipped = {
                     country = { omni_country_slots_hold_item = { ITEM = $item_ID$ } }
                 }
             }
+            # The slot is taken once $amount_per_category$ worn items of this
+            # category are found. Written as NOT = { any_in_list = { count >= N } }
+            # so a missing list, an empty list and a list holding only other
+            # categories all read as free. The old "count < N" form did not
+            # guarantee that (see omni_gen_item_equip.txt). The argument must stay
+            # in the body: the Jomini argument compiler rejects unused ones, and
+            # every caller passes it.
+            #
+            # Checked on this character, never ROOT, which is the country when a
+            # mission reward is the caller. Inside any_in_list the scope is the
+            # list element (a bare flag), so step back to the character with
+            # prev = { ... } and refer to the element as PREV from there.
             custom_tooltip = {
                 text = no_other_same_category_item_equipped
-            }
-
-            # FIXED: this was
-            #     root = { NOT = { is_target_in_variable_list = ... } }
-            # in the limit above, and
-            #     any_in_list = { ... count < $amount_per_category$ }
-            # here. Both were wrong.
-            #
-            # 1) ROOT is the caller's root, not this character. From the GUI that
-            #    happens to be the same thing, but from a mission reward it is
-            #    the country, so the check silently evaluated against a scope
-            #    that has no equiped_item_list at all.
-            # 2) any_in_list with "count < 1" evaluates false when the list does
-            #    not exist yet. Handle that case explicitly, then use the caller's
-            #    amount_per_category argument for existing lists. Keeping that
-            #    argument in the scripted trigger's body is also required by the
-            #    Jomini argument compiler; all item-menu and auto-equip callers
-            #    pass it.
-            #
-            # Inside any_in_list the scope is the list element (a bare flag),
-            # which cannot host a trigger, so step back to the owning character
-            # with prev = { ... } and refer to the element as PREV from there.
-            OR = {
-                NOT = { has_variable_list = equiped_item_list }
-                any_in_list = {
-                    variable = equiped_item_list
-                    count < $amount_per_category$
-                    prev = {
-                        is_target_in_global_variable_list = {
-                            name = item_$item_category$
-                            target = PREV
+                NOT = {
+                    any_in_list = {
+                        variable = equiped_item_list
+                        count >= $amount_per_category$
+                        prev = {
+                            is_target_in_global_variable_list = {
+                                name = item_$item_category$
+                                target = PREV
+                            }
                         }
                     }
                 }
