@@ -1,0 +1,125 @@
+﻿namespace = omni_ruler_mage
+
+# The ruler completes a first course of magic and the capital finds out.
+# Queued by omni_ruler_mage_announce, once per character.
+omni_ruler_mage.1 = {
+	type = country_event
+	title = omni_ruler_mage.1.t
+	desc = {
+		desc = omni_ruler_mage.1.desc
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = diviner_t2_unlocked_var has_trait = diviner_trait } } }
+				desc = omni_ruler_mage.1.desc_diviner
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = hierophant_t2_unlocked_var has_trait = hierophant_trait } } }
+				desc = omni_ruler_mage.1.desc_hierophant
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = cleric_t2_unlocked_var has_trait = cleric_trait } } }
+				desc = omni_ruler_mage.1.desc_cleric
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = illusionist_t2_unlocked_var has_trait = illusionist_trait } } }
+				desc = omni_ruler_mage.1.desc_illusionist
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = elementalist_t2_unlocked_var has_trait = elementalist_trait } } }
+				desc = omni_ruler_mage.1.desc_elementalist
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = druid_t2_unlocked_var has_trait = druid_trait } } }
+				desc = omni_ruler_mage.1.desc_druid
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = necromancer_t2_unlocked_var has_trait = necromancer_trait } } }
+				desc = omni_ruler_mage.1.desc_necromancer
+			}
+			triggered_desc = {
+				trigger = { scope:omni_ruler_mage = { OR = { has_variable = warlock_t2_unlocked_var has_trait = warlock_trait } } }
+				desc = omni_ruler_mage.1.desc_warlock
+			}
+			# Regional styles (Magonis, Taanka, Soul Magic...) and mages educated in childhood.
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_ruler_mage.1.desc_other
+			}
+		}
+		desc = omni_ruler_mage.1.desc_end
+	}
+	picture = omni_zorgo_court_hearing
+	left_portrait = current_ruler
+	goto_location = capital_scope
+
+	# The ruler can die or be replaced in the days before the event arrives.
+	trigger = {
+		exists = scope:omni_ruler_mage
+		scope:omni_ruler_mage = {
+			is_alive = yes
+			is_ruler = yes
+			employer = root
+		}
+	}
+
+	option = { # Public demonstration
+		name = omni_ruler_mage.1.a
+		custom_tooltip = omni_ruler_mage.1.a.tt
+		ai_chance = { factor = 40 }
+		add_political_influence = -10
+		add_stability = 3
+		current_ruler = { add_popularity = 10 }
+	}
+
+	option = { # Fund the apprentices
+		name = omni_ruler_mage.1.b
+		custom_tooltip = omni_ruler_mage.1.b.tt
+		ai_chance = {
+			factor = 40
+			modifier = {
+				factor = 0
+				treasury < 300
+			}
+		}
+		add_treasury = -150
+		add_country_modifier = {
+			name = omni_ruler_mage_apprentices_mod
+			duration = 3650
+		}
+	}
+
+	option = { # Let the court be nervous
+		name = omni_ruler_mage.1.c
+		custom_tooltip = omni_ruler_mage.1.c.tt
+		ai_chance = { factor = 15 }
+		add_tyranny = 5
+		add_country_modifier = {
+			name = omni_ruler_mage_wary_court_mod
+			duration = 1825
+		}
+	}
+
+	option = { # Deny everything
+		name = omni_ruler_mage.1.d
+		custom_tooltip = omni_ruler_mage.1.d.tt
+		ai_chance = { factor = 5 }
+		add_political_influence = 15
+		current_ruler = { add_popularity = -5 }
+	}
+}
+
+# DEBUG: console "event omni_ruler_mage.99" replays the announcement for the current ruler, who must already be a mage.
+omni_ruler_mage.99 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		current_ruler = {
+			if = {
+				limit = { has_variable = omni_ruler_mage_announced }
+				remove_variable = omni_ruler_mage_announced
+			}
+			omni_ruler_mage_announce = yes
+		}
+	}
+}

@@ -1,0 +1,219 @@
+﻿# Global, run once from on_game_initialized (00_specific_from_code.txt).
+# Seeds a light, flavor-matched sprinkling of magic users across the New World
+# so its realms have active casters at game start instead of starting empty.
+#
+# Coverage:
+#   - 1 guaranteed starting mage in a realm of each of the 10 New World religions.
+#   - Each remaining eligible New World realm has a 25% chance of 1 starting mage.
+#   - Every seeded mage is a non-OP Tier I caster (mage_trait + school
+#     *_t2_unlocked_var + 2 random Tier I spells from that family).
+#
+# Reuses omni_sb_starting_spells_character and refill_character_magic_to_max so
+# seeded casters immediately have spells, full mana, and the Spellbook seal.
+
+# Character scope. Initializes a single mage in the given school/family.
+omni_nw_init_mage_in_school = {
+	force_add_trait = mage_trait
+	set_variable = $SCHOOL$_t2_unlocked_var
+	omni_sb_starting_spells_character = yes
+	refill_character_magic_to_max = yes
+}
+
+# Country scope. Picks a school matching the realm's religion and applies it to
+# the character scope inside.
+omni_nw_seed_character_by_religion = {
+	employer = { save_scope_as = omni_nw_mage_country }
+	if = {
+		limit = { scope:omni_nw_mage_country = { religion = the_great_mycelium } }
+		omni_nw_init_mage_in_school = { SCHOOL = druid }
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = moonhowl_pact } }
+		random_list = {
+			65 = { omni_nw_init_mage_in_school = { SCHOOL = druid } }
+			35 = { omni_nw_init_mage_in_school = { SCHOOL = warlock } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = sky_covenant } }
+		random_list = {
+			55 = { omni_nw_init_mage_in_school = { SCHOOL = elementalist } }
+			45 = { omni_nw_init_mage_in_school = { SCHOOL = diviner } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = stoneblood_rite } }
+		random_list = {
+			60 = { omni_nw_init_mage_in_school = { SCHOOL = elementalist } }
+			40 = { omni_nw_init_mage_in_school = { SCHOOL = warlock } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = drakhya_flame } }
+		random_list = {
+			55 = { omni_nw_init_mage_in_school = { SCHOOL = warlock } }
+			45 = { omni_nw_init_mage_in_school = { SCHOOL = elementalist } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = dust_oracles } }
+		random_list = {
+			60 = { omni_nw_init_mage_in_school = { SCHOOL = diviner } }
+			40 = { omni_nw_init_mage_in_school = { SCHOOL = hierophant } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = the_hive_concord } }
+		random_list = {
+			50 = { omni_nw_init_mage_in_school = { SCHOOL = illusionist } }
+			50 = { omni_nw_init_mage_in_school = { SCHOOL = necromancer } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = first_scale_creed } }
+		random_list = {
+			55 = { omni_nw_init_mage_in_school = { SCHOOL = druid } }
+			45 = { omni_nw_init_mage_in_school = { SCHOOL = cleric } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = twilight_throne_cult } }
+		random_list = {
+			55 = { omni_nw_init_mage_in_school = { SCHOOL = necromancer } }
+			45 = { omni_nw_init_mage_in_school = { SCHOOL = illusionist } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_nw_mage_country = { religion = tide_mothers } }
+		random_list = {
+			60 = { omni_nw_init_mage_in_school = { SCHOOL = cleric } }
+			40 = { omni_nw_init_mage_in_school = { SCHOOL = elementalist } }
+		}
+	}
+	else = {
+		random_list = {
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = diviner } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = hierophant } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = cleric } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = illusionist } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = elementalist } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = druid } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = necromancer } }
+			1 = { omni_nw_init_mage_in_school = { SCHOOL = warlock } }
+		}
+	}
+}
+
+# Country scope. Seeds one adult character in this New World realm (prefers a
+# non-ruler courtier, falling back to the ruler if none exist).
+omni_nw_seed_one_country_mage = {
+	if = {
+		limit = {
+			has_land = yes
+			country_is_in_new_world = yes
+			NOT = { has_law = magic_banned }
+			NOT = {
+				any_character = {
+					OR = {
+						has_trait = mage_trait
+						has_trait = archmage_trait
+						has_trait = grand_archmage_trait
+						has_trait = magus_supreme_trait
+						has_trait = omni_folk_practitioner_trait
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					is_adult = yes
+					is_ruler = no
+					prisoner = no
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					is_adult = yes
+					is_ruler = no
+					prisoner = no
+				}
+				omni_nw_seed_character_by_religion = yes
+			}
+		}
+		else_if = {
+			limit = { exists = current_ruler }
+			current_ruler = { omni_nw_seed_character_by_religion = yes }
+		}
+	}
+}
+
+# Country scope helper: pick one eligible New World realm of a given religion.
+omni_nw_seed_one_of_religion = {
+	random_country = {
+		limit = {
+			has_land = yes
+			country_is_in_new_world = yes
+			religion = $RELIGION$
+			NOT = { has_law = magic_banned }
+			NOT = {
+				any_character = {
+					OR = {
+						has_trait = mage_trait
+						has_trait = archmage_trait
+						has_trait = grand_archmage_trait
+						has_trait = magus_supreme_trait
+						has_trait = omni_folk_practitioner_trait
+					}
+				}
+			}
+		}
+		omni_nw_seed_one_country_mage = yes
+	}
+}
+
+# Global entry point, called once from on_game_initialized.
+omni_nw_start_magic_users = {
+	if = {
+		limit = { NOT = { has_global_variable = omni_nw_starting_mages_done } }
+		set_global_variable = omni_nw_starting_mages_done
+
+		# Guaranteed 1 starting mage per New World religious tradition.
+		omni_nw_seed_one_of_religion = { RELIGION = the_great_mycelium }
+		omni_nw_seed_one_of_religion = { RELIGION = moonhowl_pact }
+		omni_nw_seed_one_of_religion = { RELIGION = sky_covenant }
+		omni_nw_seed_one_of_religion = { RELIGION = stoneblood_rite }
+		omni_nw_seed_one_of_religion = { RELIGION = drakhya_flame }
+		omni_nw_seed_one_of_religion = { RELIGION = dust_oracles }
+		omni_nw_seed_one_of_religion = { RELIGION = the_hive_concord }
+		omni_nw_seed_one_of_religion = { RELIGION = first_scale_creed }
+		omni_nw_seed_one_of_religion = { RELIGION = twilight_throne_cult }
+		omni_nw_seed_one_of_religion = { RELIGION = tide_mothers }
+
+		# Light sprinkling across the remaining New World realms (~25% each).
+		every_country = {
+			limit = {
+				has_land = yes
+				country_is_in_new_world = yes
+				NOT = { has_law = magic_banned }
+				NOT = {
+					any_character = {
+						OR = {
+							has_trait = mage_trait
+							has_trait = archmage_trait
+							has_trait = grand_archmage_trait
+							has_trait = magus_supreme_trait
+							has_trait = omni_folk_practitioner_trait
+						}
+					}
+				}
+			}
+			random_list = {
+				75 = {}
+				25 = { omni_nw_seed_one_country_mage = yes }
+			}
+		}
+	}
+}

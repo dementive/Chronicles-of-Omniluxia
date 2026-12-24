@@ -7,12 +7,9 @@
 
 omni_engage_in_piracy_monthly_pulse = {
 	effect = {
-		# every_unit is a GLOBAL scan and this on_action runs per country, so two
-		# guards keep it cheap:
-		#  - omni_active_piracy_count (maintained by the engage_in_piracy ability
-		#    toggle) skips the scan entirely whenever no fleet is actively pirating.
-		#  - omni_piracy_pulse_done is a 27-day global lock so only the FIRST
-		#    country each month runs the world-wide scan, not every country.
+		# PERF: iterate only the tracked global_variable_list of actively pirating fleets
+		# instead of scanning every_unit worldwide, behind a 27-day global lock so only
+		# the first country each month runs it.
 		if = {
 		limit = {
 			has_global_variable = omni_active_piracy_count
@@ -20,21 +17,25 @@ omni_engage_in_piracy_monthly_pulse = {
 			NOT = { has_global_variable = omni_piracy_pulse_done }
 		}
 		set_global_variable = { name = omni_piracy_pulse_done days = 27 }
-		every_unit = {
+		every_in_global_list = {
+			variable = omni_pirating_fleets
 			limit = {
+				exists = this
+				exists = unit_owner
 				has_variable = engage_in_piracy_active
 				has_unit_modifier = engage_in_piracy_unit_modifier
 				is_navy = yes
 				in_combat = no
 				is_exiled = no
+				save_temporary_scope_as = omni_piracy_check_fleet
 				unit_location = {
 					any_neighbor_province = {
 						is_sea = no
 						has_owner = yes
-						NOT = { owner = root }
+						NOT = { owner = scope:omni_piracy_check_fleet.unit_owner }
 						owner = {
-							NOT = { alliance_with = root }
-							NOT = { is_subject_of = root }
+							NOT = { alliance_with = scope:omni_piracy_check_fleet.unit_owner }
+							NOT = { is_subject_of = scope:omni_piracy_check_fleet.unit_owner }
 						}
 					}
 				}
