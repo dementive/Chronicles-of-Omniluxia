@@ -690,6 +690,8 @@ me_dune.19 = {
                         tag = DUN
                         tag = AGE
                     }
+                    has_land = yes
+                    capital_scope = { is_in_luxterra = yes }
                 }
                 trigger_event = me_dune.22
             }
@@ -704,12 +706,23 @@ me_dune.20 = {
     desc = me_dune_20_desc
     picture = egypt2
     left_portrait = c:DUN.current_ruler
-    left_portrait = c:AGE.current_ruler
+    left_portrait = scope:egypt_father
     right_portrait = scope:egypt_son
 
 
     immediate = {
         hidden_effect = {
+            # Marriage takes the consort off the Agaetep throne, so the father
+            # is Dune's spouse, not whoever rules Agaetep now.
+            c:DUN.current_ruler = {
+                if = {
+                    limit = { is_married = yes }
+                    spouse = { save_scope_as = egypt_father }
+                }
+                else = {
+                    c:AGE.current_ruler = { save_scope_as = egypt_father }
+                }
+            }
             create_character = {
                 first_name = "Anesr"
                 female = no
@@ -718,7 +731,7 @@ me_dune.20 = {
                 add_trait = human_trait
                 add_trait = dune
                 add_trait = magically_attuned_trait
-                father = c:AGE.current_ruler
+                father = scope:egypt_father
                 mother = c:DUN.current_ruler
                 save_scope_as = egypt_son 
             }
@@ -761,6 +774,7 @@ me_dune.21 = {
             }
             c:AGE.current_ruler = {
                 set_can_marry = yes
+                save_scope_as = age_spouse
             }
             create_character = {
                 first_name = "Anesr"
@@ -788,9 +802,12 @@ me_dune.21 = {
             }
             every_country = {
                 limit = {
-                    NOT = {
+                    NOR = {
                         tag = DUN
+                        tag = AGE
                     }
+                    has_land = yes
+                    capital_scope = { is_in_luxterra = yes }
                 }
                 trigger_event = me_dune.22
             }
@@ -802,7 +819,9 @@ me_dune.21 = {
     }
 }
 
-# WORLD ANNOUNCEMENT DJEDHID MARRIAGE
+# LUXTERRA ANNOUNCEMENT DJEDHID MARRIAGE
+# The consort leaves the Agaetep throne on marrying, so use the saved spouse
+# rather than Agaetep's current ruler.
 me_dune.22 = {
     type = country_event
 
@@ -810,7 +829,7 @@ me_dune.22 = {
     desc = me_dune_22_desc
     picture = egypt2
     left_portrait = c:DUN.current_ruler
-    right_portrait = c:AGE.current_ruler
+    right_portrait = scope:age_spouse
 
     option = {
         name = "me_dune_22.a"
