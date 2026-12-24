@@ -1,0 +1,74 @@
+﻿# Matriarchal succession for Chivix (chivix_slaver_concord).
+# Imperator: Rome has no native enatic succession law, so whenever a male ruler takes the
+# throne of a chivix_slaver_concord realm, the eldest eligible woman succeeds as Queen instead.
+
+on_ruler_change = { on_actions = { omni_chivix_enforce_queen } }
+
+omni_chivix_enforce_queen = {
+    trigger = {
+        government = chivix_slaver_concord
+        exists = current_ruler
+        current_ruler = { is_female = no }
+    }
+    effect = {
+        if = {
+            limit = {
+                any_character = {
+                    is_alive = yes
+                    is_female = yes
+                    from_ruler_family = yes
+                    age >= 16
+                    prisoner = no
+                    NOT = { this = root.current_ruler }
+                }
+            }
+            ordered_character = {
+                limit = {
+                    is_alive = yes
+                    is_female = yes
+                    from_ruler_family = yes
+                    age >= 16
+                    prisoner = no
+                    NOT = { this = root.current_ruler }
+                }
+                order_by = age
+                save_scope_as = chivix_new_queen
+            }
+        }
+        else_if = {
+            limit = {
+                any_character = {
+                    is_alive = yes
+                    is_female = yes
+                    age >= 16
+                    prisoner = no
+                    NOT = { this = root.current_ruler }
+                }
+            }
+            ordered_character = {
+                limit = {
+                    is_alive = yes
+                    is_female = yes
+                    age >= 16
+                    prisoner = no
+                    NOT = { this = root.current_ruler }
+                }
+                order_by = age
+                save_scope_as = chivix_new_queen
+            }
+        }
+        else = {
+            create_character = {
+                female = yes
+                age = 26
+                culture = root.culture
+                religion = root.religion
+                save_scope_as = chivix_new_queen
+            }
+        }
+        if = {
+            limit = { exists = scope:chivix_new_queen }
+            set_as_ruler = scope:chivix_new_queen
+        }
+    }
+}
