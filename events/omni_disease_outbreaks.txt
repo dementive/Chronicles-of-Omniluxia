@@ -1569,3 +1569,153 @@ omni_disease.30 = { #Mana Sickness - resolution
 		name = omni_disease.30.a
 	}
 }
+
+############################################
+# MYCELIAL ROT (medium chain) - fungal skin blight, mushroom_forest / spore_mire
+############################################
+omni_disease.31 = { #Mycelial Rot - onset
+	type = country_event
+	title = omni_disease.31.t
+	desc = omni_disease.31.desc
+	picture = city_country
+
+	left_portrait = current_ruler
+	right_portrait = scope:mycelial_rot_province.governor
+	goto_location = scope:mycelial_rot_province
+
+	trigger = {
+		any_owned_province = {
+			omni_mycelial_rot_target_trigger = yes
+			total_population >= 4
+		}
+		NOT = {
+			has_variable = mycelial_rot_cooldown
+		}
+	}
+
+	immediate = {
+		random_owned_province = {
+			limit = {
+				omni_mycelial_rot_target_trigger = yes
+				total_population >= 4
+			}
+			save_scope_as = mycelial_rot_province
+			add_province_modifier = {
+				name = omni_mycelial_rot_light
+				duration = 200
+			}
+			omni_infect_province_governor_effect = yes
+			omni_infect_governor_mycelial_rot_effect = yes
+		}
+	}
+
+	option = { #burn the spore-choked brush and quarantine the sick
+		name = omni_disease.31.a
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 8
+			min = -250
+			max = -50
+		}
+		set_variable = {
+			name = act_against_mycelial_rot
+			days = 1
+		}
+	}
+
+	option = { #leave the grove to its own damp
+		name = omni_disease.31.b
+	}
+
+	after = {
+		set_variable = {
+			name = mycelial_rot_cooldown
+			days = 9125
+		}
+		hidden_effect = {
+			random_list = {
+				10 = {
+					trigger = {
+						has_variable = act_against_mycelial_rot
+					}
+					trigger_event = {
+						id = omni_disease.33
+						days = { 30 60 }
+					}
+				}
+				6 = {
+					trigger_event = {
+						id = omni_disease.32
+						days = { 14 28 }
+					}
+				}
+			}
+		}
+	}
+}
+
+omni_disease.32 = { #Mycelial Rot - lingers and worsens
+	type = country_event
+	title = omni_disease.32.t
+	desc = omni_disease.32.desc
+	picture = city_country
+
+	left_portrait = current_ruler
+	right_portrait = scope:mycelial_rot_province.governor
+	goto_location = scope:mycelial_rot_province
+
+	immediate = {
+		scope:mycelial_rot_province = {
+			remove_province_modifier = omni_mycelial_rot_light
+			add_province_modifier = {
+				name = omni_mycelial_rot_severe
+				duration = 240
+			}
+			omni_infect_governor_mycelial_rot_effect = yes
+		}
+	}
+
+	option = { #lime the roads and isolate the blotched
+		name = omni_disease.32.a
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 12
+			min = -350
+			max = -60
+		}
+	}
+
+	option = { #let the blight run its course
+		name = omni_disease.32.b
+	}
+
+	after = {
+		hidden_effect = {
+			trigger_event = {
+				id = omni_disease.33
+				days = { 30 60 }
+			}
+		}
+	}
+}
+
+omni_disease.33 = { #Mycelial Rot - resolution
+	type = country_event
+	title = omni_disease.33.t
+	desc = omni_disease.33.desc
+	picture = city_country
+
+	left_portrait = current_ruler
+	right_portrait = scope:mycelial_rot_province.governor
+	goto_location = scope:mycelial_rot_province
+
+	immediate = {
+		scope:mycelial_rot_province = {
+			omni_disease_resolve_mycelial_rot_effect = yes
+		}
+	}
+
+	option = {
+		name = omni_disease.33.a
+	}
+}
