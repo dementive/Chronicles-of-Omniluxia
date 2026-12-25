@@ -1,0 +1,205 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# Omniluxia - Enemy Spell Alert helpers
+#
+# Fires a non-blocking minor_country_event (right sidebar toast) to a human
+# player whenever an enemy AI mage casts an offensive spell against the player's
+# commander, army/fleet, besieged province, or country.
+#
+# All helpers guard on is_ai = no so AI-vs-AI wars never fire events or allocate
+# extra scopes. Events fire immediately (no delay) so saved scopes remain valid:
+#   scope:omni_es_caster         - enemy character who cast the spell
+#   scope:omni_es_caster_country - enemy country
+#   scope:omni_es_victim_country - player country receiving the alert
+#   scope:omni_es_target         - affected player commander (when applicable)
+#   scope:omni_es_province       - affected province / battle site (when applicable)
+# ----------------------------------------------------------------------------------------------------------------------
+
+# Clear transient tracking before a single- or dual-pass (army + navy) debuff cast.
+# Runs in CASTER scope.
+omni_es_begin_debuff_tracking = {
+	save_scope_as = omni_es_caster
+	if = {
+		limit = { exists = scope:caster_country }
+		scope:caster_country = { save_scope_as = omni_es_caster_country }
+	}
+	else_if = {
+		limit = { exists = employer }
+		employer = { save_scope_as = omni_es_caster_country }
+	}
+	clear_saved_scope = omni_es_victim_country
+	clear_saved_scope = omni_es_target
+	clear_saved_scope = omni_es_province
+	every_country = {
+		limit = { is_ai = no }
+		remove_variable = omni_es_debuff_hit
+		remove_variable = omni_es_debuff_warded
+	}
+}
+
+# Record that a player unit actually took the debuff (and/or damage).
+# Runs in UNIT scope.
+omni_es_record_debuff_hit = {
+	if = {
+		limit = {
+			exists = unit_owner
+			unit_owner = { is_ai = no }
+		}
+		unit_owner = {
+			set_variable = omni_es_debuff_hit
+			save_scope_as = omni_es_victim_country
+		}
+		if = {
+			limit = { exists = unit_location }
+			unit_location = { save_scope_as = omni_es_province }
+		}
+		if = {
+			limit = { exists = commander }
+			commander = { save_scope_as = omni_es_target }
+		}
+	}
+}
+
+# Record that a player unit ward blocked the spell.
+# Runs in UNIT scope.
+omni_es_record_debuff_ward = {
+	if = {
+		limit = {
+			exists = unit_owner
+			unit_owner = { is_ai = no }
+		}
+		unit_owner = {
+			set_variable = omni_es_debuff_warded
+			if = {
+				limit = { NOT = { exists = scope:omni_es_victim_country } }
+				save_scope_as = omni_es_victim_country
+			}
+		}
+		if = {
+			limit = {
+				NOT = { exists = scope:omni_es_province }
+				exists = unit_location
+			}
+			unit_location = { save_scope_as = omni_es_province }
+		}
+		if = {
+			limit = {
+				NOT = { exists = scope:omni_es_target }
+				exists = commander
+			}
+			commander = { save_scope_as = omni_es_target }
+		}
+	}
+}
+
+# Fire at most one minor_country_event to each affected player country after a
+# debuff cast completes. Prefers HIT_EVENT if any of that player's stacks took
+# the spell; otherwise fires WARD_EVENT if a ward caught it.
+# Runs in CASTER scope.
+omni_es_end_debuff_tracking = {
+	every_country = {
+		limit = {
+			is_ai = no
+			OR = {
+				has_variable = omni_es_debuff_hit
+				has_variable = omni_es_debuff_warded
+			}
+		}
+		if = {
+			limit = { has_variable = omni_es_debuff_hit }
+			remove_variable = omni_es_debuff_hit
+			remove_variable = omni_es_debuff_warded
+			trigger_event = { id = $HIT_EVENT$ }
+		}
+		else = {
+			remove_variable = omni_es_debuff_warded
+			trigger_event = { id = $WARD_EVENT$ }
+		}
+	}
+}
+
+# Prepare caster scopes for a direct unit/commander/siege alert.
+# Runs in CASTER scope.
+omni_es_prepare_caster_scopes = {
+	save_scope_as = omni_es_caster
+	if = {
+		limit = { exists = scope:caster_country }
+		scope:caster_country = { save_scope_as = omni_es_caster_country }
+	}
+	else_if = {
+		limit = { exists = employer }
+		employer = { save_scope_as = omni_es_caster_country }
+	}
+}
+
+# Notify a human player who owns a targeted unit.
+# Runs in CASTER scope; expects $UNIT$ to be the targeted unit scope.
+omni_es_notify_unit_owner = {
+	omni_es_prepare_caster_scopes = yes
+	clear_saved_scope = omni_es_target
+	clear_saved_scope = omni_es_province
+	$UNIT$ = {
+		if = {
+			limit = {
+				exists = unit_owner
+				unit_owner = { is_ai = no }
+			}
+			if = {
+				limit = { exists = unit_location }
+				unit_location = { save_scope_as = omni_es_province }
+			}
+			if = {
+				limit = { exists = commander }
+				commander = { save_scope_as = omni_es_target }
+			}
+			unit_owner = {
+				trigger_event = { id = $EVENT$ }
+			}
+		}
+	}
+}
+
+# Notify a human player who employs a targeted commander.
+# Runs in CASTER scope; expects $CMDR$ to be the targeted character scope.
+omni_es_notify_cmdr_owner = {
+	omni_es_prepare_caster_scopes = yes
+	clear_saved_scope = omni_es_target
+	clear_saved_scope = omni_es_province
+	$CMDR$ = {
+		if = {
+			limit = {
+				exists = employer
+				employer = { is_ai = no }
+			}
+			save_scope_as = omni_es_target
+			if = {
+				limit = { any_character_unit = { exists = unit_location } }
+				random_character_unit = {
+					limit = { exists = unit_location }
+					unit_location = { save_scope_as = omni_es_province }
+				}
+			}
+			employer = {
+				trigger_event = { id = $EVENT$ }
+			}
+		}
+	}
+}
+
+# Notify a human player who owns a besieged province.
+# Runs in CASTER scope; expects $PROVINCE$ to be the besieged province scope.
+omni_es_notify_province_owner = {
+	omni_es_prepare_caster_scopes = yes
+	clear_saved_scope = omni_es_target
+	$PROVINCE$ = {
+		save_scope_as = omni_es_province
+		if = {
+			limit = {
+				exists = owner
+				owner = { is_ai = no }
+			}
+			owner = {
+				trigger_event = { id = $EVENT$ }
+			}
+		}
+	}
+}

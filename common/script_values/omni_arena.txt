@@ -1,0 +1,154 @@
+﻿# Character scope. Weight in the draw for each exchange. Martial matters, but reading the other fighter matters more.
+omni_arena_might = {
+	value = martial
+	multiply = 6
+	add = 30
+	if = {
+		limit = {
+			OR = {
+				has_trait = wounded
+				has_trait = maimed
+				has_trait = one_eyed
+			}
+		}
+		multiply = 0.85
+	}
+	min = 24
+}
+
+# Country scope from here on. Bars in the window.
+omni_arena_hp_a_fraction = {
+	value = var:omni_arena_hp_a
+	divide = var:omni_arena_hp_max
+}
+omni_arena_hp_b_fraction = {
+	value = var:omni_arena_hp_b
+	divide = var:omni_arena_hp_max
+}
+omni_arena_hp_diff = {
+	value = var:omni_arena_hp_a
+	subtract = var:omni_arena_hp_b
+}
+omni_arena_favor_fraction = {
+	value = var:omni_arena_favor
+	divide = 100
+}
+
+omni_arena_losses_a = {
+	value = 0
+	if = {
+		limit = { has_variable = omni_arena_fighter var:omni_arena_fighter = { has_variable = omni_fights_survived } }
+		add = var:omni_arena_fighter.var:omni_fights_survived
+	}
+	if = {
+		limit = { has_variable = omni_arena_fighter var:omni_arena_fighter = { has_variable = omni_arena_wins } }
+		subtract = var:omni_arena_fighter.var:omni_arena_wins
+	}
+	min = 0
+}
+
+omni_arena_losses_b = {
+	value = 0
+	if = {
+		limit = { has_variable = omni_arena_foe var:omni_arena_foe = { has_variable = omni_fights_survived } }
+		add = var:omni_arena_foe.var:omni_fights_survived
+	}
+	if = {
+		limit = { has_variable = omni_arena_foe var:omni_arena_foe = { has_variable = omni_arena_wins } }
+		subtract = var:omni_arena_foe.var:omni_arena_wins
+	}
+	min = 0
+}
+
+# What a stake returns, as a multiple. Backing an underdog pays more. omni_arena_a and omni_arena_b are saved first.
+omni_arena_odds_for = {
+	value = scope:omni_arena_b.var:omni_arena_weight
+	divide = scope:omni_arena_a.var:omni_arena_weight
+	multiply = 0.8
+	add = 1
+	min = 1.2
+	max = 2.8
+}
+omni_arena_odds_against = {
+	value = scope:omni_arena_a.var:omni_arena_weight
+	divide = scope:omni_arena_b.var:omni_arena_weight
+	multiply = 0.5
+	add = 1
+	min = 1.2
+	max = 2
+}
+
+# Gold for a win, before the crowd has its say.
+omni_arena_base_purse = {
+	value = 0
+	if = { limit = { var:omni_arena_bout = 1 } add = 30 }
+	else_if = { limit = { var:omni_arena_bout = 2 } add = 75 }
+	else_if = { limit = { var:omni_arena_bout = 3 } add = 200 }
+	else = { add = 50 }
+}
+omni_arena_full_purse = {
+	value = var:omni_arena_favor
+	divide = 125
+	add = 0.6
+	multiply = omni_arena_base_purse
+	multiply = var:omni_arena_far
+	if = { limit = { has_variable = omni_arena_masked } multiply = 1.5 }
+	round = yes
+}
+
+# Percent chance that a fallen fighter is killed. A crowd that loves its fighter will not allow it.
+omni_arena_doom = {
+	value = 100
+	subtract = var:omni_arena_favor
+	if = { limit = { var:omni_arena_bout = 1 } multiply = 0 }
+	else_if = { limit = { var:omni_arena_bout = 2 } multiply = 0.1 }
+	else_if = { limit = { var:omni_arena_bout = 3 } multiply = 0.36 }
+	else = { multiply = 0.24 }
+	round = yes
+	min = 0
+}
+
+# Percent chance that a thrown fight is noticed. A longer fight and a cleverer fighter make a better lie.
+omni_arena_suspicion = {
+	value = 62
+	subtract = { value = var:omni_arena_round multiply = 8 }
+	subtract = { value = var:omni_arena_fighter.finesse multiply = 2 }
+	round = yes
+	min = 10
+}
+
+# Percent chance that a masked fighter is recognized on the way out.
+omni_arena_unmasking = {
+	value = 14
+	add = { value = var:omni_arena_favor divide = 10 }
+	subtract = { value = var:omni_arena_fighter.finesse multiply = 0.6 }
+	round = yes
+	min = 5
+	max = 25
+}
+
+# Joust betting (events/omni_item_menu.txt). The bookmaker keeps a twentieth.
+omni_circus_payout_1 = {
+	value = scope:omni_circus_contestant_1.var:omni_circus_weight
+	add = scope:omni_circus_contestant_2.var:omni_circus_weight
+	divide = scope:omni_circus_contestant_1.var:omni_circus_weight
+	multiply = 0.95
+	min = 1.1
+}
+omni_circus_payout_2 = {
+	value = scope:omni_circus_contestant_1.var:omni_circus_weight
+	add = scope:omni_circus_contestant_2.var:omni_circus_weight
+	divide = scope:omni_circus_contestant_2.var:omni_circus_weight
+	multiply = 0.95
+	min = 1.1
+}
+
+# Province scope, with scope:target_province as our capital. 1 near home, rising to 2 about a sixth of the way across the map.
+omni_arena_distance_multiplier = {
+	value = distance_from_province
+	subtract = 200
+	divide = 1200
+	min = 0
+	max = 1
+	add = 1
+}

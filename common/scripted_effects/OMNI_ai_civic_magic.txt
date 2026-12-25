@@ -9,9 +9,10 @@
 # Runs in the CASTER (character) scope; the caster's country is scope:caster_country.
 # Costs and tier gates match the player options in me_zorgo_magic_focus.17/.18/.19:
 #   Unrest Cleansing 50 mana, cleric_t2      - country modifier, unrest/happiness
-#   Weathercall      50 mana, elementalist_t2 - capital, food + pop growth
-#   Migration Beacon 50 mana, druid_t2       - capital, migration + pop growth
-#   Harbor Ward      50 mana, hierophant_t3  - capital, defence + garrison + food
+#   Weathercall      50 mana, elementalist_t2 - capital of a hungry state, food + pop growth
+#   Nature's Bounty 50 mana, druid_t3        - a hungry state, 500 food
+#   Harbor Ward      50 mana, hierophant_t3   - a city port while at war, defence + garrison + food
+#   Migration Beacon 50 mana, druid_t2        - a small city, migration + pop growth
 #
 # DESIGN: every branch is need-gated, so a mage with nothing useful to do spends
 # nothing. This is deliberate - it keeps mana banked for war, and it means the
@@ -65,76 +66,115 @@ omni_ai_cast_civic_spell_effect = {
 			}
 		}
 	}
+	# Territory spells go where they are needed, by the same target rules the player's picker uses.
+	# Everything about the mage is checked before any territory is looked at, and a country that has
+	# just aided a territory waits 90 days (omni_ai_cd_civic_site) before the next, so a realm full of
+	# idle mages does not search its map again for each of them.
 	else_if = {
-		# Food trouble: starvation stalls growth and can shrink the capital.
+		# Hunger: the food-poor state's own capital, wherever it is.
 		limit = {
 			omni_can_afford_spell = { BASE = 50 }
 			omni_knows_spell = { SPELL = weathercall_growth }
 			has_variable = elementalist_t2_unlocked_var
 			scope:caster_country = {
-				# Food is a STATE-level concept here. state_has_low_food is the
-				# existing shared trigger (common/scripted_triggers/ai_trade_triggers.txt)
-				# and is reached from a province via .state, the same way
-				# ai_buildings_values.txt does it with "root.state = { state_has_low_food = yes }".
-				# Checking the capital's own state is both the cheapest option and
-				# the right one - the capital is where the spell lands.
-				capital_scope = {
-					NOT = { has_province_modifier = omni_weathercall_growth_mod }
-					state = { state_has_low_food = yes }
+				NOT = { has_variable = omni_ai_cd_civic_site }
+				any_country_state = {
+					state_has_low_food = yes
+					any_state_province = { is_state_capital = yes omni_spell_target_weathercall_growth = yes }
 				}
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
 		scope:caster_country = {
-			capital_scope = {
-				add_province_modifier = {
-					name = omni_weathercall_growth_mod
-					duration = 365
+			random_country_state = {
+				limit = {
+					state_has_low_food = yes
+					any_state_province = { is_state_capital = yes omni_spell_target_weathercall_growth = yes }
+				}
+				random_state_province = {
+					limit = { is_state_capital = yes omni_spell_target_weathercall_growth = yes }
+					add_province_modifier = { name = omni_weathercall_growth_mod duration = 365 }
 				}
 			}
+			set_variable = { name = omni_ai_cd_civic_site days = 90 }
 		}
 	}
 	else_if = {
-		# Coastal capital that could be attacked - shore up the home port.
+		# Nature's Bounty: 500 food for a state that is about to starve. Same yearly limit as the player.
 		limit = {
+			omni_can_select_territory_nature_bounty = yes
 			omni_can_afford_spell = { BASE = 50 }
-			omni_knows_spell = { SPELL = harbor_ward }
-			has_variable = hierophant_t3_unlocked_var
 			scope:caster_country = {
-				capital_scope = {
-					is_coastal = yes
-					NOT = { has_province_modifier = omni_harbor_ward_mod }
+				NOT = { has_variable = omni_cd_nature_bounty }
+				any_country_state = {
+					state_has_low_food = yes
+					any_state_province = { omni_spell_target_food = yes }
 				}
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
 		scope:caster_country = {
-			capital_scope = {
-				add_province_modifier = {
-					name = omni_harbor_ward_mod
-					duration = 365
+			add_stability = 2
+			random_country_state = {
+				limit = {
+					state_has_low_food = yes
+					any_state_province = { omni_spell_target_food = yes }
 				}
+				add_state_food = 500
 			}
+			set_variable = { name = omni_cd_nature_bounty days = 365 }
 		}
 	}
 	else_if = {
-		# Nothing urgent - grow the capital.
+		# Harbor Ward: a wartime spell. City ports, the capital's own if it is one.
 		limit = {
 			omni_can_afford_spell = { BASE = 50 }
-			omni_knows_spell = { SPELL = migration_beacon }
-			has_variable = druid_t2_unlocked_var
+			omni_can_select_territory_harbor_ward = yes
 			scope:caster_country = {
-				capital_scope = { NOT = { has_province_modifier = omni_migration_beacon_mod } }
+				war = yes
+				NOT = { has_variable = omni_ai_cd_civic_site }
+				any_owned_province = { is_port = yes has_city_status = yes omni_spell_target_harbor_ward = yes }
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
 		scope:caster_country = {
-			capital_scope = {
-				add_province_modifier = {
-					name = omni_migration_beacon_mod
-					duration = 365
+			if = {
+				limit = { capital_scope = { omni_spell_target_harbor_ward = yes } }
+				capital_scope = { add_province_modifier = { name = omni_harbor_ward_mod duration = 365 } }
+			}
+			else = {
+				random_owned_province = {
+					limit = { is_port = yes has_city_status = yes omni_spell_target_harbor_ward = yes }
+					add_province_modifier = { name = omni_harbor_ward_mod duration = 365 }
 				}
 			}
+			set_variable = { name = omni_ai_cd_civic_site days = 90 }
+		}
+	}
+	else_if = {
+		# Nothing urgent - draw settlers to a small city, or to the capital when there is none.
+		limit = {
+			omni_can_afford_spell = { BASE = 50 }
+			omni_can_select_territory_migration_beacon = yes
+			scope:caster_country = {
+				NOT = { has_variable = omni_ai_cd_civic_site }
+				OR = {
+					capital_scope = { omni_spell_target_migration_beacon = yes }
+					any_owned_province = { has_city_status = yes total_population <= 20 omni_spell_target_migration_beacon = yes }
+				}
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		scope:caster_country = {
+			if = {
+				limit = { any_owned_province = { has_city_status = yes total_population <= 20 omni_spell_target_migration_beacon = yes } }
+				random_owned_province = {
+					limit = { has_city_status = yes total_population <= 20 omni_spell_target_migration_beacon = yes }
+					add_province_modifier = { name = omni_migration_beacon_mod duration = 365 }
+				}
+			}
+			else = { capital_scope = { add_province_modifier = { name = omni_migration_beacon_mod duration = 365 } } }
+			set_variable = { name = omni_ai_cd_civic_site days = 90 }
 		}
 	}
 }

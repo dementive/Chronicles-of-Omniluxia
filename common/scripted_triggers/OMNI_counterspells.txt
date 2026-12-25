@@ -1,0 +1,127 @@
+﻿# See common/scripted_effects/OMNI_counterspells.txt.
+
+# CHARACTER scope: a mage can only answer with a spell they know: the enemy's own ($SPELL$), or a ward of its
+# tier ($TIER$) or higher. Lists in OMNI_mage_duel_generated.txt.
+omni_cs_knows_answer = {
+	OR = {
+		omni_knows_spell = { SPELL = $SPELL$ }
+		omni_cs_has_ward_t$TIER$ = yes
+	}
+}
+
+# CHARACTER scope: a mage-commander who can counter this spell right now. $COST$ = half its base mana.
+omni_can_counter_spell = {
+	is_alive = yes
+	prisoner = no
+	omni_character_is_eligible_caster = yes
+	omni_cs_knows_answer = { SPELL = $SPELL$ TIER = $TIER$ }
+	NOT = { has_variable = omni_cd_counterspell }
+	NOT = { has_variable = omni_counter_off }
+	NOT = { has_character_modifier = omni_disrupt_magic_mod }
+	omni_can_afford_spell = { BASE = $COST$ }
+}
+
+# CHARACTER scope: may burn health for mana. Only useful with real room below the cap.
+omni_can_overchannel = {
+	is_alive = yes
+	omni_character_is_eligible_caster = yes
+	omni_caster_any_school_t1 = yes
+	NOT = { has_trait = magical_sickness_trait }
+	has_variable = magic
+	var:magic <= omni_overchannel_mana_ceiling
+	health >= 20
+}
+
+# Battle magic is local: the mage's army or fleet must stand in the target's territory or next to it.
+# CHARACTER scope (the mage). $TARGET$ = the enemy commander.
+omni_mage_in_reach = {
+	$TARGET$ = {
+		any_character_unit = {
+			unit_location = { save_temporary_scope_as = omni_reach_site }
+		}
+	}
+	any_character_unit = {
+		OR = { is_army = yes is_navy = yes }
+		unit_location = {
+			OR = {
+				this = scope:omni_reach_site
+				any_neighbor_province = { this = scope:omni_reach_site }
+			}
+		}
+	}
+}
+
+omni_combo_pinned = {
+	OR = {
+		has_unit_modifier = omni_mudbind_spell_mod
+		has_unit_modifier = omni_frostbite_wind_mod
+		has_unit_modifier = omni_glacial_tomb_mod
+	}
+}
+omni_combo_exposed = {
+	OR = {
+		has_unit_modifier = omni_blinding_flash_mod
+		has_unit_modifier = omni_gravity_well_mod
+	}
+}
+omni_combo_soaked = {
+	OR = {
+		has_unit_modifier = omni_storm_wrack_spell_mod
+		has_unit_modifier = omni_corrosive_rain_mod
+	}
+}
+omni_combo_kindled = {
+	OR = {
+		has_unit_modifier = omni_igniting_spark_mod
+		has_unit_modifier = omni_blighted_ground_mod
+	}
+}
+
+# COUNTRY scope: a mage able to act stands beside the enemy commander $TARGET$.
+omni_player_has_mage_in_reach = {
+	any_character = {
+		OR = { is_general = yes is_admiral = yes }
+		omni_character_is_eligible_caster = yes
+		OR = {
+			omni_can_afford_spell = { BASE = 5 }
+			omni_can_overchannel = yes
+		}
+		omni_mage_in_reach = { TARGET = $TARGET$ }
+	}
+}
+
+# CASTER scope, with scope:omni_counter_mage: hold the spell and ask? $ASK$ = yes for spells asked about by default.
+omni_cs_should_ask = {
+	NOT = { has_variable = omni_cs_pending }
+	employer = { is_ai = yes }
+	scope:omni_counter_mage = {
+		exists = employer
+		employer = {
+			is_ai = no
+			NOT = { has_variable = omni_cs_open }
+			NOT = { has_variable = omni_cs_ask_never }
+			OR = {
+				always = $ASK$
+				has_variable = omni_cs_ask_all
+			}
+		}
+	}
+}
+
+# CHARACTER scope: too little mana to answer, but enough health to burn for it.
+omni_can_counter_by_burning = {
+	prisoner = no
+	NOT = { has_variable = omni_cd_counterspell }
+	NOT = { has_variable = omni_counter_off }
+	NOT = { has_character_modifier = omni_disrupt_magic_mod }
+	NOT = { omni_can_afford_spell = { BASE = $COST$ } }
+	omni_cs_knows_answer = { SPELL = $SPELL$ TIER = $TIER$ }
+	omni_can_overchannel = yes
+}
+
+# COUNTRY scope: the question of this event has not been answered and the spell has not landed.
+omni_cs_question_open = {
+	has_variable = omni_cs_open
+	var:omni_cs_open = scope:omni_counter_caster
+	scope:omni_counter_caster = { is_alive = yes has_variable = omni_cs_slot }
+}

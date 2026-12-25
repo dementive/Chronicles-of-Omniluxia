@@ -19,11 +19,11 @@
 	if = {
 		limit = { scope:duel_challenger_country = { is_ai = no } }
 		scope:duel_site = { set_variable = { name = omni_duel_phase value = 1 days = 3 } }
-		scope:duel_challenger_country = { trigger_event = { id = omni_duel.3 } }
+		omni_duel_send_offer = { COUNTRY = scope:duel_challenger_country }
 	}
 	else = {
 		scope:duel_site = { set_variable = { name = omni_duel_phase value = 2 days = 3 } }
-		scope:duel_defender_country = { trigger_event = { id = omni_duel.3 } }
+		omni_duel_send_offer = { COUNTRY = scope:duel_defender_country }
 	}
 }
 
@@ -91,6 +91,8 @@ omni_duel_resolve = {
 }
 
 omni_duel_report_result = {
+	scope:duel_challenger = { omni_record_fight = yes }
+	scope:duel_defender = { omni_record_fight = yes }
 	if = {
 		limit = { scope:duel_site = { NOT = { var:omni_duel_severity = 3 } } }
 		scope:duel_winner = { add_popularity = 5 }
@@ -134,4 +136,13 @@ omni_battle_finish_surrender = {
 		limit = { prisoner = yes scope:battle_captor = { is_ai = no } }
 		scope:battle_captor = { trigger_event = { id = omni_duel.10 } }
 	}
+}
+
+# Two mages settle it with spells; anyone else with steel.
+omni_duel_send_offer = {
+	if = {
+		limit = { omni_md_pair_are_mages = yes }
+		$COUNTRY$ = { trigger_event = { id = omni_mage_duel.1 } }
+	}
+	else = { $COUNTRY$ = { trigger_event = { id = omni_duel.3 } } }
 }

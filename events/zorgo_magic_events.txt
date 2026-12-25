@@ -582,7 +582,7 @@ me_zorgo_magic_focus.5 = { # Amten School
         }
         add_treasury = {
             value = 0
-            add = six_months_income_root
+            add = omni_detect_minerals_gold
         }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 25_mana_tt
@@ -1740,7 +1740,9 @@ me_zorgo_magic_focus.8 = { # Main Menu (Who is Casting?)
                     has_office = office_apothecary
                 }
                 omni_character_is_eligible_caster = yes
-                omni_can_afford_spell = { BASE = 5 }
+                OR = { omni_can_afford_spell = { BASE = 5 } omni_can_overchannel = yes }
+                # Battle magic is local: only mages with a force beside the target.
+                omni_mage_in_reach = { TARGET = scope:target }
             }
             order_by = omni_spell_affordable_budget
             check_range_bounds = no
@@ -1887,6 +1889,16 @@ me_zorgo_magic_focus.9 = { # Choose Magic Type
         trigger_event = { id = me_zorgo_magic_focus.14 }
     }
 
+    option = { # Overchannel - burn health for mana (OMNI_counterspells.txt)
+        trigger = { scope:selected_mage = { omni_can_overchannel = yes } }
+        name = omni_overchannel
+        custom_tooltip = omni_overchannel_tt
+        if = {
+            limit = { scope:selected_mage = { has_variable = omni_overchannel_strain } }
+            custom_tooltip = omni_overchannel_strained_tt
+        }
+        hidden_effect = { omni_overchannel_from_menu = { MAGE = scope:selected_mage EVENT = me_zorgo_magic_focus.9 } }
+    }
     # Cancel
     option = {
         name = "me_zorgo_magic_focus.2.z.2"
@@ -1916,17 +1928,28 @@ me_zorgo_magic_focus.10 = { # Omnic School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = light_rays ID = 1 TIER = 1 COST = 12 }
             }
         }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                if = {
+                    limit = { omni_personal_ward_blocks = { TIER = 1 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 }
+                }
+            }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.10.a"
     }
     option = { # Light Rays II D2
@@ -1941,22 +1964,34 @@ me_zorgo_magic_focus.10 = { # Omnic School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.08 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = light_rays_ii ID = 2 TIER = 2 COST = 25 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.08 }
+                        omni_combo_strike = { COMBO = soaked CASTER = scope:selected_mage BONUS = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         # Balance 2026-11-18: 15% army damage had no cooldown (spam-able anywhere).
         scope:selected_mage = { set_variable = { name = omni_cd_light_rays_ii days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.10.b"
     }
     option = { # Exorcism II H2
@@ -1964,44 +1999,55 @@ me_zorgo_magic_focus.10 = { # Omnic School
             scope:target = { omni_lich_offensive_magic_immune = no }
             scope:target = { omni_is_wild_dragon_commander = no }
             scope:selected_mage = { omni_knows_spell = { SPELL = exorcism_ii } }
-            scope:target = { OR = { has_trait = vampire_trait has_trait = drow_trait has_trait = deep_gnome_trait has_trait = goblin_trait has_trait = wraith_trait has_trait = necromancer_trait has_trait = warlock_trait has_trait = lich_trait } }
+            scope:target = { OR = { has_trait = vampire_trait has_trait = wraith_trait has_trait = necromancer_trait has_trait = warlock_trait has_trait = lich_trait } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 75 } }
+            scope:selected_mage = { NOT = { has_variable = omni_cd_exorcism_ii } }
         }
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
+            set_variable = { name = omni_cd_exorcism_ii days = 180 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = exorcism_ii ID = 52 TIER = 2 COST = 38 }
             }
-            else = {
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
                 if = {
-                    limit = {
-                        OR = {
-                            has_trait = vampire_trait
-                            has_trait = drow_trait
-                            has_trait = deep_gnome_trait
-                            has_trait = goblin_trait
-                            has_trait = wraith_trait
-                            has_trait = necromancer_trait
-                            has_trait = warlock_trait
-                            has_trait = lich_trait
-                        }
-                    }
+                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
                     if = {
-                        limit = { NOT = { has_trait = mindlord_trait } }
-                        death = {
-                            death_reason = death_magic
+                        limit = {
+                            OR = {
+                                has_trait = vampire_trait
+                                has_trait = wraith_trait
+                                has_trait = necromancer_trait
+                                has_trait = warlock_trait
+                                has_trait = lich_trait
+                            }
+                        }
+                        if = {
+                            limit = { NOT = { has_trait = mindlord_trait } }
+                            death = {
+                                death_reason = death_magic
+                            }
                         }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = exorcism_tt
+        custom_tooltip = omni_spell_cooldown_180_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.10.c"
     }
     option = { # Summon Eagle of Zanis Magonis
@@ -2021,19 +2067,30 @@ me_zorgo_magic_focus.10 = { # Omnic School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.07 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = summon_eagle_of_zanis ID = 57 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.07 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = lubes_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.10.d"
     }
     option = {
@@ -2063,21 +2120,32 @@ me_zorgo_magic_focus.10 = { # Omnic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 15 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_blinding_flash_mod } remove_unit_modifier = omni_blinding_flash_mod }
-                    add_unit_modifier = { name = omni_blinding_flash_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = blinding_flash ID = 20 TIER = 1 COST = 8 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_blinding_flash_mod } remove_unit_modifier = omni_blinding_flash_mod }
+                        add_unit_modifier = { name = omni_blinding_flash_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 15_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.omnic1"
     }
     option = { # Chain Lightning
@@ -2101,21 +2169,33 @@ me_zorgo_magic_focus.10 = { # Omnic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 40 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_chain_lightning_mod } remove_unit_modifier = omni_chain_lightning_mod }
-                    add_unit_modifier = { name = omni_chain_lightning_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = chain_lightning ID = 7 TIER = 2 COST = 20 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_chain_lightning_mod } remove_unit_modifier = omni_chain_lightning_mod }
+                        add_unit_modifier = { name = omni_chain_lightning_mod duration = 30 }
+                        omni_combo_strike = { COMBO = soaked CASTER = scope:selected_mage BONUS = 0.08 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 40_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.omnic2"
     }
     option = { # Gravity Well
@@ -2140,23 +2220,34 @@ me_zorgo_magic_focus.10 = { # Omnic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 100 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_gravity_well_mod } remove_unit_modifier = omni_gravity_well_mod }
-                    add_unit_modifier = { name = omni_gravity_well_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = gravity_well ID = 35 TIER = 3 COST = 50 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_gravity_well_mod } remove_unit_modifier = omni_gravity_well_mod }
+                        add_unit_modifier = { name = omni_gravity_well_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_gravity_well days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = 100_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.omnic3"
     }
     option = { # Chronostasis Field
@@ -2182,17 +2273,28 @@ me_zorgo_magic_focus.10 = { # Omnic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 175 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = { limit = { has_unit_modifier = omni_chronostasis_field_mod } remove_unit_modifier = omni_chronostasis_field_mod }
-                add_unit_modifier = { name = omni_chronostasis_field_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = chronostasis_field ID = 38 TIER = 4 COST = 88 }
             }
         }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = { limit = { has_unit_modifier = omni_chronostasis_field_mod } remove_unit_modifier = omni_chronostasis_field_mod }
+                    add_unit_modifier = { name = omni_chronostasis_field_mod duration = 30 }
+                }
+            }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_chronostasis_field days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_four_spell_tt
         custom_tooltip = 175_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.omnic4"
     }
     option = {
@@ -2246,30 +2348,41 @@ me_zorgo_magic_focus.11 = { # Aldic School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = mind_break ID = 28 TIER = 2 COST = 38 }
             }
-            else = {
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
                 if = {
-                    limit = { NOT = { has_trait = mindlord_trait } }
-                    random_list = {
-                        1 = { force_add_trait = incapable }
-                        1 = { force_add_trait = dumb }
-                        1 = { force_add_trait = invalid }
-                        1 = { force_add_trait = schizophrenic }
-                        1 = { force_add_trait = epileptic }
-                        1 = { force_add_trait = brain_damaged }
-                        1 = { force_add_trait = dementia }
+                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    if = {
+                        limit = { NOT = { has_trait = mindlord_trait } }
+                        random_list = {
+                            1 = { force_add_trait = incapable }
+                            1 = { force_add_trait = dumb }
+                            1 = { force_add_trait = invalid }
+                            1 = { force_add_trait = schizophrenic }
+                            1 = { force_add_trait = epileptic }
+                            1 = { force_add_trait = brain_damaged }
+                            1 = { force_add_trait = dementia }
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_mind_break days = 180 } }
         custom_tooltip = omni_spell_cooldown_180_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.11.b"
     }
     option = { # Warped Flesh I2
@@ -2286,21 +2399,33 @@ me_zorgo_magic_focus.11 = { # Aldic School
         }
         # Balance 2026-11-18: 10%/180 days -> 15%/30 days, matching Light Rays II
         # (the other Tier II 50-mana army strike).
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.08 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = warped_flesh ID = 10 TIER = 2 COST = 25 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.08 }
+                        omni_combo_strike = { COMBO = exposed CASTER = scope:selected_mage BONUS = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_warped_flesh days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.11.c"
     }
     option = { # Warped Flesh II I2
@@ -2315,24 +2440,35 @@ me_zorgo_magic_focus.11 = { # Aldic School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 150 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = warped_flesh_ii ID = 13 TIER = 3 COST = 75 }
             }
-            else = {
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
                 if = {
-                    limit = { NOT = { has_trait = mindlord_trait } }
-                    death = {
-                        death_reason = death_magic
+                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    if = {
+                        limit = { NOT = { has_trait = mindlord_trait } }
+                        death = {
+                            death_reason = death_magic
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_warped_flesh_ii days = 180 } }
         custom_tooltip = omni_spell_cooldown_180_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = 150_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.11.d"
     }
     option = {
@@ -2362,21 +2498,32 @@ me_zorgo_magic_focus.11 = { # Aldic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 15 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_arcane_volley_mod } remove_unit_modifier = omni_arcane_volley_mod }
-                    add_unit_modifier = { name = omni_arcane_volley_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = arcane_volley ID = 6 TIER = 1 COST = 8 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_arcane_volley_mod } remove_unit_modifier = omni_arcane_volley_mod }
+                        add_unit_modifier = { name = omni_arcane_volley_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 15_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.aldic1"
     }
     option = { # Corrosive Rain
@@ -2400,21 +2547,32 @@ me_zorgo_magic_focus.11 = { # Aldic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 40 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_corrosive_rain_mod } remove_unit_modifier = omni_corrosive_rain_mod }
-                    add_unit_modifier = { name = omni_corrosive_rain_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = corrosive_rain ID = 31 TIER = 2 COST = 20 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_corrosive_rain_mod } remove_unit_modifier = omni_corrosive_rain_mod }
+                        add_unit_modifier = { name = omni_corrosive_rain_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 40_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.aldic2"
     }
     option = { # Meteor Strike
@@ -2439,21 +2597,33 @@ me_zorgo_magic_focus.11 = { # Aldic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 95 } }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = meteor_strike ID = 11 TIER = 3 COST = 48 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
+                        omni_combo_strike = { COMBO = pinned CASTER = scope:selected_mage BONUS = 0.075 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_meteor_strike days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = 95_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.aldic3"
     }
     option = { # Word of Annihilation
@@ -2479,17 +2649,28 @@ me_zorgo_magic_focus.11 = { # Aldic School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 140 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = { limit = { has_unit_modifier = omni_word_of_annihilation_mod } remove_unit_modifier = omni_word_of_annihilation_mod }
-                add_unit_modifier = { name = omni_word_of_annihilation_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = word_of_annihilation ID = 39 TIER = 4 COST = 70 }
             }
         }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = { limit = { has_unit_modifier = omni_word_of_annihilation_mod } remove_unit_modifier = omni_word_of_annihilation_mod }
+                    add_unit_modifier = { name = omni_word_of_annihilation_mod duration = 30 }
+                }
+            }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_word_of_annihilation days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_four_spell_tt
         custom_tooltip = 140_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.aldic4"
     }
     option = {
@@ -2521,21 +2702,33 @@ me_zorgo_magic_focus.12 = { # Amten School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = winds_of_pedentrutzu ID = 5 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+                        omni_combo_strike = { COMBO = kindled CASTER = scope:selected_mage BONUS = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_winds_strike days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.12.a"
     }
     option = { # Fireball E1
@@ -2550,21 +2743,33 @@ me_zorgo_magic_focus.12 = { # Amten School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 15 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.02 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = fireball ID = 3 TIER = 1 COST = 8 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.02 }
+                        omni_combo_strike = { COMBO = kindled CASTER = scope:selected_mage BONUS = 0.02 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_fireball_strike days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 15_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.12.b"
     }
     option = { # Blighted Ground - choke the enemy advance
@@ -2579,26 +2784,37 @@ me_zorgo_magic_focus.12 = { # Amten School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            every_character_unit = {
-                limit = {
-                    is_army = yes
-                }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = {
-                        name = omni_blighted_ground_mod
-                        duration = 30
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = blighted_ground ID = 23 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = {
+                        is_army = yes
+                    }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = {
+                            name = omni_blighted_ground_mod
+                            duration = 30
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = omni_blighted_ground_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.12.c"
     }
     option = { # Mudbind - mire the enemy army in place
@@ -2613,26 +2829,37 @@ me_zorgo_magic_focus.12 = { # Amten School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            every_character_unit = {
-                limit = {
-                    is_army = yes
-                }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = {
-                        name = omni_mudbind_spell_mod
-                        duration = 30
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = mudbind ID = 22 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = {
+                        is_army = yes
+                    }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = {
+                            name = omni_mudbind_spell_mod
+                            duration = 30
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = omni_mudbind_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.12.d"
     }
 
@@ -2663,21 +2890,32 @@ me_zorgo_magic_focus.12 = { # Amten School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 15 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_frostbite_wind_mod } remove_unit_modifier = omni_frostbite_wind_mod }
-                    add_unit_modifier = { name = omni_frostbite_wind_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = frostbite_wind ID = 21 TIER = 1 COST = 8 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_frostbite_wind_mod } remove_unit_modifier = omni_frostbite_wind_mod }
+                        add_unit_modifier = { name = omni_frostbite_wind_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 15_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.amten1"
     }
     option = { # Seismic Tremor
@@ -2701,21 +2939,32 @@ me_zorgo_magic_focus.12 = { # Amten School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 50 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { is_army = yes }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_seismic_tremor_mod } remove_unit_modifier = omni_seismic_tremor_mod }
-                    add_unit_modifier = { name = omni_seismic_tremor_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = seismic_tremor ID = 33 TIER = 2 COST = 25 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { is_army = yes }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_seismic_tremor_mod } remove_unit_modifier = omni_seismic_tremor_mod }
+                        add_unit_modifier = { name = omni_seismic_tremor_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.amten2"
     }
     option = { # Glacial Tomb
@@ -2740,23 +2989,34 @@ me_zorgo_magic_focus.12 = { # Amten School
 
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 85 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { OR = { is_army = yes is_navy = yes } }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = { limit = { has_unit_modifier = omni_glacial_tomb_mod } remove_unit_modifier = omni_glacial_tomb_mod }
-                    add_unit_modifier = { name = omni_glacial_tomb_mod duration = 30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = glacial_tomb ID = 37 TIER = 3 COST = 42 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { OR = { is_army = yes is_navy = yes } }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        if = { limit = { has_unit_modifier = omni_glacial_tomb_mod } remove_unit_modifier = omni_glacial_tomb_mod }
+                        add_unit_modifier = { name = omni_glacial_tomb_mod duration = 30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_glacial_tomb days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = 85_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.amten3"
     }
     option = { # Summon Elemental Colossus
@@ -2801,30 +3061,41 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = curse ID = 25 TIER = 1 COST = 38 }
             }
-            else = {
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
                 if = {
-                    limit = { NOT = { has_trait = mindlord_trait } }
-                    random_list = {
-                        1 = { force_add_trait = leper }
-                        1 = { force_add_trait = cancer }
-                        1 = { force_add_trait = depressed }
-                        1 = { force_add_trait = plague }
-                        1 = { force_add_trait = pox }
-                        1 = { force_add_trait = vampiric_fever }
-                        1 = { force_add_trait = paralysis }
+                    limit = { omni_personal_ward_blocks = { TIER = 1 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    if = {
+                        limit = { NOT = { has_trait = mindlord_trait } }
+                        random_list = {
+                            1 = { force_add_trait = leper }
+                            1 = { force_add_trait = cancer }
+                            1 = { force_add_trait = depressed }
+                            1 = { force_add_trait = plague }
+                            1 = { force_add_trait = pox }
+                            1 = { force_add_trait = vampiric_fever }
+                            1 = { force_add_trait = paralysis }
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_curse days = 180 } }
         custom_tooltip = omni_spell_cooldown_180_tt
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.a"
     }
     option = { # Hex N2
@@ -2839,22 +3110,33 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -3 RESISTED_DAMAGE = -1.5 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = hex ID = 27 TIER = 2 COST = 38 }
             }
         }
-        scope:selected_mage = {
-            add_health = 2
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                if = {
+                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -3 RESISTED_DAMAGE = -1.5 }
+                }
+            }
+            scope:selected_mage = {
+                add_health = 2
+            }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_hex days = 90 } }
         custom_tooltip = omni_spell_cooldown_90_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.b"
     }
     option = { # Curse II N2
@@ -2869,15 +3151,26 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 100 }
         }
-        if = {
-            limit = { scope:target = { omni_personal_ward_blocks = { TIER = 2 } } }
-            scope:target = { omni_spend_personal_ward = yes }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = curse_ii ID = 32 TIER = 2 COST = 50 }
+            }
         }
-        else = { omni_apply_skull_curse = yes }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { scope:target = { omni_personal_ward_blocks = { TIER = 2 } } }
+                scope:target = { omni_spend_personal_ward = yes }
+            }
+            else = { omni_apply_skull_curse = yes }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_curse_ii days = 180 } }
         custom_tooltip = omni_spell_cooldown_180_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 100_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.c"
     }
     option = { # Death Ray W2
@@ -2892,21 +3185,33 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.12 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = death_ray ID = 9 TIER = 2 COST = 38 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.12 }
+                        omni_combo_strike = { COMBO = exposed CASTER = scope:selected_mage BONUS = 0.06 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_death_ray days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.d"
     }
     option = { # Dark Visions W2
@@ -2917,24 +3222,35 @@ me_zorgo_magic_focus.13 = { # Melodian School
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 50 } }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = dark_visions ID = 29 TIER = 2 COST = 25 }
+            }
+        }
         if = {
-            limit = { scope:target = { omni_personal_ward_blocks = { TIER = 2 } } }
-            scope:target = { omni_spend_personal_ward = yes }
-        }
-        else = {
-            scope:target = {
-                force_add_trait = melodian_warlock_spell_t2_trait
-                set_variable = { name = omni_spell_active_melodian_warlock_spell_t2_trait days = 180 }
-                save_scope_as = remove_magic_target
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { scope:target = { omni_personal_ward_blocks = { TIER = 2 } } }
+                scope:target = { omni_spend_personal_ward = yes }
             }
-            trigger_event = {
-                id = me_zorgo_magic_focus.22
-                days = 180
+            else = {
+                scope:target = {
+                    force_add_trait = melodian_warlock_spell_t2_trait
+                    set_variable = { name = omni_spell_active_melodian_warlock_spell_t2_trait days = 180 }
+                    save_scope_as = remove_magic_target
+                }
+                trigger_event = {
+                    id = me_zorgo_magic_focus.22
+                    days = 180
+                }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 50 } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.e"
     }
     option = { # Blood Curse
@@ -2952,23 +3268,34 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             add_health = -0.5
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = palpan ID = 58 TIER = 2 COST = 25 }
             }
-            else = {
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
                 if = {
-                    limit = { NOT = { has_trait = mindlord_trait } }
-                    force_add_trait = blood_curse_trait
+                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    if = {
+                        limit = { NOT = { has_trait = mindlord_trait } }
+                        force_add_trait = blood_curse_trait
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 50 } }
         set_variable = { name = omni_cd_palpan days = 730 }
         custom_tooltip = ponikar_spell_tt
         custom_tooltip = 50_mana_tt
         custom_tooltip = omni_sb_tradition_cooldown_palpan_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.f"
     }
     option = { # Cursed Rigging - slow their ships and shake their crews
@@ -2983,26 +3310,37 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
-        scope:target = {
-            every_character_unit = {
-                limit = {
-                    is_navy = yes
-                }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = {
-                        name = omni_cursed_rigging_spell_mod
-                        duration = 30
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = cursed_rigging ID = 53 TIER = 1 COST = 25 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = {
+                        is_navy = yes
+                    }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = {
+                            name = omni_cursed_rigging_spell_mod
+                            duration = 30
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_cursed_rigging_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.g"
     }
     option = { # Fear Hex - break the enemy's nerve
@@ -3017,29 +3355,40 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            every_character_unit = {
-                limit = {
-                    OR = {
-                        is_army = yes
-                        is_navy = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = fear_hex ID = 24 TIER = 1 COST = 38 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = {
+                        OR = {
+                            is_army = yes
+                            is_navy = yes
+                        }
                     }
-                }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = {
-                        name = omni_fear_hex_spell_mod
-                        duration = 30
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = {
+                            name = omni_fear_hex_spell_mod
+                            duration = 30
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_fear_hex_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.h"
     }
     option = { # Storm Wrack - buffet the whole line
@@ -3055,35 +3404,47 @@ me_zorgo_magic_focus.13 = { # Melodian School
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 85 }
         }
-        scope:target = {
-            every_character_unit = {
-                limit = {
-                    OR = {
-                        is_army = yes
-                        is_navy = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = storm_wrack ID = 34 TIER = 3 COST = 42 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = {
+                        OR = {
+                            is_army = yes
+                            is_navy = yes
+                        }
                     }
-                }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = {
-                        name = omni_storm_wrack_spell_mod
-                        duration = 30
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = {
+                            name = omni_storm_wrack_spell_mod
+                            duration = 30
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_storm_wrack days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = omni_storm_wrack_tt
         custom_tooltip = 85_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.i"
     }
     option = { # Hymn of Frailty - sap the enemy skirmishers
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = hymn_of_frailty } }
             scope:target = { omni_lich_offensive_magic_immune = no }
             scope:target = { NOT = { any_character_unit = { has_unit_modifier = offensive_war_magic_spell_1_mod } } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
@@ -3092,20 +3453,31 @@ me_zorgo_magic_focus.13 = { # Melodian School
             scope:selected_mage = { omni_caster_melodian_t1 = yes }
         }
         scope:selected_mage = { omni_spell_mana_cost_effect = { BASE = 25 } }
-        scope:target = {
-            every_character_unit = {
-                limit = { is_army = yes }
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_unit_modifier = { name = offensive_war_magic_spell_1_mod duration = 60 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = hymn_of_frailty ID = 59 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                every_character_unit = {
+                    limit = { is_army = yes }
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        add_unit_modifier = { name = offensive_war_magic_spell_1_mod duration = 60 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = offensive_war_magic_spell_1_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.13.hymn"
     }
 
@@ -3156,21 +3528,32 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 200 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.30 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = great_flare ID = 19 TIER = 4 COST = 100 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.30 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_great_flare days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 200_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.a"
     }
     option = { # Blade Storm Alu-Sarian
@@ -3197,19 +3580,30 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = blade_storm ID = 18 TIER = 2 COST = 25 }
             }
         }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                if = {
+                    limit = { omni_personal_ward_blocks = { TIER = 1 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 }
+                }
+            }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_blade_storm days = 90 } }
         custom_tooltip = omni_spell_cooldown_90_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.b"
     }
     option = { # Steal Gnome
@@ -3242,20 +3636,31 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 15 }
         }
-        scope:target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                add_gold = -25
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = steal ID = 54 TIER = 1 COST = 8 }
             }
         }
-        add_treasury = 25
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                if = {
+                    limit = { omni_personal_ward_blocks = { TIER = 1 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    add_gold = -25
+                }
+            }
+            add_treasury = 25
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_steal days = 30 } }
         custom_tooltip = omni_spell_cooldown_30_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 15_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.c"
     }
     option = { # Stinging Nettles Westbough Elf
@@ -3289,21 +3694,32 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = stinging_nettles ID = 15 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_stinging_nettles days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.d"
     }
     option = { # Serpentine Swords Ishtari
@@ -3329,21 +3745,32 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = serpentine_swords ID = 16 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_serpentine_swords days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.e"
     }
     option = { # Imperial Dragon's Claw Sovenerian
@@ -3369,21 +3796,32 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 35 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = imperial_dragons_claw ID = 17 TIER = 1 COST = 18 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_imperial_dragons_claw days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 35_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.f"
     }
     option = { # Sword of Jaoz Zainudian
@@ -3409,33 +3847,44 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            random = {
-                chance = 10
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = {
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = sword_of_jaoz ID = 55 TIER = 3 COST = 38 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random = {
+                    chance = 10
                     if = {
-                        limit = { has_trait = maimed }
-                        if = {
-                            limit = { NOT = { has_trait = mindlord_trait } }
-                            death = {
-                                death_reason = death_magic
-                            }
-                        }
+                        limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                        omni_spend_personal_ward = yes
                     }
                     else = {
-                        force_add_trait = maimed
+                        if = {
+                            limit = { has_trait = maimed }
+                            if = {
+                                limit = { NOT = { has_trait = mindlord_trait } }
+                                death = {
+                                    death_reason = death_magic
+                                }
+                            }
+                        }
+                        else = {
+                            force_add_trait = maimed
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_sword_of_jaoz days = 90 } }
         custom_tooltip = omni_spell_cooldown_90_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.g"
     }
     option = { # Hellas' Light Helluvian
@@ -3461,33 +3910,44 @@ me_zorgo_magic_focus.14 = { # Folk Magic
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
-        scope:target = {
-            random = {
-                chance = 10
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = {
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = hellas_light ID = 56 TIER = 3 COST = 38 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random = {
+                    chance = 10
                     if = {
-                        limit = { has_trait = blind }
-                        if = {
-                            limit = { NOT = { has_trait = mindlord_trait } }
-                            death = {
-                                death_reason = death_magic
-                            }
-                        }
+                        limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                        omni_spend_personal_ward = yes
                     }
                     else = {
-                        omni_force_add_trait_unless_lich = { TRAIT = blind }
+                        if = {
+                            limit = { has_trait = blind }
+                            if = {
+                                limit = { NOT = { has_trait = mindlord_trait } }
+                                death = {
+                                    death_reason = death_magic
+                                }
+                            }
+                        }
+                        else = {
+                            omni_force_add_trait_unless_lich = { TRAIT = blind }
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_hellas_light days = 90 } }
         custom_tooltip = omni_spell_cooldown_90_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.h"
     }
     option = { # Spectral Sabres Revant
@@ -3501,21 +3961,33 @@ me_zorgo_magic_focus.14 = { # Folk Magic
             }
         }
         scope:selected_mage = {
+            set_variable = revant_strike_known_var
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = revant_strike ID = 61 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.04 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = folk_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.i"
     }
     option = { # Blood Rush Blood Angel Girl
@@ -3530,24 +4002,36 @@ me_zorgo_magic_focus.14 = { # Folk Magic
             }
         }
         scope:selected_mage = {
+            set_variable = blood_rush_known_var
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
-        scope:target = {
-            random_character_unit = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_character = { TARGET = scope:target }
+                omni_counterspell_check = { SPELL = blood_rush ID = 60 TIER = 1 COST = 12 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:target = {
+                random_character_unit = {
+                    if = {
+                        limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                        omni_spend_unit_ward = yes
+                    }
+                    else = {
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+                    }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         # Balance 2026-11-18: 25% damage for 25 mana had no cooldown; now matches Death Ray.
         scope:selected_mage = { set_variable = { name = omni_cd_blood_rush days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = folk_spell_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.14.j"
     }
     option = {
@@ -4711,7 +5195,7 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         if = {
             limit = {
                 exists = scope:target
-                scope:target = { omni_character_is_eligible_caster = yes omni_can_afford_spell = { BASE = 5 } }
+                scope:target = { omni_character_is_eligible_caster = yes OR = { omni_can_afford_spell = { BASE = 5 } omni_can_overchannel = yes } }
             }
             scope:target = { save_scope_as = selected_mage }
         }
@@ -4736,6 +5220,7 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
 
     option = { # Dread Omen - -25% morale to the opposing force in live combat
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = dread_omen } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 50 } }
             # Hierophant: an omen that breaks the enemy's morale.
@@ -4749,17 +5234,46 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = dread_omen ID = 62 TIER = 2 COST = 25 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { has_unit_modifier = omni_battle_haste_2_spell_mod }
+                                remove_unit_modifier = omni_battle_haste_2_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_battle_haste_2_spell_mod
+                                duration = 30
+                            }
+                            add_morale = -0.75
+                        }
                     }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 2 } }
                         omni_spend_unit_ward = yes
@@ -4778,33 +5292,16 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = {
-                        limit = { has_unit_modifier = omni_battle_haste_2_spell_mod }
-                        remove_unit_modifier = omni_battle_haste_2_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_battle_haste_2_spell_mod
-                        duration = 30
-                    }
-                    add_morale = -0.75
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_battle_haste_2_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.e"
     }
     option = { # Crushing Terror - -50% morale to the opposing force in live combat
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = crushing_terror } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 100 } }
             # Necromancer: terror and death are Melodian workings.
@@ -4818,17 +5315,46 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 100 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = crushing_terror ID = 63 TIER = 4 COST = 50 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 4 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { has_unit_modifier = omni_battle_haste_4_spell_mod }
+                                remove_unit_modifier = omni_battle_haste_4_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_battle_haste_4_spell_mod
+                                duration = 30
+                            }
+                            add_morale = -1.5
+                        }
                     }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 4 } }
                         omni_spend_unit_ward = yes
@@ -4847,38 +5373,21 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 4 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = {
-                        limit = { has_unit_modifier = omni_battle_haste_4_spell_mod }
-                        remove_unit_modifier = omni_battle_haste_4_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_battle_haste_4_spell_mod
-                        duration = 30
-                    }
-                    add_morale = -1.5
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_four_spell_tt
         custom_tooltip = omni_battle_haste_4_tt
         custom_tooltip = 100_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.g"
     }
     option = { # Death Hex - 50% chance to kill the enemy commander in live combat
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = death_hex } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = { NOT = { has_variable = omni_cd_death_hex } }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 175 } }
             scope:selected_mage = {
-                has_trait = archmage_trait
+                omni_caster_melodian_t3 = yes
             }
             exists = scope:battle_spell_context
             exists = scope:battle_enemy_target
@@ -4891,32 +5400,43 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 175 }
         }
-        scope:battle_enemy_target = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                omni_spend_personal_ward = yes
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = death_hex ID = 64 TIER = 3 COST = 88 }
             }
-            else = {
-                random_list = {
-                    50 = {
-                        if = {
-                            limit = { NOT = { has_trait = mindlord_trait } }
-                            death = {
-                                killer = scope:selected_mage
-                                death_reason = death_magic
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            scope:battle_enemy_target = {
+                if = {
+                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                    omni_spend_personal_ward = yes
+                }
+                else = {
+                    random_list = {
+                        50 = {
+                            if = {
+                                limit = { NOT = { has_trait = mindlord_trait } }
+                                death = {
+                                    killer = scope:selected_mage
+                                    death_reason = death_magic
+                                }
                             }
                         }
-                    }
-                    50 = {
+                        50 = {
+                        }
                     }
                 }
             }
         }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_death_hex days = 90 } }
         custom_tooltip = omni_spell_cooldown_90_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = omni_battle_death_hex_tt
         custom_tooltip = 175_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.l"
     }
     option = { # Igniting Spark - Melodian battle damage over the opposing force
@@ -4936,22 +5456,50 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 10 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = igniting_spark ID = 4 TIER = 1 COST = 5 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 1 } }
+                        omni_spend_personal_ward = yes
                     }
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { has_unit_modifier = omni_igniting_spark_mod }
+                                remove_unit_modifier = omni_igniting_spark_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_igniting_spark_mod
+                                duration = 30
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 1 } }
                         omni_spend_unit_ward = yes
@@ -4969,27 +5517,10 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = {
-                        limit = { has_unit_modifier = omni_igniting_spark_mod }
-                        remove_unit_modifier = omni_igniting_spark_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_igniting_spark_mod
-                        duration = 30
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = 10_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.melodian1"
     }
     option = { # Fireball - Melodian battle damage over the opposing force
@@ -5010,41 +5541,72 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 30 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = fireball ID = 3 TIER = 1 COST = 15 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
-                random_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                        omni_spend_personal_ward = yes
                     }
-                    save_scope_as = omni_ward_damage_unit
-                }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
+                    random_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        save_scope_as = omni_ward_damage_unit
                     }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { exists = scope:omni_ward_damage_unit this = scope:omni_ward_damage_unit }
+                                omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+                                omni_combo_strike = { COMBO = kindled CASTER = scope:selected_mage BONUS = 0.05 }
+                            }
+                            if = {
+                                limit = { has_unit_modifier = omni_fireball_mod }
+                                remove_unit_modifier = omni_fireball_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_fireball_mod
+                                duration = 30
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 2 } }
                         omni_spend_unit_ward = yes
                     }
                     else = {
-                        if = {
-                            limit = { exists = scope:omni_ward_damage_unit this = scope:omni_ward_damage_unit }
-                            omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
-                        }
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
+                        omni_combo_strike = { COMBO = kindled CASTER = scope:selected_mage BONUS = 0.05 }
                         if = {
                             limit = { has_unit_modifier = omni_fireball_mod }
                             remove_unit_modifier = omni_fireball_mod
@@ -5057,28 +5619,10 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.05 }
-                    if = {
-                        limit = { has_unit_modifier = omni_fireball_mod }
-                        remove_unit_modifier = omni_fireball_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_fireball_mod
-                        duration = 30
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = 30_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.melodian2"
     }
     option = { # Plague Miasma - Melodian battle damage over the opposing force
@@ -5099,22 +5643,50 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 75 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = plague_miasma ID = 36 TIER = 3 COST = 38 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 } }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                        omni_spend_personal_ward = yes
                     }
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 } }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { has_unit_modifier = omni_plague_miasma_mod }
+                                remove_unit_modifier = omni_plague_miasma_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_plague_miasma_mod
+                                duration = 30
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 3 } }
                         omni_spend_unit_ward = yes
@@ -5132,29 +5704,12 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    if = {
-                        limit = { has_unit_modifier = omni_plague_miasma_mod }
-                        remove_unit_modifier = omni_plague_miasma_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_plague_miasma_mod
-                        duration = 30
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_plague_miasma days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = 75_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.melodian3"
     }
     option = { # Cataclysmic Eruption - Melodian battle damage over the opposing force
@@ -5176,28 +5731,53 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 165 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = cataclysmic_eruption ID = 14 TIER = 4 COST = 82 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -4 RESISTED_DAMAGE = -2 }
-                random_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -4 RESISTED_DAMAGE = -2 }
+                    random_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.25 }
+                        omni_combo_strike = { COMBO = pinned CASTER = scope:selected_mage BONUS = 0.125 }
                     }
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.25 }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { has_unit_modifier = omni_cataclysmic_eruption_mod }
+                            remove_unit_modifier = omni_cataclysmic_eruption_mod
+                        }
+                        add_unit_modifier = {
+                            name = omni_cataclysmic_eruption_mod
+                            duration = 30
+                        }
+                    }
                 }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
-                    }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
+                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.25 }
+                    omni_combo_strike = { COMBO = pinned CASTER = scope:selected_mage BONUS = 0.125 }
                     if = {
                         limit = { has_unit_modifier = omni_cataclysmic_eruption_mod }
                         remove_unit_modifier = omni_cataclysmic_eruption_mod
@@ -5209,28 +5789,17 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.25 }
-                if = {
-                    limit = { has_unit_modifier = omni_cataclysmic_eruption_mod }
-                    remove_unit_modifier = omni_cataclysmic_eruption_mod
-                }
-                add_unit_modifier = {
-                    name = omni_cataclysmic_eruption_mod
-                    duration = 30
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         scope:selected_mage = { set_variable = { name = omni_cd_cataclysmic_eruption days = 1 } }
         custom_tooltip = omni_spell_cooldown_1_tt
         custom_tooltip = tier_four_spell_tt
         custom_tooltip = 165_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.new.melodian4"
     }
     option = { # Panic Rout - break the opposing force's nerve
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = panic_rout } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = {
                 omni_can_afford_spell = { BASE = 60 }
@@ -5245,28 +5814,57 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 60 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = panic_rout ID = 65 TIER = 2 COST = 30 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                        omni_spend_personal_ward = yes
                     }
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            add_morale = -1.25
+                            if = {
+                                limit = { has_unit_modifier = omni_panic_rout_spell_mod }
+                                remove_unit_modifier = omni_panic_rout_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_panic_rout_spell_mod
+                                duration = 30
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 2 } }
                         omni_spend_unit_ward = yes
                     }
                     else = {
-                        add_morale = -10
+                        add_morale = -1.25
                         if = {
                             limit = { has_unit_modifier = omni_panic_rout_spell_mod }
                             remove_unit_modifier = omni_panic_rout_spell_mod
@@ -5279,33 +5877,16 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_morale = -10
-                    if = {
-                        limit = { has_unit_modifier = omni_panic_rout_spell_mod }
-                        remove_unit_modifier = omni_panic_rout_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_panic_rout_spell_mod
-                        duration = 30
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_panic_rout_tt
         custom_tooltip = 60_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.m"
     }
     option = { # Duel of Wills - personal battle-magic contest between commanders
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = duel_of_wills } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = {
                 omni_can_afford_spell = { BASE = 50 }
@@ -5323,71 +5904,83 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
-        random_list = {
-            55 = {
-                scope:battle_enemy_target = {
-                    if = {
-                        limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                        omni_spend_personal_ward = yes
-                    }
-                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 } }
-                    every_character_unit = {
-                        limit = {
-                            OR = {
-                                is_army = yes
-                                is_navy = yes
-                            }
-                            in_combat = yes
-                        }
-                        if = {
-                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                            omni_spend_unit_ward = yes
-                        }
-                        else = {
-                            add_morale = -1
-                        }
-                    }
-                }
-            }
-            35 = {
-                scope:battle_enemy_target = {
-                    if = {
-                        limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                        omni_spend_personal_ward = yes
-                    }
-                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
-                    every_character_unit = {
-                        limit = {
-                            OR = {
-                                is_army = yes
-                                is_navy = yes
-                            }
-                            in_combat = yes
-                        }
-                        if = {
-                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                            omni_spend_unit_ward = yes
-                        }
-                        else = {
-                            add_morale = -0.5
-                        }
-                    }
-                }
-                scope:selected_mage = {
-                    add_health = -0.5
-                }
-            }
-            10 = {
-                scope:selected_mage = { add_health = -1 }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = duel_of_wills ID = 66 TIER = 2 COST = 25 }
             }
         }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            random_list = {
+                55 = {
+                    scope:battle_enemy_target = {
+                        if = {
+                            limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                            omni_spend_personal_ward = yes
+                        }
+                        else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -2 RESISTED_DAMAGE = -1 } }
+                        every_character_unit = {
+                            limit = {
+                                OR = {
+                                    is_army = yes
+                                    is_navy = yes
+                                }
+                                in_combat = yes
+                            }
+                            if = {
+                                limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                                omni_spend_unit_ward = yes
+                            }
+                            else = {
+                                add_morale = -1
+                            }
+                        }
+                    }
+                }
+                35 = {
+                    scope:battle_enemy_target = {
+                        if = {
+                            limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                            omni_spend_personal_ward = yes
+                        }
+                        else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
+                        every_character_unit = {
+                            limit = {
+                                OR = {
+                                    is_army = yes
+                                    is_navy = yes
+                                }
+                                in_combat = yes
+                            }
+                            if = {
+                                limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                                omni_spend_unit_ward = yes
+                            }
+                            else = {
+                                add_morale = -0.5
+                            }
+                        }
+                    }
+                    scope:selected_mage = {
+                        add_health = -0.5
+                    }
+                }
+                10 = {
+                    scope:selected_mage = { add_health = -1 }
+                }
+            }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_duel_of_wills_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.n"
     }
     option = { # Command Confusion - scramble enemy orders
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = command_confusion } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = {
                 omni_can_afford_spell = { BASE = 50 }
@@ -5403,22 +5996,51 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = command_confusion ID = 67 TIER = 2 COST = 25 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 2 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 2 } }
+                        omni_spend_personal_ward = yes
                     }
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 2 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            add_morale = -1
+                            if = {
+                                limit = { has_unit_modifier = omni_command_confusion_spell_mod }
+                                remove_unit_modifier = omni_command_confusion_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_command_confusion_spell_mod
+                                duration = 60
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 2 } }
                         omni_spend_unit_ward = yes
@@ -5437,33 +6059,16 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 2 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_morale = -1
-                    if = {
-                        limit = { has_unit_modifier = omni_command_confusion_spell_mod }
-                        remove_unit_modifier = omni_command_confusion_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_command_confusion_spell_mod
-                        duration = 60
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_command_confusion_tt
         custom_tooltip = 50_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.o"
     }
     option = { # Blood Price - costly Melodian battle curse
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = blood_price } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = {
                 omni_can_afford_spell = { BASE = 90 }
@@ -5480,41 +6085,70 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
             omni_spell_mana_cost_effect = { BASE = 90 }
             add_health = -1.5
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = blood_price ID = 68 TIER = 3 COST = 45 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -3 RESISTED_DAMAGE = -1.5 } }
-                random_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
-                        }
-                        in_combat = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    if = {
+                        limit = { omni_personal_ward_blocks = { TIER = 3 } }
+                        omni_spend_personal_ward = yes
                     }
-                    save_scope_as = omni_ward_damage_unit
-                }
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+                    else = { omni_apply_spell_health_damage = { CASTER = scope:selected_mage DAMAGE = -3 RESISTED_DAMAGE = -1.5 } }
+                    random_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        save_scope_as = omni_ward_damage_unit
                     }
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
+                        }
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 3 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            if = {
+                                limit = { exists = scope:omni_ward_damage_unit this = scope:omni_ward_damage_unit }
+                                omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
+                            }
+                            if = {
+                                limit = { has_unit_modifier = omni_blood_price_spell_mod }
+                                remove_unit_modifier = omni_blood_price_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_blood_price_spell_mod
+                                duration = 30
+                            }
+                        }
+                    }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 3 } }
                         omni_spend_unit_ward = yes
                     }
                     else = {
-                        if = {
-                            limit = { exists = scope:omni_ward_damage_unit this = scope:omni_ward_damage_unit }
-                            omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
-                        }
+                        omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
                         if = {
                             limit = { has_unit_modifier = omni_blood_price_spell_mod }
                             remove_unit_modifier = omni_blood_price_spell_mod
@@ -5527,41 +6161,21 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    omni_apply_spell_unit_damage = { CASTER = scope:selected_mage DAMAGE = 0.15 }
-                    if = {
-                        limit = { has_unit_modifier = omni_blood_price_spell_mod }
-                        remove_unit_modifier = omni_blood_price_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_blood_price_spell_mod
-                        duration = 30
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_three_spell_tt
         custom_tooltip = omni_blood_price_tt
         custom_tooltip = 90_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.p"
     }
     option = { # Turn Feet to Mud - absurd battlefield sabotage
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = turn_feet_to_mud } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:selected_mage = {
                 omni_can_afford_spell = { BASE = 25 }
-                OR = {
-                    # Elementalist: mire and earth-binding.
-                    omni_caster_amten_t1 = yes
-                    has_variable = folk_unlocked_var
-                }
+                # Elementalist: mire and earth-binding.
+                omni_caster_amten_t1 = yes
             }
             exists = scope:battle_spell_context
             OR = {
@@ -5572,17 +6186,46 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 25 }
         }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = turn_feet_to_mud ID = 69 TIER = 1 COST = 12 }
+            }
+        }
         if = {
-            limit = { omni_battle_enemy_target_can_receive_spell = yes }
-            scope:battle_enemy_target = {
-                every_character_unit = {
-                    limit = {
-                        OR = {
-                            is_army = yes
-                            is_navy = yes
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            if = {
+                limit = { omni_battle_enemy_target_can_receive_spell = yes }
+                scope:battle_enemy_target = {
+                    every_character_unit = {
+                        limit = {
+                            OR = {
+                                is_army = yes
+                                is_navy = yes
+                            }
+                            in_combat = yes
                         }
-                        in_combat = yes
+                        if = {
+                            limit = { omni_unit_ward_blocks = { TIER = 1 } }
+                            omni_spend_unit_ward = yes
+                        }
+                        else = {
+                            add_morale = -0.5
+                            if = {
+                                limit = { has_unit_modifier = omni_boots_to_soup_spell_mod }
+                                remove_unit_modifier = omni_boots_to_soup_spell_mod
+                            }
+                            add_unit_modifier = {
+                                name = omni_boots_to_soup_spell_mod
+                                duration = 60
+                            }
+                        }
                     }
+                }
+            }
+            else_if = {
+                limit = { omni_battle_enemy_force_can_receive_spell = yes }
+                scope:battle_enemy_force = {
                     if = {
                         limit = { omni_unit_ward_blocks = { TIER = 1 } }
                         omni_spend_unit_ward = yes
@@ -5601,29 +6244,11 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
                 }
             }
         }
-        else_if = {
-            limit = { omni_battle_enemy_force_can_receive_spell = yes }
-            scope:battle_enemy_force = {
-                if = {
-                    limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                    omni_spend_unit_ward = yes
-                }
-                else = {
-                    add_morale = -0.5
-                    if = {
-                        limit = { has_unit_modifier = omni_boots_to_soup_spell_mod }
-                        remove_unit_modifier = omni_boots_to_soup_spell_mod
-                    }
-                    add_unit_modifier = {
-                        name = omni_boots_to_soup_spell_mod
-                        duration = 60
-                    }
-                }
-            }
-        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
         custom_tooltip = tier_one_spell_tt
         custom_tooltip = omni_boots_to_soup_tt
         custom_tooltip = 25_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
         name = "me_zorgo_magic_focus.29.q"
     }
     option = { # Psalm of the Three Days - Balthazarian Order folk battle chant
@@ -5648,6 +6273,16 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         custom_tooltip = 50_mana_tt
         name = "me_zorgo_magic_focus.29.psalm"
     }
+    option = { # Overchannel - burn health for mana (OMNI_counterspells.txt)
+        trigger = { exists = scope:selected_mage scope:selected_mage = { omni_can_overchannel = yes } }
+        name = omni_overchannel
+        custom_tooltip = omni_overchannel_tt
+        if = {
+            limit = { scope:selected_mage = { has_variable = omni_overchannel_strain } }
+            custom_tooltip = omni_overchannel_strained_tt
+        }
+        hidden_effect = { omni_overchannel_from_menu = { MAGE = scope:selected_mage EVENT = me_zorgo_magic_focus.29 } }
+    }
     option = { # Cancel
         name = "me_zorgo_magic_focus.2.z.2"
         custom_tooltip = me_zorgo_magic_focus.2_tooltip
@@ -5667,7 +6302,7 @@ me_zorgo_magic_focus.130 = { # Friendly Battle Buff Menu - Cast a good spell on 
         if = {
             limit = {
                 exists = scope:target
-                scope:target = { omni_character_is_eligible_caster = yes omni_can_afford_spell = { BASE = 5 } }
+                scope:target = { omni_character_is_eligible_caster = yes OR = { omni_can_afford_spell = { BASE = 5 } omni_can_overchannel = yes } }
             }
             scope:target = { save_scope_as = selected_mage }
         }
@@ -5682,6 +6317,46 @@ me_zorgo_magic_focus.130 = { # Friendly Battle Buff Menu - Cast a good spell on 
         }
     }
 
+    option = { # Illusion Walls - shield a besieged city of ours in reach of this army
+        trigger = {
+            scope:target = {
+                omni_character_is_eligible_caster = yes
+                omni_knows_spell = { SPELL = illusion_walls }
+                omni_can_afford_spell = { BASE = 50 }
+                omni_caster_aldic_t2 = yes
+                any_character_unit = { unit_location = { OR = { omni_illusion_walls_site = yes any_neighbor_province = { omni_illusion_walls_site = yes } } } }
+            }
+        }
+        name = omni_illusion_walls_defend
+        custom_tooltip = omni_siege_illusion_walls_tt
+        custom_tooltip = omni_illusion_walls_defend_tt
+        custom_tooltip = 50_mana_tt
+        hidden_effect = {
+            clear_saved_scope = omni_illusion_site
+            scope:target = {
+                omni_spell_mana_cost_effect = { BASE = 50 }
+                random_character_unit = {
+                    limit = { unit_location = { OR = { omni_illusion_walls_site = yes any_neighbor_province = { omni_illusion_walls_site = yes } } } }
+                    unit_location = {
+                        if = {
+                            limit = { omni_illusion_walls_site = yes }
+                            save_scope_as = omni_illusion_site
+                        }
+                        else = {
+                            random_neighbor_province = {
+                                limit = { omni_illusion_walls_site = yes }
+                                save_scope_as = omni_illusion_site
+                            }
+                        }
+                    }
+                }
+            }
+            if = {
+                limit = { exists = scope:omni_illusion_site }
+                scope:omni_illusion_site = { add_province_modifier = { name = omni_siege_illusion_walls_spell_mod duration = 90 } }
+            }
+        }
+    }
     option = { # Hearthward - ward the settlement where this commander is stationed
         trigger = {
             NOT = { exists = scope:battle_spell_context }
@@ -5808,6 +6483,7 @@ me_zorgo_magic_focus.130 = { # Friendly Battle Buff Menu - Cast a good spell on 
     }
     option = { # Iron Resolve
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = iron_resolve } }
             scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
             scope:target = { any_character_unit = { OR = { is_army = yes is_navy = yes } } }
             scope:selected_mage = {
@@ -6083,12 +6759,53 @@ me_zorgo_magic_focus.130 = { # Friendly Battle Buff Menu - Cast a good spell on 
         custom_tooltip = 25_mana_tt
         name = "me_zorgo_magic_focus.130.i"
     }
+    option = { # Stop spending mana on counterspells
+        trigger = { scope:target = { omni_character_is_eligible_caster = yes omni_caster_any_school_t1 = yes NOT = { has_variable = omni_counter_off } } }
+        name = omni_counterspell_stop
+        custom_tooltip = omni_counterspell_stop_tt
+        hidden_effect = { scope:target = { set_variable = omni_counter_off } }
+    }
+    option = { # Counter hostile magic again
+        trigger = { scope:target = { omni_character_is_eligible_caster = yes has_variable = omni_counter_off } }
+        name = omni_counterspell_resume
+        custom_tooltip = omni_counterspell_resume_tt
+        hidden_effect = { scope:target = { remove_variable = omni_counter_off } }
+    }
+    option = { # Counterspells: ask about every spell
+        trigger = { scope:target = { omni_character_is_eligible_caster = yes omni_caster_any_school_t1 = yes NOT = { has_variable = omni_counter_off } } root = { NOT = { has_variable = omni_cs_ask_all } } }
+        name = omni_cs_set_all
+        custom_tooltip = omni_cs_set_all_tt
+        hidden_effect = { root = { remove_variable = omni_cs_ask_never set_variable = omni_cs_ask_all } }
+    }
+    option = { # Counterspells: ask about dangerous spells (default)
+        trigger = { scope:target = { omni_character_is_eligible_caster = yes omni_caster_any_school_t1 = yes NOT = { has_variable = omni_counter_off } } root = { OR = { has_variable = omni_cs_ask_all has_variable = omni_cs_ask_never } } }
+        name = omni_cs_set_some
+        custom_tooltip = omni_cs_set_some_tt
+        hidden_effect = { root = { remove_variable = omni_cs_ask_never remove_variable = omni_cs_ask_all } }
+    }
+    option = { # Counterspells: never ask
+        trigger = { scope:target = { omni_character_is_eligible_caster = yes omni_caster_any_school_t1 = yes NOT = { has_variable = omni_counter_off } } root = { NOT = { has_variable = omni_cs_ask_never } } }
+        name = omni_cs_set_never
+        custom_tooltip = omni_cs_set_never_tt
+        hidden_effect = { root = { remove_variable = omni_cs_ask_all set_variable = omni_cs_ask_never } }
+    }
+    option = { # Overchannel - burn health for mana (OMNI_counterspells.txt)
+        trigger = { scope:target = { omni_can_overchannel = yes } }
+        name = omni_overchannel
+        custom_tooltip = omni_overchannel_tt
+        if = {
+            limit = { scope:target = { has_variable = omni_overchannel_strain } }
+            custom_tooltip = omni_overchannel_strained_tt
+        }
+        hidden_effect = { omni_overchannel_from_menu = { MAGE = scope:target EVENT = me_zorgo_magic_focus.130 } }
+    }
     option = {
         name = "me_zorgo_magic_focus.2.z.2"
         custom_tooltip = me_zorgo_magic_focus.2_tooltip
     }
     option = { # Fast March - accelerate an army without teleporting it.
         trigger = {
+            scope:selected_mage = { omni_knows_spell = { SPELL = fast_march } }
             scope:target = { NOT = { any_character_unit = { has_unit_modifier = omni_teleport_spell_mod } } }
             scope:selected_mage = {
                 is_alive = yes
@@ -6369,37 +7086,17 @@ me_zorgo_magic_focus.30 = { # Siege Magic Menu - Cast a spell on the place your 
         custom_tooltip = 50_mana_tt
         name = "me_zorgo_magic_focus.30.e"
     }
-    option = { # Illusion Walls - make the settlement seem harder to breach
+    # Illusion Walls is cast from the friendly army menu (.130): here it could only
+    # strengthen an enemy garrison inside a city we were retaking.
+    option = { # Illusion Walls - never offered to a besieger; kept as the generator's source
         trigger = {
-            NOT = { scope:target = { any_character_unit = { is_army = yes unit_location = { has_siege = yes omni_province_ward_blocks = { TIER = 2 } } } } } # City wards (Ward Stones, Dragonscale, Hearthward)
-            scope:selected_mage = { is_alive = yes omni_character_is_eligible_caster = yes }
-            scope:target = { any_character_unit = { is_army = yes unit_location = { has_siege = yes owner = root } unit_owner = { this = root } } }
-			scope:selected_mage = { omni_knows_spell = { SPELL = illusion_walls } }
+            always = no
+            scope:selected_mage = { omni_knows_spell = { SPELL = illusion_walls } }
             scope:selected_mage = { omni_can_afford_spell = { BASE = 50 } }
-            # Illusionist: make the walls appear stronger than they are.
             scope:selected_mage = { omni_caster_aldic_t2 = yes }
         }
         scope:selected_mage = {
             omni_spell_mana_cost_effect = { BASE = 50 }
-        }
-        scope:target = {
-            random_character_unit = {
-                limit = {
-                    is_army = yes
-                    unit_location = { has_siege = yes owner = root }
-                }
-                unit_location = {
-                    save_scope_as = siege_magic_target
-                    if = {
-                        limit = { has_province_modifier = omni_siege_illusion_walls_spell_mod }
-                        remove_province_modifier = omni_siege_illusion_walls_spell_mod
-                    }
-                    add_province_modifier = {
-                        name = omni_siege_illusion_walls_spell_mod
-                        duration = 90
-                    }
-                }
-            }
         }
         custom_tooltip = tier_two_spell_tt
         custom_tooltip = omni_siege_illusion_walls_tt
@@ -6608,7 +7305,7 @@ me_zorgo_magic_focus.30 = { # Siege Magic Menu - Cast a spell on the place your 
             random_character_unit = {
                 limit = { is_army = yes unit_location = { has_siege = yes } }
                 unit_location = {
-                    siege = { add_breach = 1 }
+                    siege = { add_breach = 2 }
                 }
             }
         }
@@ -6660,6 +7357,16 @@ me_zorgo_magic_focus.30 = { # Siege Magic Menu - Cast a spell on the place your 
         custom_tooltip = tier_four_spell_tt
         custom_tooltip = 165_mana_tt
         name = "me_zorgo_magic_focus.new.siege10"
+    }
+    option = { # Overchannel - burn health for mana (OMNI_counterspells.txt)
+        trigger = { scope:selected_mage = { omni_can_overchannel = yes } }
+        name = omni_overchannel
+        custom_tooltip = omni_overchannel_tt
+        if = {
+            limit = { scope:selected_mage = { has_variable = omni_overchannel_strain } }
+            custom_tooltip = omni_overchannel_strained_tt
+        }
+        hidden_effect = { omni_overchannel_from_menu = { MAGE = scope:selected_mage EVENT = me_zorgo_magic_focus.30 } }
     }
     option = { # Cancel
         name = "me_zorgo_magic_focus.2.z.2"
@@ -6768,7 +7475,7 @@ me_zorgo_magic_focus.39 = { # AI: a mage in a besieged settlement casts Illusion
             is_alive = yes
 
             omni_character_is_eligible_caster = yes
-            omni_can_afford_spell = { BASE = 50 }
+            omni_can_afford_spell = { BASE = 50 } omni_knows_spell = { SPELL = illusion_walls } omni_caster_aldic_t2 = yes
         }
     }
 
@@ -6787,7 +7494,7 @@ me_zorgo_magic_focus.39 = { # AI: a mage in a besieged settlement casts Illusion
                 is_alive = yes
 
                 omni_character_is_eligible_caster = yes
-                omni_can_afford_spell = { BASE = 50 }
+                omni_can_afford_spell = { BASE = 50 } omni_knows_spell = { SPELL = illusion_walls } omni_caster_aldic_t2 = yes
             }
             omni_ai_cast_siege_defence_spell_effect = yes
         }

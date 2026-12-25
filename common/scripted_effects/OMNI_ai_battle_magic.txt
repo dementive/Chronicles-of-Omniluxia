@@ -92,6 +92,7 @@ omni_apply_enemy_debuff_effect = {
 				if = {
 					limit = { omni_unit_ward_blocks = { TIER = $TIER$ } }
 					omni_spend_unit_ward = yes
+					omni_es_record_debuff_ward = yes
 				}
 				else = {
 					if = {
@@ -103,6 +104,7 @@ omni_apply_enemy_debuff_effect = {
 						omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.05 }
 					}
 					add_unit_modifier = { name = $MOD$ duration = $DAYS$ }
+					omni_es_record_debuff_hit = yes
 				}
 			}
 		}
@@ -110,6 +112,37 @@ omni_apply_enemy_debuff_effect = {
 	every_in_list = {
 		list = omni_ward_resolved_units
 		remove_from_list = omni_ward_resolved_units
+	}
+}
+
+# One battle hex on every enemy stack in the fight. The effect itself is omni_ai_spell_$SLOT$
+# (OMNI_ai_held_spells.txt), so that a player can be asked before it lands.
+omni_ai_cast_battle_hex = {
+	omni_spell_mana_cost_effect = { BASE = $BASE$ }
+	omni_counterspell_check_ai = { SPELL = $SPELL$ ID = $ID$ TIER = $TIER$ COST = $HALF$ FULL = $BASE$ SLOT = $SLOT$ ASK = $ASK$ }
+	if = {
+		limit = { NOT = { has_variable = omni_spell_countered } }
+		omni_ai_spell_$SLOT$ = yes
+	}
+	omni_counterspell_end = yes
+	set_variable = omni_ai_battle_cast_succeeded
+}
+
+# CHARACTER scope: one hit of Duel of Wills. Each ward absorbs only its own half.
+omni_ai_duel_of_wills_hit = {
+	scope:omni_ai_dmg_enemy_cmdr = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 2 } }
+			omni_spend_personal_ward = yes
+		}
+		else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = $HEALTH$ RESISTED_DAMAGE = $RESISTED$ } }
+	}
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 2 } }
+			omni_spend_unit_ward = yes
+		}
+		else = { add_morale = $MORALE$ }
 	}
 }
 
@@ -125,6 +158,7 @@ omni_apply_enemy_debuff_effect = {
 # its commander (never the Revant). Debuffs hit every hostile stack of the right
 # kind in that province.
 omni_ai_cast_battle_offense_effect = {
+	omni_counterspell_site_from_caster = yes
     save_scope_as = omni_spell_damage_caster
 	clear_saved_scope = omni_ai_dmg_enemy_unit
 	clear_saved_scope = omni_ai_dmg_enemy_cmdr
@@ -172,18 +206,12 @@ omni_ai_cast_battle_offense_effect = {
 			scope:omni_ai_dmg_enemy_cmdr = { NOT = { has_trait = melodian_warlock_spell_t2_trait } }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
+		omni_counterspell_check_ai = { SPELL = dark_visions ID = 29 TIER = 2 COST = 25 FULL = 50 SLOT = 1 ASK = yes }
 		if = {
-			limit = { scope:omni_ai_dmg_enemy_cmdr = { omni_personal_ward_blocks = { TIER = 2 } } }
-			scope:omni_ai_dmg_enemy_cmdr = { omni_spend_personal_ward = yes }
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_1 = yes
 		}
-		else = {
-			scope:omni_ai_dmg_enemy_cmdr = {
-				force_add_trait = melodian_warlock_spell_t2_trait
-				set_variable = { name = omni_spell_active_melodian_warlock_spell_t2_trait days = 180 }
-				save_scope_as = remove_magic_target
-			}
-			scope:caster_country = { trigger_event = { id = me_zorgo_magic_focus.22 days = 180 } }
-		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Omnic IV capstone: -30% morale, -25% discipline/naval damage. 175 mana, 1-day cooldown.
@@ -200,41 +228,31 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 175 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_chronostasis_field_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_chronostasis_field_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = chronostasis_field ID = 38 TIER = 4 COST = 88 FULL = 176 SLOT = 2 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_2 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_chronostasis_field days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
-	# Death Hex - archmage, 50% chance to kill the enemy commander. Same as the player option.
+	# Death Hex - Melodian III, 50% chance to kill the enemy commander. Same as the player option.
 	else_if = {
 		limit = {
 			exists = scope:omni_ai_dmg_enemy_cmdr
-			has_trait = archmage_trait
+			omni_knows_spell = { SPELL = death_hex }
+			omni_caster_melodian_t3 = yes
 			NOT = { has_variable = omni_cd_death_hex }
 			omni_can_afford_spell = { BASE = 175 }
 		}
 		omni_spell_mana_cost_effect = { BASE = 175 }
-		save_scope_as = omni_ai_death_hex_caster
-		scope:omni_ai_dmg_enemy_cmdr = {
-			if = {
-				limit = { omni_personal_ward_blocks = { TIER = 3 } }
-				omni_spend_personal_ward = yes
-			}
-			else = {
-				random_list = {
-					50 = {
-						if = {
-							limit = { NOT = { has_trait = mindlord_trait } }
-							death = {
-								killer = scope:omni_ai_death_hex_caster
-								death_reason = death_magic
-							}
-						}
-					}
-					50 = {}
-				}
-			}
+		omni_counterspell_check_ai = { SPELL = death_hex ID = 64 TIER = 3 COST = 88 FULL = 176 SLOT = 3 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_3 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_death_hex days = 90 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -249,10 +267,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_can_afford_spell = { BASE = 165 }
 		}
 		omni_spell_mana_cost_effect = { BASE = 165 }
-		scope:omni_ai_dmg_enemy_unit = { omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.25 } }
-		if = { limit = { exists = scope:omni_ai_dmg_enemy_cmdr } scope:omni_ai_dmg_enemy_cmdr = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -4 RESISTED_DAMAGE = -2 } } }
-		omni_apply_enemy_debuff_effect = { MOD = omni_cataclysmic_eruption_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_cataclysmic_eruption_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = cataclysmic_eruption ID = 14 TIER = 4 COST = 82 FULL = 164 SLOT = 4 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_4 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_cataclysmic_eruption days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -270,8 +290,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 140 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_word_of_annihilation_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_word_of_annihilation_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = word_of_annihilation ID = 39 TIER = 4 COST = 70 FULL = 140 SLOT = 5 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_5 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_word_of_annihilation days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -296,19 +320,25 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 100 }
-		scope:omni_ai_dmg_enemy_cmdr = {
-			if = {
-				limit = { omni_personal_ward_blocks = { TIER = 2 } }
-				omni_spend_personal_ward = yes
-			}
-			else_if = {
-				limit = { NOT = { has_trait = mindlord_trait } }
-				set_variable = { name = omni_skull_curse_country value = scope:caster_country }
-				force_add_trait = skull_curse_trait
-			}
+		omni_counterspell_check_ai = { SPELL = curse_ii ID = 32 TIER = 2 COST = 50 FULL = 100 SLOT = 6 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_6 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_curse_ii days = 180 }
 		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Crushing Terror - Melodian IV.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = crushing_terror }
+			omni_caster_melodian_t3 = yes
+			omni_can_afford_spell = { BASE = 100 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_battle_haste_4_spell_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = crushing_terror ID = 63 TIER = 4 BASE = 100 HALF = 50 SLOT = 37 ASK = yes }
 	}
 	# Omnic III: -10% morale/discipline. 100 mana, 90-day cooldown.
 	else_if = {
@@ -323,8 +353,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 100 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_gravity_well_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_gravity_well_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = gravity_well ID = 35 TIER = 3 COST = 50 FULL = 100 SLOT = 7 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_7 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_gravity_well days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -338,17 +372,27 @@ omni_ai_cast_battle_offense_effect = {
 			NOT = { has_variable = omni_cd_meteor_strike }
 		}
 		omni_spell_mana_cost_effect = { BASE = 95 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 3 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.15 }
-			}
+		omni_counterspell_check_ai = { SPELL = meteor_strike ID = 11 TIER = 3 COST = 48 FULL = 96 SLOT = 8 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_8 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_meteor_strike days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Blood Price - Melodian III: 15% damage, -3 health to the commander, -1.5 to the caster, and a hex.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = blood_price }
+			omni_caster_melodian_t3 = yes
+			omni_can_afford_spell = { BASE = 90 }
+			health >= 40
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_blood_price_spell_mod } }
+		}
+		add_health = -1.5
+		omni_ai_cast_battle_hex = { SPELL = blood_price ID = 68 TIER = 3 BASE = 90 HALF = 45 SLOT = 38 ASK = yes }
 	}
 	# Storm Wrack - player cost 85 and 90-day cooldown (the AI used to pay 50 with no cooldown).
 	else_if = {
@@ -363,8 +407,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 85 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = storm_wrack ID = 34 TIER = 3 COST = 42 FULL = 84 SLOT = 9 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_9 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_storm_wrack days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -381,8 +429,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 85 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_glacial_tomb_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_glacial_tomb_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = glacial_tomb ID = 37 TIER = 3 COST = 42 FULL = 84 SLOT = 10 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_10 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_glacial_tomb days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -398,8 +450,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 75 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = fear_hex ID = 24 TIER = 1 COST = 38 FULL = 76 SLOT = 11 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_11 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Death Ray - 25% damage. 75 mana, 90-day cooldown.
@@ -413,15 +469,12 @@ omni_ai_cast_battle_offense_effect = {
 			NOT = { has_variable = omni_cd_death_ray }
 		}
 		omni_spell_mana_cost_effect = { BASE = 75 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 2 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.12 }
-			}
+		omni_counterspell_check_ai = { SPELL = death_ray ID = 9 TIER = 2 COST = 38 FULL = 76 SLOT = 12 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_12 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_death_ray days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -432,20 +485,18 @@ omni_ai_cast_battle_offense_effect = {
 			NOT = { has_variable = omni_cd_plague_miasma }
 			omni_caster_melodian_t3 = yes
 			omni_can_afford_spell = { BASE = 75 }
-		}
-		omni_spell_mana_cost_effect = { BASE = 75 }
-		if = {
-			limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
-			scope:omni_ai_dmg_enemy_cmdr = {
-				if = {
-					limit = { omni_personal_ward_blocks = { TIER = 3 } }
-					omni_spend_personal_ward = yes
-				}
-				else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -2 RESISTED_DAMAGE = -1 } }
+			OR = {
+				omni_ai_enemy_debuffable_trigger = { MOD = omni_plague_miasma_mod UNITTYPE = is_army }
+				omni_ai_enemy_debuffable_trigger = { MOD = omni_plague_miasma_mod UNITTYPE = is_navy }
 			}
 		}
-		omni_apply_enemy_debuff_effect = { MOD = omni_plague_miasma_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_plague_miasma_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+		omni_spell_mana_cost_effect = { BASE = 75 }
+		omni_counterspell_check_ai = { SPELL = plague_miasma ID = 36 TIER = 3 COST = 38 FULL = 76 SLOT = 13 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_13 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_plague_miasma days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -459,16 +510,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_can_afford_spell = { BASE = 75 }
 		}
 		omni_spell_mana_cost_effect = { BASE = 75 }
-		scope:omni_ai_dmg_enemy_cmdr = {
-			if = {
-				limit = { omni_personal_ward_blocks = { TIER = 2 } }
-				omni_spend_personal_ward = yes
-			}
-			else = {
-				omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -3 RESISTED_DAMAGE = -1.5 }
-			}
+		omni_counterspell_check_ai = { SPELL = hex ID = 27 TIER = 2 COST = 38 FULL = 76 SLOT = 14 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_14 = yes
 		}
-		add_health = 2
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_hex days = 90 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -482,27 +529,68 @@ omni_ai_cast_battle_offense_effect = {
 			omni_can_afford_spell = { BASE = 75 }
 		}
 		omni_spell_mana_cost_effect = { BASE = 75 }
-		scope:omni_ai_dmg_enemy_cmdr = {
-			if = {
-				limit = { omni_personal_ward_blocks = { TIER = 1 } }
-				omni_spend_personal_ward = yes
-			}
-			else = {
-				if = {
-					limit = { NOT = { has_trait = mindlord_trait } }
-					random_list = {
-						1 = { force_add_trait = leper }
-						1 = { force_add_trait = cancer }
-						1 = { force_add_trait = depressed }
-						1 = { force_add_trait = plague }
-						1 = { force_add_trait = pox }
-						1 = { force_add_trait = vampiric_fever }
-						1 = { force_add_trait = paralysis }
-					}
-				}
-			}
+		omni_counterspell_check_ai = { SPELL = curse ID = 25 TIER = 1 COST = 38 FULL = 76 SLOT = 15 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_15 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_curse days = 180 }
+		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Panic Rout - Aldic II.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = panic_rout }
+			omni_caster_aldic_t2 = yes
+			omni_can_afford_spell = { BASE = 60 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_panic_rout_spell_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = panic_rout ID = 65 TIER = 2 BASE = 60 HALF = 30 SLOT = 39 ASK = yes }
+	}
+	# Dread Omen - Omnic II.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = dread_omen }
+			omni_caster_omnic_t2 = yes
+			omni_can_afford_spell = { BASE = 50 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_battle_haste_2_spell_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = dread_omen ID = 62 TIER = 2 BASE = 50 HALF = 25 SLOT = 40 ASK = yes }
+	}
+	# Command Confusion - Aldic II.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = command_confusion }
+			omni_caster_aldic_t2 = yes
+			omni_can_afford_spell = { BASE = 50 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_command_confusion_spell_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = command_confusion ID = 67 TIER = 2 BASE = 50 HALF = 25 SLOT = 41 ASK = yes }
+	}
+	# Duel of Wills - Omnic II: the player's odds and damage, once per firing.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			exists = scope:omni_ai_dmg_enemy_cmdr
+			omni_knows_spell = { SPELL = duel_of_wills }
+			omni_caster_omnic_t2 = yes
+			omni_can_afford_spell = { BASE = 50 }
+			health >= 40
+			NOT = { has_variable = omni_cd_ai_duel_of_wills }
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		omni_counterspell_check_ai = { SPELL = duel_of_wills ID = 66 TIER = 2 COST = 25 FULL = 50 SLOT = 16 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_16 = yes
+		}
+		omni_counterspell_end = yes
+		# The AI has no other reason to stop casting it at the same commander.
+		set_variable = { name = omni_cd_ai_duel_of_wills days = 30 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Light Rays II - 15% damage. 50 mana, 30-day cooldown (new for player and AI).
@@ -515,15 +603,12 @@ omni_ai_cast_battle_offense_effect = {
 			NOT = { has_variable = omni_cd_light_rays_ii }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 2 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.08 }
-			}
+		omni_counterspell_check_ai = { SPELL = light_rays_ii ID = 2 TIER = 2 COST = 25 FULL = 50 SLOT = 17 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_17 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_light_rays_ii days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -537,15 +622,12 @@ omni_ai_cast_battle_offense_effect = {
 			NOT = { has_variable = omni_cd_warped_flesh }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 2 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.08 }
-			}
+		omni_counterspell_check_ai = { SPELL = warped_flesh ID = 10 TIER = 2 COST = 25 FULL = 50 SLOT = 18 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_18 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_warped_flesh days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -558,7 +640,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_seismic_tremor_mod UNITTYPE = is_army }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_seismic_tremor_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = seismic_tremor ID = 33 TIER = 2 COST = 25 FULL = 50 SLOT = 19 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_19 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Cursed Rigging - naval only, same gate as the player.
@@ -570,7 +657,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_cursed_rigging_spell_mod UNITTYPE = is_navy }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_cursed_rigging_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = cursed_rigging ID = 53 TIER = 1 COST = 25 FULL = 50 SLOT = 20 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_20 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -584,8 +676,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 40 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_chain_lightning_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_chain_lightning_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = chain_lightning ID = 7 TIER = 2 COST = 20 FULL = 40 SLOT = 21 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_21 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -599,8 +695,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 40 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_corrosive_rain_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_corrosive_rain_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = corrosive_rain ID = 31 TIER = 2 COST = 20 FULL = 40 SLOT = 22 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_22 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Fireball (Melodian battle version) - 5% damage, -1 health, -15% morale. Gated on its modifier.
@@ -613,19 +713,35 @@ omni_ai_cast_battle_offense_effect = {
 			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_fireball_mod } }
 		}
 		omni_spell_mana_cost_effect = { BASE = 30 }
+		omni_counterspell_check_ai = { SPELL = fireball ID = 3 TIER = 1 COST = 15 FULL = 30 SLOT = 23 ASK = no }
 		if = {
-			limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
-			scope:omni_ai_dmg_enemy_cmdr = {
-				if = {
-					limit = { omni_personal_ward_blocks = { TIER = 2 } }
-					omni_spend_personal_ward = yes
-				}
-				else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
-			}
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_23 = yes
 		}
-		omni_apply_enemy_debuff_effect = { MOD = omni_fireball_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = yes }
-		omni_apply_enemy_debuff_effect = { MOD = omni_fireball_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = yes }
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Turn Feet to Mud - Amten I.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = turn_feet_to_mud }
+			omni_caster_amten_t1 = yes
+			omni_can_afford_spell = { BASE = 25 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_boots_to_soup_spell_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = turn_feet_to_mud ID = 69 TIER = 1 BASE = 25 HALF = 12 SLOT = 42 ASK = no }
+	}
+	# Hymn of Frailty - Melodian I.
+	else_if = {
+		limit = {
+			exists = scope:omni_ai_dmg_enemy_unit
+			omni_knows_spell = { SPELL = hymn_of_frailty }
+			omni_caster_melodian_t1 = yes
+			omni_can_afford_spell = { BASE = 25 }
+			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = offensive_war_magic_spell_1_mod } }
+		}
+		omni_ai_cast_battle_hex = { SPELL = hymn_of_frailty ID = 59 TIER = 1 BASE = 25 HALF = 12 SLOT = 43 ASK = no }
 	}
 	# Mudbind - same elementalist gate as the player.
 	else_if = {
@@ -636,7 +752,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_mudbind_spell_mod UNITTYPE = is_army }
 		}
 		omni_spell_mana_cost_effect = { BASE = 25 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_mudbind_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = mudbind ID = 22 TIER = 1 COST = 12 FULL = 24 SLOT = 24 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_24 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -647,7 +768,12 @@ omni_ai_cast_battle_offense_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_blighted_ground_mod UNITTYPE = is_army }
 		}
 		omni_spell_mana_cost_effect = { BASE = 25 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_blighted_ground_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = blighted_ground ID = 23 TIER = 1 COST = 12 FULL = 24 SLOT = 25 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_25 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Winds of Pedentrutzu (Amten strike) - 5% damage, 30-day cooldown like the player.
@@ -661,15 +787,12 @@ omni_ai_cast_battle_offense_effect = {
 		}
 		omni_spell_mana_cost_effect = { BASE = 25 }
 		set_variable = { name = omni_cd_winds_strike days = 1 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 1 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
-			}
+		omni_counterspell_check_ai = { SPELL = winds_of_pedentrutzu ID = 5 TIER = 1 COST = 12 FULL = 24 SLOT = 26 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_26 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -683,8 +806,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 15 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_blinding_flash_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_blinding_flash_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = blinding_flash ID = 20 TIER = 1 COST = 8 FULL = 16 SLOT = 27 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_27 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -698,8 +825,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 15 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_arcane_volley_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_arcane_volley_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = arcane_volley ID = 6 TIER = 1 COST = 8 FULL = 16 SLOT = 28 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_28 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -713,8 +844,12 @@ omni_ai_cast_battle_offense_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 15 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_frostbite_wind_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_frostbite_wind_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = frostbite_wind ID = 21 TIER = 1 COST = 8 FULL = 16 SLOT = 29 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_29 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Fireball (Amten/elementalist version) - 3% damage for 15 mana, 30-day cooldown like the player.
@@ -728,15 +863,12 @@ omni_ai_cast_battle_offense_effect = {
 		}
 		omni_spell_mana_cost_effect = { BASE = 15 }
 		set_variable = { name = omni_cd_fireball_strike days = 1 }
-		scope:omni_ai_dmg_enemy_unit = {
-			if = {
-				limit = { omni_unit_ward_blocks = { TIER = 1 } }
-				omni_spend_unit_ward = yes
-			}
-			else = {
-				omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.02 }
-			}
+		omni_counterspell_check_ai = { SPELL = fireball ID = 3 TIER = 1 COST = 8 FULL = 16 SLOT = 30 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_30 = yes
 		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Igniting Spark - cheap opener. Gated on its modifier.
@@ -749,18 +881,12 @@ omni_ai_cast_battle_offense_effect = {
 			scope:omni_ai_dmg_enemy_unit = { NOT = { has_unit_modifier = omni_igniting_spark_mod } }
 		}
 		omni_spell_mana_cost_effect = { BASE = 10 }
+		omni_counterspell_check_ai = { SPELL = igniting_spark ID = 4 TIER = 1 COST = 5 FULL = 10 SLOT = 31 ASK = no }
 		if = {
-			limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
-			scope:omni_ai_dmg_enemy_cmdr = {
-				if = {
-					limit = { omni_personal_ward_blocks = { TIER = 1 } }
-					omni_spend_personal_ward = yes
-				}
-				else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
-			}
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_31 = yes
 		}
-		omni_apply_enemy_debuff_effect = { MOD = omni_igniting_spark_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_igniting_spark_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	clear_saved_scope = omni_ai_dmg_enemy_unit
@@ -771,6 +897,7 @@ omni_ai_cast_battle_offense_effect = {
 # started. Only the hexes the player may also cast outside combat (Fear Hex, Storm
 # Wrack, Cursed Rigging, Mudbind, Blighted Ground), with the player's costs/gates.
 omni_ai_cast_offensive_debuff_effect = {
+	omni_counterspell_site_from_caster = yes
 	if = {
 		limit = {
 			omni_can_afford_spell = { BASE = 75 }
@@ -782,8 +909,12 @@ omni_ai_cast_offensive_debuff_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 75 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = fear_hex ID = 24 TIER = 1 COST = 38 FULL = 76 SLOT = 32 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_32 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -798,8 +929,12 @@ omni_ai_cast_offensive_debuff_effect = {
 			}
 		}
 		omni_spell_mana_cost_effect = { BASE = 85 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
-		omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = storm_wrack ID = 34 TIER = 3 COST = 42 FULL = 84 SLOT = 33 ASK = yes }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_33 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = { name = omni_cd_storm_wrack days = 1 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -811,7 +946,12 @@ omni_ai_cast_offensive_debuff_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_cursed_rigging_spell_mod UNITTYPE = is_navy }
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_cursed_rigging_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = cursed_rigging ID = 53 TIER = 1 COST = 25 FULL = 50 SLOT = 34 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_34 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -822,7 +962,12 @@ omni_ai_cast_offensive_debuff_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_mudbind_spell_mod UNITTYPE = is_army }
 		}
 		omni_spell_mana_cost_effect = { BASE = 25 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_mudbind_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = mudbind ID = 22 TIER = 1 COST = 12 FULL = 24 SLOT = 35 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_35 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	else_if = {
@@ -833,7 +978,12 @@ omni_ai_cast_offensive_debuff_effect = {
 			omni_ai_enemy_debuffable_trigger = { MOD = omni_blighted_ground_mod UNITTYPE = is_army }
 		}
 		omni_spell_mana_cost_effect = { BASE = 25 }
-		omni_apply_enemy_debuff_effect = { MOD = omni_blighted_ground_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+		omni_counterspell_check_ai = { SPELL = blighted_ground ID = 23 TIER = 1 COST = 12 FULL = 24 SLOT = 36 ASK = no }
+		if = {
+			limit = { NOT = { has_variable = omni_spell_countered } }
+			omni_ai_spell_36 = yes
+		}
+		omni_counterspell_end = yes
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 }
@@ -895,6 +1045,18 @@ omni_ai_cast_combat_buff_effect = {
 		}
 		omni_spell_mana_cost_effect = { BASE = 50 }
 		omni_apply_unit_buff_effect = { MOD = omni_spectral_boarders_spell_mod DAYS = 30 }
+		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Iron Resolve - Aldic II: +5% discipline.
+	else_if = {
+		limit = {
+			omni_can_afford_spell = { BASE = 50 }
+			omni_knows_spell = { SPELL = iron_resolve }
+			omni_caster_aldic_t2 = yes
+			NOT = { any_character_unit = { has_unit_modifier = omni_battle_discipline_spell_mod } }
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		omni_apply_unit_buff_effect = { MOD = omni_battle_discipline_spell_mod DAYS = 30 }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
 	# Battle Hymn - player cost 40 and 30-day cooldown (the AI used to pay 25).
@@ -1028,6 +1190,32 @@ omni_ai_cast_support_buff_effect = {
 				name = omni_conjured_supply_spell_mod
 				duration = 30
 			}
+		}
+		set_variable = omni_ai_battle_cast_succeeded
+	}
+	# Fast March - Omnic I. Only toward an enemy next door, so it never drains morale on parade.
+	else_if = {
+		limit = {
+			omni_can_afford_spell = { BASE = 15 }
+			omni_knows_spell = { SPELL = fast_march }
+			omni_caster_omnic_t1 = yes
+			any_character_unit = {
+				is_army = yes
+				in_combat = no
+				NOT = { has_unit_modifier = omni_teleport_spell_mod }
+				unit_location = {
+					has_siege = no
+					any_neighbor_province = {
+						any_unit_in_province = { is_army = yes unit_owner = { war_with = scope:caster_country } }
+					}
+				}
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 15 }
+		every_character_unit = {
+			limit = { is_army = yes in_combat = no }
+			add_unit_modifier = { name = omni_teleport_spell_mod duration = 7 }
+			add_morale = -1
 		}
 		set_variable = omni_ai_battle_cast_succeeded
 	}
@@ -1248,7 +1436,13 @@ omni_ai_cast_personal_ward_effect = {
 			limit = { exists = scope:omni_ai_disrupt_target }
 			omni_spell_mana_cost_effect = { BASE = 50 }
 			set_variable = { name = omni_cd_disrupt_magic days = 180 }
-			scope:omni_ai_disrupt_target = { omni_apply_disrupt_magic_effect = yes }
+			omni_counterspell_site_from_caster = yes
+			omni_counterspell_check_ai = { SPELL = disrupt_magic ID = 30 TIER = 2 COST = 25 FULL = 50 SLOT = 44 ASK = yes }
+			if = {
+				limit = { NOT = { has_variable = omni_spell_countered } }
+				omni_ai_spell_44 = yes
+			}
+			omni_counterspell_end = yes
 			set_variable = omni_ai_battle_cast_succeeded
 		}
 	}
@@ -1282,6 +1476,20 @@ omni_ai_battlecast_effect = {
 		if = {
 			limit = { NOT = { has_variable = omni_ai_battle_cast_succeeded } }
 			omni_ai_cast_combat_buff_effect = yes
+		}
+		# Out of mana in a live battle: a healthy commander who is not the ruler may burn health for more.
+		if = {
+			limit = {
+				NOT = { has_variable = omni_ai_battle_cast_succeeded }
+				NOT = { has_variable = omni_overchannel_strain }
+				is_ruler = no
+				health >= 60
+				omni_can_overchannel = yes
+			}
+			random = {
+				chance = 15
+				omni_overchannel_effect = yes
+			}
 		}
 	}
 	else_if = {

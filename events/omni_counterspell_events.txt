@@ -1,0 +1,162 @@
+﻿namespace = omni_counterspell
+# Fired by common/scripted_effects/OMNI_counterspells.txt.
+
+# Our mage unraveled an enemy spell.
+omni_counterspell.1 = {
+	type = minor_country_event
+	interface_lock = no
+	title = omni_counterspell.1.t
+	desc = {
+		random_valid = {
+			desc = omni_counterspell.1.a
+			desc = omni_counterspell.1.b
+			desc = omni_counterspell.1.c
+		}
+		desc = omni_counterspell.1.with
+	}
+	left_portrait = scope:omni_counter_mage
+	right_portrait = scope:omni_counter_caster
+	goto_location = scope:omni_counter_site
+	option = { name = omni_counterspell.1.ok }
+}
+
+# An enemy mage unraveled ours.
+omni_counterspell.2 = {
+	type = minor_country_event
+	interface_lock = no
+	title = omni_counterspell.2.t
+	desc = {
+		random_valid = {
+			desc = omni_counterspell.2.a
+			desc = omni_counterspell.2.b
+		}
+	}
+	left_portrait = scope:omni_counter_caster
+	right_portrait = scope:omni_counter_mage
+	goto_location = scope:omni_counter_site
+	option = { name = omni_counterspell.2.ok }
+}
+
+# What overchanneling cost.
+omni_counterspell.3 = {
+	type = minor_country_event
+	interface_lock = no
+	title = omni_counterspell.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_overchannel_mage = { is_alive = no } }
+				desc = omni_counterspell.3.dead
+			}
+			triggered_desc = {
+				trigger = { scope:omni_overchannel_mage = { has_trait = magical_sickness_trait } }
+				desc = omni_counterspell.3.sick
+			}
+			desc = omni_counterspell.3.lived
+		}
+	}
+	left_portrait = scope:omni_overchannel_mage
+	option = { name = omni_counterspell.3.ok }
+}
+
+# An AI spell held in the air: the player decides. See ASKING THE PLAYER in OMNI_counterspells.txt.
+omni_counterspell.10 = {
+	type = country_event
+	title = omni_counterspell.10.t
+	picture = event_marching_army
+	left_portrait = scope:omni_counter_mage
+	right_portrait = scope:omni_counter_caster
+	goto_location = scope:omni_counter_site
+	desc = {
+		random_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier >= 3 } }
+				desc = omni_counterspell.10.high.1
+			}
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier >= 3 } }
+				desc = omni_counterspell.10.high.2
+			}
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier >= 3 } }
+				desc = omni_counterspell.10.high.3
+			}
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier <= 2 } }
+				desc = omni_counterspell.10.low.1
+			}
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier <= 2 } }
+				desc = omni_counterspell.10.low.2
+			}
+			triggered_desc = {
+				trigger = { scope:omni_counter_caster = { var:omni_cs_tier <= 2 } }
+				desc = omni_counterspell.10.low.3
+			}
+		}
+		triggered_desc = {
+			trigger = { scope:omni_counter_mage = { has_variable = omni_cs_must_burn } }
+			desc = omni_counterspell.10.burn_note
+		}
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_counter_mage = { has_variable = omni_cs_was_taught } }
+				desc = omni_counterspell.10.taught
+			}
+			desc = omni_counterspell.10.untaught
+		}
+		desc = omni_counterspell.10.effect
+	}
+	option = {
+		name = omni_counterspell.10.counter
+		trigger = { omni_cs_question_open = yes scope:omni_counter_mage = { is_alive = yes NOT = { has_variable = omni_cs_must_burn } } }
+		custom_tooltip = omni_counterspell.10.counter.tt
+		hidden_effect = { omni_cs_answer_counter = yes }
+	}
+	option = {
+		name = omni_counterspell.10.pour
+		trigger = { omni_cs_question_open = yes scope:omni_counter_mage = { is_alive = yes NOT = { has_variable = omni_cs_must_burn } has_variable = omni_cs_can_pour } }
+		custom_tooltip = omni_counterspell.10.pour.tt
+		hidden_effect = { omni_cs_answer_pour = yes }
+	}
+	option = {
+		name = omni_counterspell.10.burn
+		trigger = { omni_cs_question_open = yes scope:omni_counter_mage = { is_alive = yes has_variable = omni_cs_must_burn } }
+		custom_tooltip = omni_counterspell.10.burn.tt
+		custom_tooltip = omni_overchannel_tt
+		hidden_effect = { omni_cs_answer_burn = yes }
+	}
+	option = {
+		name = omni_counterspell.10.let
+		trigger = { omni_cs_question_open = yes }
+		custom_tooltip = omni_counterspell.10.let.tt
+		hidden_effect = { omni_cs_answer_let_through = yes }
+	}
+	option = {
+		name = omni_counterspell.10.never
+		trigger = { omni_cs_question_open = yes scope:omni_counter_mage = { is_alive = yes NOT = { has_variable = omni_cs_must_burn } } }
+		custom_tooltip = omni_counterspell.10.never.tt
+		hidden_effect = { set_variable = omni_cs_ask_never omni_cs_answer_counter = yes }
+	}
+	option = {
+		name = omni_counterspell.10.late
+		trigger = { omni_cs_question_open = no }
+		custom_tooltip = omni_counterspell.10.late.tt
+	}
+}
+
+# No answer in two days: the spell lands. CASTER scope.
+omni_counterspell.12 = {
+	type = character_event
+	hidden = yes
+	trigger = { has_variable = omni_cs_slot }
+	immediate = {
+		scope:omni_counter_mage_country = {
+			if = {
+				limit = { has_variable = omni_cs_open var:omni_cs_open = root }
+				remove_variable = omni_cs_open
+			}
+		}
+		omni_cs_land = yes
+	}
+}

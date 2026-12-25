@@ -234,4 +234,120 @@ omni_ai_cast_strategic_spell_effect = {
 		}
 		set_variable = { name = omni_cd_ai_raise_workers days = 365 }
 	}
+	# Exorcism - lift a curse from the ruler.
+	else_if = {
+		limit = {
+			omni_knows_spell = { SPELL = exorcism }
+			has_variable = hierophant_t2_unlocked_var
+			omni_can_afford_spell = { BASE = 50 }
+			scope:caster_country = {
+				current_ruler = {
+					OR = { has_trait = skull_curse_trait has_trait = blood_curse_trait }
+				}
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		scope:caster_country = {
+			current_ruler = {
+				omni_remove_skull_curse = yes
+				if = { limit = { has_trait = blood_curse_trait } remove_trait = blood_curse_trait }
+			}
+		}
+	}
+	# Revelation and Blessing on the ruler, one at a time while the last one lasts.
+	else_if = {
+		limit = {
+			omni_knows_spell = { SPELL = revelation }
+			has_variable = hierophant_t2_unlocked_var
+			omni_can_afford_spell = { BASE = 25 }
+			omni_ai_keep_mana_for_battle_trigger = no
+			scope:caster_country = { current_ruler = { NOT = { has_trait = omnic_hierophant_spell_t1_trait } } }
+		}
+		omni_spell_mana_cost_effect = { BASE = 25 }
+		scope:caster_country = {
+			current_ruler = {
+				force_add_trait = omnic_hierophant_spell_t1_trait
+				set_variable = { name = omni_spell_active_omnic_hierophant_spell_t1_trait days = 180 }
+				save_scope_as = remove_magic_target
+			}
+			trigger_event = { id = me_zorgo_magic_focus.22 days = 180 }
+		}
+	}
+	else_if = {
+		limit = {
+			omni_knows_spell = { SPELL = blessing }
+			has_variable = hierophant_t3_unlocked_var
+			omni_can_afford_spell = { BASE = 50 }
+			omni_ai_keep_mana_for_battle_trigger = no
+			scope:caster_country = { current_ruler = { NOT = { has_trait = omnic_hierophant_spell_t2_trait } } }
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		scope:caster_country = {
+			current_ruler = {
+				force_add_trait = omnic_hierophant_spell_t2_trait
+				set_variable = { name = omni_spell_active_omnic_hierophant_spell_t2_trait days = 365 }
+				save_scope_as = remove_magic_target
+			}
+			trigger_event = { id = me_zorgo_magic_focus.22 days = 365 }
+		}
+	}
+	# Mines and farms: one territory a quarter for the whole country (omni_ai_cd_growth_site), by the
+	# same target rules as the player's picker. The strongest spell the mage knows comes first.
+	else_if = {
+		limit = {
+			omni_can_select_territory_detect_minerals_ii = yes
+			omni_can_afford_spell = { BASE = 50 }
+			omni_ai_keep_mana_for_battle_trigger = no
+			scope:caster_country = {
+				NOT = { has_variable = omni_ai_cd_growth_site }
+				any_owned_province = { omni_spell_target_mineral = yes total_population >= 10 }
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		scope:caster_country = {
+			random_owned_province = {
+				limit = { omni_spell_target_mineral = yes total_population >= 10 }
+				add_province_modifier = { name = amten_elementalist_spell_t2_mod duration = 180 }
+			}
+			set_variable = { name = omni_ai_cd_growth_site days = 90 }
+		}
+	}
+	else_if = {
+		limit = {
+			omni_can_select_territory_plant_growth_ii = yes
+			omni_can_afford_spell = { BASE = 50 }
+			omni_ai_keep_mana_for_battle_trigger = no
+			scope:caster_country = {
+				NOT = { has_variable = omni_ai_cd_growth_site }
+				any_owned_province = { omni_spell_target_food = yes total_population >= 10 }
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 50 }
+		scope:caster_country = {
+			random_owned_province = {
+				limit = { omni_spell_target_food = yes total_population >= 10 }
+				add_province_modifier = { name = amten_druid_spell_t2_mod duration = 180 }
+			}
+			set_variable = { name = omni_ai_cd_growth_site days = 90 }
+		}
+	}
+	else_if = {
+		limit = {
+			omni_can_select_territory_plant_growth = yes
+			omni_can_afford_spell = { BASE = 25 }
+			omni_ai_keep_mana_for_battle_trigger = no
+			scope:caster_country = {
+				NOT = { has_variable = omni_ai_cd_growth_site }
+				any_owned_province = { omni_spell_target_plant_growth = yes total_population >= 10 }
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 25 }
+		scope:caster_country = {
+			random_owned_province = {
+				limit = { omni_spell_target_plant_growth = yes total_population >= 10 }
+				add_province_modifier = { name = amten_druid_spell_t1_mod duration = 180 }
+			}
+			set_variable = { name = omni_ai_cd_growth_site days = 90 }
+		}
+	}
 }

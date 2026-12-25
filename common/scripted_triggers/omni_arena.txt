@@ -1,0 +1,154 @@
+﻿# The arena (gui/omni_arena.gui). Weapons: 1 axe, 2 spear, 3 horse, 4 sword, 5 bare hands.
+# Stances: 1 press, 2 guard, 3 show off. Press beats showing off, guard beats press, showing off beats guard.
+# Bouts: 1 pits, 2 ranked, 3 title, 4 captive. Stages: 1 lobby, 2 fight, 3 the crowd's verdict, 4 result.
+
+# Character scope. Healthy enough, and mortal enough, to be let through the gate.
+omni_arena_can_fight = {
+	omni_battle_peril_eligible = yes
+	custom_tooltip = {
+		text = omni_arena_unfit_tt
+		NOR = {
+			has_trait = blind
+			has_trait = brain_damaged
+			has_trait = paralysis
+		}
+	}
+	custom_tooltip = {
+		text = omni_arena_resting_tt
+		NOT = { has_variable = omni_arena_rest }
+	}
+}
+
+# Character scope. Pit fighters, contenders and champions stay with their arena until this fails.
+omni_arena_resident_ok = {
+	is_alive = yes
+	is_adult = yes
+	prisoner = no
+	exists = employer
+}
+
+# Character scope. $FOE$ is a character.
+omni_arena_better_weapon_than = {
+	OR = {
+		AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 2 } }
+		AND = { var:omni_arena_weapon = 2 $FOE$ = { var:omni_arena_weapon = 3 } }
+		AND = { var:omni_arena_weapon = 3 $FOE$ = { var:omni_arena_weapon = 4 } }
+		AND = { var:omni_arena_weapon = 4 $FOE$ = { var:omni_arena_weapon = 1 } }
+		AND = { var:omni_arena_weapon < 5 $FOE$ = { var:omni_arena_weapon = 5 } }
+	}
+}
+
+# Country scope from here on.
+omni_arena_our_stance_beats_theirs = {
+	OR = {
+		AND = { var:omni_arena_stance_a = 1 var:omni_arena_stance_b = 3 }
+		AND = { var:omni_arena_stance_a = 2 var:omni_arena_stance_b = 1 }
+		AND = { var:omni_arena_stance_a = 3 var:omni_arena_stance_b = 2 }
+	}
+}
+omni_arena_their_stance_beats_ours = {
+	OR = {
+		AND = { var:omni_arena_stance_b = 1 var:omni_arena_stance_a = 3 }
+		AND = { var:omni_arena_stance_b = 2 var:omni_arena_stance_a = 1 }
+		AND = { var:omni_arena_stance_b = 3 var:omni_arena_stance_a = 2 }
+	}
+}
+
+omni_arena_both_standing = {
+	hidden:root = {
+		has_variable = omni_arena_fighter
+		has_variable = omni_arena_foe
+		var:omni_arena_fighter = { is_alive = yes prisoner = no }
+		var:omni_arena_foe = { is_alive = yes }
+	}
+}
+omni_arena_in_fight = {
+	hidden:root = {
+		has_variable = omni_arena_stage
+		var:omni_arena_stage = 2
+		omni_arena_both_standing = yes
+	}
+}
+omni_arena_in_lobby = {
+	hidden:root = {
+		has_variable = omni_arena_stage
+		var:omni_arena_stage = 1
+	}
+}
+omni_arena_at_verdict = {
+	hidden:root = {
+		has_variable = omni_arena_stage
+		var:omni_arena_stage = 3
+		omni_arena_both_standing = yes
+	}
+}
+
+# The wardens only allow spells where somebody nearby could put a stop to one.
+omni_arena_spells_allowed = {
+	var:omni_arena_site = {
+		OR = {
+			has_building = magic_academy_building
+			has_building = mage_tower_building
+		}
+	}
+}
+
+# Country scope.
+omni_arena_round_is_even = {
+	OR = {
+		var:omni_arena_round = 2
+		var:omni_arena_round = 4
+		var:omni_arena_round = 6
+		var:omni_arena_round = 8
+		var:omni_arena_round = 10
+	}
+}
+
+# Character scope. A prisoner who can stand, hold a weapon and die.
+omni_duel_can_be_dragged_out = {
+	is_alive = yes
+	is_adult = yes
+	is_ruler = no
+	omni_has_dragon_identity = no
+	omni_lich_offensive_magic_immune = no
+	NOR = {
+		has_variable = is_the_revant
+		has_trait = blind
+		has_trait = brain_damaged
+		has_trait = paralysis
+	}
+}
+
+# ------------------------------------------------------------------------------
+# City menu (events/omni_item_menu.txt)
+# ------------------------------------------------------------------------------
+omni_circus_has_riders = {
+	exists = scope:omni_circus_contestant_1
+	exists = scope:omni_circus_contestant_2
+}
+
+# Character scope. Checked together with omni_character_can_visit_hostile_city.
+omni_character_hostile_city_has_arena = {
+	OR = {
+		location = { has_building = circus_building }
+		any_character_unit = { unit_location = { has_building = circus_building } }
+	}
+}
+
+# scope:omni_city_visitor. A ruler can't call a tournament in somebody else's city.
+omni_visitor_city_is_ours = {
+	scope:omni_city_visitor = {
+		OR = {
+			location = {
+				has_building = circus_building
+				owner = scope:omni_city_visitor.employer
+			}
+			any_character_unit = {
+				unit_location = {
+					has_building = circus_building
+					owner = scope:omni_city_visitor.employer
+				}
+			}
+		}
+	}
+}

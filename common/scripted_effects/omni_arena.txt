@@ -1,0 +1,1230 @@
+﻿# The arena. Everything here runs on a player's click, so the arena costs nothing while nobody is in it.
+# The player's country holds the state of the current visit. Each arena province remembers its own fighters:
+# omni_arena_pitman, omni_arena_contender, omni_arena_champion and omni_arena_challenger.
+# Saved scopes: omni_arena_country, omni_arena_a (ours), omni_arena_b (theirs), omni_arena_ground (the province).
+
+# ------------------------------------------------------------------------------
+# The record. Shared with rival duels and battlefield duels.
+# ------------------------------------------------------------------------------
+
+# Character scope. Called once per living fighter when a fight ends. One number on one character, and no pulse.
+omni_record_fight = {
+	hidden_effect = {
+		if = {
+			limit = { is_alive = yes }
+			if = {
+				limit = { NOT = { has_variable = omni_fights_survived } }
+				set_variable = { name = omni_fights_survived value = 0 }
+			}
+			change_variable = { name = omni_fights_survived add = 1 }
+			if = {
+				limit = { var:omni_fights_survived >= 50 NOT = { has_trait = omni_arena_legend } }
+				omni_grant_fight_honors = yes
+				omni_announce_fight_honor = { EVENT = omni_arena.12 }
+			}
+			else_if = {
+				limit = { var:omni_fights_survived >= 25 NOT = { has_trait = gladiator } }
+				omni_grant_fight_honors = yes
+				omni_announce_fight_honor = { EVENT = omni_arena.11 }
+			}
+			else_if = {
+				limit = { var:omni_fights_survived >= 10 NOT = { has_variable = omni_fight_renown } }
+				omni_grant_fight_honors = yes
+				omni_announce_fight_honor = { EVENT = omni_arena.10 }
+			}
+		}
+	}
+}
+
+# Character scope. Ten fights, twenty-five fights, fifty fights.
+omni_grant_fight_honors = {
+	if = {
+		limit = { var:omni_fights_survived >= 10 NOT = { has_variable = omni_fight_renown } }
+		set_variable = omni_fight_renown
+		if = {
+			limit = { has_character_modifier = renowned_fighter }
+			remove_character_modifier = renowned_fighter
+		}
+		add_character_modifier = { name = renowned_fighter duration = -1 }
+	}
+	if = {
+		limit = {
+			OR = {
+				AND = { var:omni_fights_survived >= 25 NOT = { has_trait = gladiator } }
+				AND = { var:omni_fights_survived >= 50 NOT = { has_trait = omni_arena_legend } }
+			}
+		}
+		trigger_event = { id = omni_arena.23 }
+	}
+}
+
+omni_announce_fight_honor = {
+	if = {
+		limit = {
+			NOT = { has_variable = omni_arena_resident }
+			exists = employer
+			employer = { is_ai = no }
+		}
+		save_scope_as = omni_honored_fighter
+		employer = { trigger_event = { id = $EVENT$ days = 1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Small tools
+# ------------------------------------------------------------------------------
+
+# Country scope.
+omni_arena_scopes = {
+	save_scope_as = omni_arena_country
+	var:omni_arena_fighter = { save_scope_as = omni_arena_a }
+	var:omni_arena_site = { save_scope_as = omni_arena_ground }
+	if = {
+		limit = { has_variable = omni_arena_foe }
+		var:omni_arena_foe = { save_scope_as = omni_arena_b }
+	}
+}
+
+omni_arena_forget = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+omni_arena_clear = {
+	omni_arena_forget = { VAR = omni_arena_stage }
+	omni_arena_forget = { VAR = omni_arena_site }
+	omni_arena_forget = { VAR = omni_arena_fighter }
+	omni_arena_forget = { VAR = omni_arena_foe }
+	omni_arena_forget = { VAR = omni_arena_captive }
+	omni_arena_forget = { VAR = omni_arena_striker }
+	omni_arena_forget = { VAR = omni_arena_struck }
+	omni_arena_forget = { VAR = omni_arena_masked }
+	omni_arena_forget = { VAR = omni_arena_defending }
+	omni_arena_forget = { VAR = omni_arena_abroad }
+}
+
+omni_arena_zero = { set_variable = { name = $VAR$ value = 0 } }
+
+omni_arena_add_favor = {
+	change_variable = { name = omni_arena_favor add = $FAVOR$ }
+	if = {
+		limit = { var:omni_arena_favor > 100 }
+		set_variable = { name = omni_arena_favor value = 100 }
+	}
+	if = {
+		limit = { var:omni_arena_favor < 0 }
+		set_variable = { name = omni_arena_favor value = 0 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Through the gate
+# ------------------------------------------------------------------------------
+
+# Country scope. scope:omni_city_visitor is the fighter.
+omni_arena_open = {
+	omni_arena_clear = yes
+	save_scope_as = omni_arena_country
+	scope:omni_city_visitor = { save_scope_as = omni_arena_a }
+	scope:omni_arena_a = {
+		if = {
+			# Console tests name a city (omni_arena.92).
+			limit = { exists = scope:omni_arena_test_city }
+			scope:omni_arena_test_city = { save_scope_as = omni_arena_ground }
+		}
+		else_if = {
+			limit = {
+				exists = location
+				location = { has_building = circus_building }
+			}
+			location = { save_scope_as = omni_arena_ground }
+		}
+		else = {
+			random_character_unit = {
+				limit = { unit_location = { has_building = circus_building } }
+				unit_location = { save_scope_as = omni_arena_ground }
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_arena_ground }
+		set_variable = { name = omni_arena_site value = scope:omni_arena_ground }
+		set_variable = { name = omni_arena_fighter value = scope:omni_arena_a }
+		set_variable = { name = omni_arena_tier value = 1 }
+		if = {
+			limit = { scope:omni_arena_ground = { num_of_circus_building >= 3 } }
+			set_variable = { name = omni_arena_tier value = 3 }
+		}
+		else_if = {
+			limit = { scope:omni_arena_ground = { num_of_circus_building >= 2 } }
+			set_variable = { name = omni_arena_tier value = 2 }
+		}
+		omni_arena_zero = { VAR = omni_arena_stake }
+		omni_arena_zero = { VAR = omni_arena_dive }
+		omni_arena_zero = { VAR = omni_arena_round }
+		omni_arena_zero = { VAR = omni_arena_last_side }
+		omni_arena_zero = { VAR = omni_arena_last_damage }
+		omni_arena_zero = { VAR = omni_arena_stance_a }
+		omni_arena_zero = { VAR = omni_arena_stance_b }
+		omni_arena_zero = { VAR = omni_arena_next_b }
+		omni_arena_zero = { VAR = omni_arena_tell }
+		omni_arena_zero = { VAR = omni_arena_scene }
+		omni_arena_zero = { VAR = omni_arena_spell_used }
+		omni_arena_zero = { VAR = omni_arena_wind_used }
+		omni_arena_zero = { VAR = omni_arena_mood }
+		omni_arena_zero = { VAR = omni_arena_outcome }
+		omni_arena_zero = { VAR = omni_arena_purse }
+		omni_arena_zero = { VAR = omni_arena_payout }
+		omni_arena_zero = { VAR = omni_arena_loot }
+		omni_arena_zero = { VAR = omni_arena_wound }
+		omni_arena_zero = { VAR = omni_arena_grew }
+		omni_arena_zero = { VAR = omni_arena_crown }
+		omni_arena_zero = { VAR = omni_arena_caught }
+		omni_arena_zero = { VAR = omni_arena_unmasked }
+		omni_arena_zero = { VAR = omni_arena_prestige }
+		omni_arena_zero = { VAR = omni_arena_opinion }
+		set_variable = { name = omni_arena_hp_max value = 100 }
+		set_variable = { name = omni_arena_hp_a value = 100 }
+		set_variable = { name = omni_arena_hp_b value = 100 }
+		omni_arena_size_up = yes
+		scope:omni_arena_a = {
+			if = {
+				limit = { NOT = { has_variable = omni_arena_weapon } }
+				set_variable = { name = omni_arena_weapon value = 4 }
+			}
+			omni_arena_start_record = yes
+		}
+		omni_arena_gather_fighters = yes
+		omni_arena_choose_bout = { BOUT = 1 }
+		set_variable = { name = omni_arena_stage value = 1 }
+	}
+}
+
+# Country scope. How far from home is this, whose city is it, and what have they heard about us?
+# Sets omni_arena_far (purse), omni_arena_renown (popularity and prestige) and the crowd's opening mood.
+omni_arena_size_up = {
+	save_scope_as = omni_arena_country
+	var:omni_arena_site = { save_scope_as = omni_arena_ground }
+	omni_arena_forget = { VAR = omni_arena_abroad }
+	set_variable = { name = omni_arena_far value = 1 }
+	if = {
+		limit = { exists = capital_scope }
+		# distance_from_province measures to scope:target_province.
+		capital_scope = { save_scope_as = target_province }
+		scope:omni_arena_ground = {
+			set_variable = { name = omni_arena_reach value = omni_arena_distance_multiplier }
+		}
+		set_variable = { name = omni_arena_far value = scope:omni_arena_ground.var:omni_arena_reach }
+		scope:omni_arena_ground = { remove_variable = omni_arena_reach }
+	}
+	set_variable = { name = omni_arena_renown value = var:omni_arena_far }
+	set_variable = { name = omni_arena_favor value = 40 }
+	if = {
+		limit = {
+			exists = scope:omni_arena_ground.owner
+			NOT = { scope:omni_arena_ground.owner = scope:omni_arena_country }
+		}
+		if = {
+			# Nobody knows who is behind the mask, so there is nobody to hate.
+			limit = { has_variable = omni_arena_masked }
+			set_variable = { name = omni_arena_favor value = 35 }
+		}
+		else = {
+			set_variable = omni_arena_abroad
+			change_variable = { name = omni_arena_renown multiply = 1.5 }
+			set_variable = { name = omni_arena_favor value = 25 }
+			if = {
+				limit = { war_with = scope:omni_arena_ground.owner }
+				set_variable = { name = omni_arena_favor value = 10 }
+			}
+			else_if = {
+				limit = {
+					scope:omni_arena_ground.owner = {
+						opinion = { target = scope:omni_arena_country value < 0 }
+					}
+				}
+				set_variable = { name = omni_arena_favor value = 15 }
+			}
+		}
+	}
+}
+
+# Character scope. Gives the window a number to show.
+omni_arena_start_record = {
+	if = {
+		limit = { NOT = { has_variable = omni_fights_survived } }
+		set_variable = { name = omni_fights_survived value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = omni_arena_wins } }
+		set_variable = { name = omni_arena_wins value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = omni_arena_kills } }
+		set_variable = { name = omni_arena_kills value = 0 }
+	}
+}
+
+# Country scope. An arena only looks for new fighters when somebody comes to see them.
+omni_arena_gather_fighters = {
+	scope:omni_arena_ground = {
+		omni_arena_fill_slot = { SLOT = pitman LOW = 5 HIGH = 8 FIGHTS_LOW = 2 FIGHTS_HIGH = 8 }
+	}
+	if = {
+		limit = { var:omni_arena_tier >= 2 }
+		scope:omni_arena_ground = {
+			omni_arena_fill_slot = { SLOT = contender LOW = 8 HIGH = 12 FIGHTS_LOW = 9 FIGHTS_HIGH = 19 }
+		}
+	}
+	if = {
+		limit = { var:omni_arena_tier >= 3 }
+		scope:omni_arena_ground = {
+			omni_arena_fill_slot = { SLOT = champion LOW = 12 HIGH = 16 FIGHTS_LOW = 24 FIGHTS_HIGH = 40 }
+			# The champion is ours. Somebody has come to take the title away.
+			if = {
+				limit = { var:omni_arena_champion = scope:omni_arena_a }
+				omni_arena_fill_slot = { SLOT = challenger LOW = 13 HIGH = 17 FIGHTS_LOW = 20 FIGHTS_HIGH = 34 }
+			}
+		}
+	}
+	# A captured commander makes the best captive bout.
+	ordered_character = {
+		limit = {
+			prisoner = yes
+			employer = scope:omni_arena_country
+			omni_duel_can_be_dragged_out = yes
+		}
+		order_by = martial
+		save_scope_as = omni_arena_prisoner
+	}
+	if = {
+		limit = { exists = scope:omni_arena_prisoner }
+		set_variable = { name = omni_arena_captive value = scope:omni_arena_prisoner }
+	}
+}
+
+# Province scope.
+omni_arena_fill_slot = {
+	if = {
+		limit = {
+			has_variable = omni_arena_$SLOT$
+			var:omni_arena_$SLOT$ = { omni_arena_resident_ok = no }
+		}
+		# A champion in a cell can't defend anything.
+		var:omni_arena_$SLOT$ = { omni_arena_lose_title = yes }
+		remove_variable = omni_arena_$SLOT$
+	}
+	if = {
+		limit = { NOT = { has_variable = omni_arena_$SLOT$ } }
+		omni_arena_find_fighter = yes
+		scope:omni_arena_recruit = {
+			set_variable = { name = omni_arena_target value = { integer_range = { min = $LOW$ max = $HIGH$ } } }
+			while = {
+				limit = { martial < var:omni_arena_target }
+				add_martial = 1
+			}
+			while = {
+				limit = { martial > var:omni_arena_target }
+				add_martial = -1
+			}
+			remove_variable = omni_arena_target
+			set_variable = { name = omni_fights_survived value = { integer_range = { min = $FIGHTS_LOW$ max = $FIGHTS_HIGH$ } } }
+			set_variable = { name = omni_arena_wins value = { value = var:omni_fights_survived multiply = 0.7 round = yes } }
+			set_variable = { name = omni_arena_kills value = { value = var:omni_fights_survived multiply = 0.2 round = yes } }
+			omni_grant_fight_honors = yes
+			set_variable = omni_arena_resident
+		}
+		set_variable = { name = omni_arena_$SLOT$ value = scope:omni_arena_recruit }
+	}
+}
+
+# Province scope. Six in ten come from somewhere else in the world, so any people may walk out of that gate.
+omni_arena_find_fighter = {
+	save_scope_as = omni_arena_homeland
+	random = {
+		chance = 60
+		random_country = {
+			limit = {
+				has_land = yes
+				exists = capital_scope
+				NOR = {
+					tag = BAR
+					tag = REB
+					tag = PIR
+					tag = MER
+				}
+			}
+			capital_scope = { save_scope_as = omni_arena_homeland }
+		}
+	}
+	owner = {
+		random_list = {
+			75 = {
+				create_character = {
+					age = { 22 38 }
+					female = no
+					no_traits = yes
+					culture = scope:omni_arena_homeland.culture
+					religion = scope:omni_arena_homeland.religion
+					save_scope_as = omni_arena_recruit
+				}
+			}
+			25 = {
+				create_character = {
+					age = { 22 38 }
+					female = yes
+					no_traits = yes
+					culture = scope:omni_arena_homeland.culture
+					religion = scope:omni_arena_homeland.religion
+					save_scope_as = omni_arena_recruit
+				}
+			}
+		}
+	}
+	# Temper decides which stance they lean on.
+	scope:omni_arena_recruit = {
+		random_list = {
+			1 = { add_trait = reckless }
+			1 = { add_trait = cautious }
+			1 = { add_trait = arrogant }
+			1 = { add_trait = stubborn }
+		}
+	}
+}
+
+# Country scope, in the lobby.
+omni_arena_choose_bout = {
+	set_variable = { name = omni_arena_bout value = $BOUT$ }
+	omni_arena_forget = { VAR = omni_arena_defending }
+	if = {
+		limit = { var:omni_arena_bout = 1 }
+		set_variable = { name = omni_arena_foe value = var:omni_arena_site.var:omni_arena_pitman }
+	}
+	else_if = {
+		limit = { var:omni_arena_bout = 2 }
+		set_variable = { name = omni_arena_foe value = var:omni_arena_site.var:omni_arena_contender }
+	}
+	else_if = {
+		limit = { var:omni_arena_bout = 3 }
+		if = {
+			limit = { var:omni_arena_site.var:omni_arena_champion = var:omni_arena_fighter }
+			set_variable = omni_arena_defending
+			set_variable = { name = omni_arena_foe value = var:omni_arena_site.var:omni_arena_challenger }
+		}
+		else = {
+			set_variable = { name = omni_arena_foe value = var:omni_arena_site.var:omni_arena_champion }
+		}
+	}
+	else = {
+		set_variable = { name = omni_arena_foe value = var:omni_arena_captive }
+	}
+	# The other fighter arms first, so the choice can be answered.
+	var:omni_arena_foe = {
+		set_variable = { name = omni_arena_weapon value = { integer_range = { min = 1 max = 4 } } }
+		omni_arena_start_record = yes
+	}
+	omni_arena_weigh_fighters = yes
+}
+
+# Country scope.
+omni_arena_weigh_fighters = {
+	omni_arena_scopes = yes
+	scope:omni_arena_a = { set_variable = { name = omni_arena_weight value = omni_arena_might } }
+	scope:omni_arena_b = { set_variable = { name = omni_arena_weight value = omni_arena_might } }
+	set_variable = { name = omni_arena_odds_a value = omni_arena_odds_for }
+	set_variable = { name = omni_arena_odds_b value = omni_arena_odds_against }
+}
+
+# Country scope.
+omni_arena_begin = {
+	omni_arena_weigh_fighters = yes
+	if = {
+		limit = { var:omni_arena_bout = 1 }
+		set_variable = { name = omni_arena_hp_max value = 60 }
+	}
+	else = { set_variable = { name = omni_arena_hp_max value = 100 } }
+	set_variable = { name = omni_arena_hp_a value = var:omni_arena_hp_max }
+	set_variable = { name = omni_arena_hp_b value = var:omni_arena_hp_max }
+	omni_arena_size_up = yes
+	scope:omni_arena_a = {
+		set_variable = { name = omni_arena_rest days = 60 }
+		if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_stake > 0 } }
+			add_gold = { value = scope:omni_arena_country.var:omni_arena_stake multiply = -1 }
+		}
+	}
+	set_variable = { name = omni_arena_striker value = scope:omni_arena_a }
+	set_variable = { name = omni_arena_struck value = scope:omni_arena_b }
+	set_variable = { name = omni_arena_scene value = var:omni_arena_bout }
+	if = {
+		limit = { has_variable = omni_arena_defending }
+		set_variable = { name = omni_arena_scene value = 5 }
+	}
+	omni_arena_foe_plans = yes
+	set_variable = { name = omni_arena_stage value = 2 }
+}
+
+# ------------------------------------------------------------------------------
+# An exchange
+# ------------------------------------------------------------------------------
+
+# Country scope. The other fighter settles on a stance and lets something slip. A quick-witted fighter reads it better.
+omni_arena_foe_plans = {
+	random_list = {
+		36 = {
+			modifier = { factor = 1.8 scope:omni_arena_b = { has_trait = reckless } }
+			modifier = { factor = 0.6 scope:omni_arena_b = { has_trait = cautious } }
+			set_variable = { name = omni_arena_next_b value = 1 }
+		}
+		34 = {
+			modifier = { factor = 1.8 scope:omni_arena_b = { OR = { has_trait = cautious has_trait = stubborn } } }
+			modifier = { factor = 1.4 var:omni_arena_hp_b < 35 }
+			modifier = { factor = 0.6 scope:omni_arena_b = { has_trait = arrogant } }
+			set_variable = { name = omni_arena_next_b value = 2 }
+		}
+		30 = {
+			modifier = { factor = 2 scope:omni_arena_b = { has_trait = arrogant } }
+			modifier = { factor = 0.6 scope:omni_arena_b = { has_trait = stubborn } }
+			set_variable = { name = omni_arena_next_b value = 3 }
+		}
+	}
+	set_variable = { name = omni_arena_tell value = var:omni_arena_next_b }
+	random_list = {
+		40 = {
+			modifier = { factor = 1.5 scope:omni_arena_a.finesse >= 8 }
+			modifier = { factor = 1.5 scope:omni_arena_a.finesse >= 12 }
+		}
+		60 = { set_variable = { name = omni_arena_tell value = { integer_range = { min = 1 max = 3 } } } }
+	}
+}
+
+# Country scope. STANCE is ours.
+omni_arena_exchange = {
+	omni_arena_scopes = yes
+	change_variable = { name = omni_arena_round add = 1 }
+	set_variable = { name = omni_arena_stance_a value = $STANCE$ }
+	set_variable = { name = omni_arena_stance_b value = var:omni_arena_next_b }
+	scope:omni_arena_a = {
+		set_variable = { name = omni_arena_weight value = omni_arena_might }
+		if = {
+			limit = { omni_arena_better_weapon_than = { FOE = scope:omni_arena_b } }
+			change_variable = { name = omni_arena_weight multiply = 1.2 }
+		}
+	}
+	scope:omni_arena_b = {
+		set_variable = { name = omni_arena_weight value = omni_arena_might }
+		if = {
+			limit = { omni_arena_better_weapon_than = { FOE = scope:omni_arena_a } }
+			change_variable = { name = omni_arena_weight multiply = 1.2 }
+		}
+	}
+	if = {
+		limit = { omni_arena_our_stance_beats_theirs = yes }
+		scope:omni_arena_a = { change_variable = { name = omni_arena_weight multiply = 2.2 } }
+		omni_arena_add_favor = { FAVOR = 5 }
+	}
+	else_if = {
+		limit = { omni_arena_their_stance_beats_ours = yes }
+		scope:omni_arena_b = { change_variable = { name = omni_arena_weight multiply = 2.2 } }
+	}
+	random_list = {
+		1 = {
+			modifier = { factor = scope:omni_arena_a.var:omni_arena_weight }
+			omni_arena_strike = { SIDE = 1 STRIKER = a STRUCK = b }
+		}
+		1 = {
+			modifier = { factor = scope:omni_arena_b.var:omni_arena_weight }
+			omni_arena_strike = { SIDE = 2 STRIKER = b STRUCK = a }
+		}
+	}
+	# What the crowd thought of it.
+	if = {
+		limit = { var:omni_arena_last_side = 1 }
+		omni_arena_add_favor = { FAVOR = 6 }
+		if = {
+			limit = { var:omni_arena_stance_a = 3 }
+			omni_arena_add_favor = { FAVOR = 14 }
+		}
+	}
+	else = {
+		omni_arena_add_favor = { FAVOR = -4 }
+		if = {
+			limit = { var:omni_arena_stance_a = 3 }
+			omni_arena_add_favor = { FAVOR = -3 }
+		}
+	}
+	if = {
+		limit = { var:omni_arena_stance_a = 1 }
+		omni_arena_add_favor = { FAVOR = 2 }
+	}
+	if = {
+		limit = { var:omni_arena_stance_a = 2 var:omni_arena_stance_b = 2 }
+		omni_arena_add_favor = { FAVOR = -6 }
+	}
+	omni_arena_after_blow = yes
+}
+
+# Country scope.
+omni_arena_strike = {
+	set_variable = { name = omni_arena_last_side value = $SIDE$ }
+	set_variable = { name = omni_arena_striker value = scope:omni_arena_$STRIKER$ }
+	set_variable = { name = omni_arena_struck value = scope:omni_arena_$STRUCK$ }
+	set_variable = {
+		name = omni_arena_last_damage
+		value = {
+			value = scope:omni_arena_$STRIKER$.martial
+			subtract = scope:omni_arena_$STRUCK$.martial
+			add = 20
+			min = 13
+			max = 28
+			add = { integer_range = { min = 0 max = 6 } }
+		}
+	}
+	if = {
+		limit = { var:omni_arena_stance_$STRIKER$ = 1 }
+		change_variable = { name = omni_arena_last_damage multiply = 1.2 }
+	}
+	if = {
+		limit = { var:omni_arena_stance_$STRUCK$ = 2 }
+		change_variable = { name = omni_arena_last_damage multiply = 0.7 }
+	}
+	if = {
+		limit = { var:omni_arena_stance_$STRUCK$ = 3 }
+		change_variable = { name = omni_arena_last_damage multiply = 1.25 }
+	}
+	if = {
+		limit = { scope:omni_arena_$STRIKER$ = { var:omni_arena_weapon = 5 } }
+		change_variable = { name = omni_arena_last_damage multiply = 0.8 }
+	}
+	set_variable = { name = omni_arena_last_damage value = { value = var:omni_arena_last_damage round = yes } }
+	change_variable = { name = omni_arena_hp_$STRUCK$ subtract = var:omni_arena_last_damage }
+	# Scenes are numbered by both stances, with two tellings that take turns.
+	set_variable = {
+		name = omni_arena_scene
+		value = {
+			value = var:omni_arena_stance_$STRIKER$
+			multiply = 10
+			add = var:omni_arena_stance_$STRUCK$
+		}
+	}
+	if = {
+		limit = { omni_arena_round_is_even = yes }
+		change_variable = { name = omni_arena_scene add = 100 }
+	}
+}
+
+# Country scope. The crowd has asked for something to remember.
+omni_arena_finisher = {
+	omni_arena_scopes = yes
+	change_variable = { name = omni_arena_round add = 1 }
+	set_variable = { name = omni_arena_stance_a value = 1 }
+	set_variable = { name = omni_arena_stance_b value = var:omni_arena_next_b }
+	set_variable = { name = omni_arena_last_side value = 1 }
+	set_variable = { name = omni_arena_striker value = scope:omni_arena_a }
+	set_variable = { name = omni_arena_struck value = scope:omni_arena_b }
+	set_variable = { name = omni_arena_last_damage value = { integer_range = { min = 34 max = 42 } } }
+	change_variable = { name = omni_arena_hp_b subtract = var:omni_arena_last_damage }
+	set_variable = { name = omni_arena_scene value = 200 }
+	omni_arena_add_favor = { FAVOR = -45 }
+	omni_arena_after_blow = yes
+}
+
+omni_arena_cast = {
+	omni_arena_scopes = yes
+	scope:omni_arena_a = { omni_spell_mana_cost_effect = { BASE = 25 } }
+	change_variable = { name = omni_arena_round add = 1 }
+	set_variable = { name = omni_arena_spell_used value = 1 }
+	set_variable = { name = omni_arena_stance_a value = 1 }
+	set_variable = { name = omni_arena_stance_b value = var:omni_arena_next_b }
+	set_variable = { name = omni_arena_last_side value = 1 }
+	set_variable = { name = omni_arena_striker value = scope:omni_arena_a }
+	set_variable = { name = omni_arena_struck value = scope:omni_arena_b }
+	set_variable = { name = omni_arena_last_damage value = { integer_range = { min = 26 max = 34 } } }
+	change_variable = { name = omni_arena_hp_b subtract = var:omni_arena_last_damage }
+	set_variable = { name = omni_arena_scene value = 201 }
+	omni_arena_add_favor = { FAVOR = 6 }
+	omni_arena_after_blow = yes
+}
+
+# Country scope. Has anybody fallen?
+omni_arena_after_blow = {
+	if = {
+		limit = { var:omni_arena_hp_a < 0 }
+		set_variable = { name = omni_arena_hp_a value = 0 }
+	}
+	if = {
+		limit = { var:omni_arena_hp_b < 0 }
+		set_variable = { name = omni_arena_hp_b value = 0 }
+	}
+	if = {
+		limit = { var:omni_arena_hp_b <= 0 }
+		omni_arena_foe_down = yes
+	}
+	else_if = {
+		limit = { var:omni_arena_hp_a <= 0 }
+		if = {
+			# Once in a fight, a crowd this loud can put somebody back on their feet.
+			limit = { var:omni_arena_favor >= 75 var:omni_arena_wind_used = 0 }
+			set_variable = { name = omni_arena_wind_used value = 1 }
+			set_variable = { name = omni_arena_hp_a value = 18 }
+			set_variable = { name = omni_arena_scene value = 202 }
+			omni_arena_add_favor = { FAVOR = -20 }
+			omni_arena_foe_plans = yes
+		}
+		else = {
+			set_variable = { name = omni_arena_outcome value = 2 }
+			omni_arena_lose = { FELL = yes }
+		}
+	}
+	else_if = {
+		limit = { var:omni_arena_round >= 10 }
+		# Nobody fell. The judges look at who is still standing straight.
+		if = {
+			limit = {
+				OR = {
+					omni_arena_hp_diff > 0
+					AND = { omni_arena_hp_diff = 0 var:omni_arena_favor >= 50 }
+				}
+			}
+			set_variable = { name = omni_arena_outcome value = 3 }
+			omni_arena_win = yes
+		}
+		else = {
+			set_variable = { name = omni_arena_outcome value = 4 }
+			omni_arena_lose = { FELL = no }
+		}
+	}
+	else = { omni_arena_foe_plans = yes }
+}
+
+omni_arena_foe_down = {
+	if = {
+		limit = { var:omni_arena_bout = 1 }
+		set_variable = { name = omni_arena_outcome value = 1 }
+		omni_arena_win = yes
+	}
+	else = {
+		random_list = {
+			55 = { set_variable = { name = omni_arena_mood value = 1 } }
+			45 = { set_variable = { name = omni_arena_mood value = 2 } }
+		}
+		set_variable = { name = omni_arena_stage value = 3 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# The verdict
+# ------------------------------------------------------------------------------
+
+omni_arena_spare = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_arena_outcome value = 5 }
+	if = {
+		limit = { var:omni_arena_mood = 1 }
+		omni_arena_add_favor = { FAVOR = 15 }
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 3 } }
+	}
+	else = { omni_arena_add_favor = { FAVOR = -10 } }
+	omni_arena_win = yes
+}
+
+omni_arena_kill = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_arena_outcome value = 6 }
+	if = {
+		limit = { var:omni_arena_mood = 2 }
+		omni_arena_add_favor = { FAVOR = 15 }
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 3 } }
+	}
+	else = {
+		omni_arena_add_favor = { FAVOR = -15 }
+		scope:omni_arena_a = { omni_arena_shame = { POINTS = -5 } }
+	}
+	scope:omni_arena_a = { change_variable = { name = omni_arena_kills add = 1 } }
+	omni_arena_win = yes
+}
+
+# Character scope. A mask keeps the name off the walls.
+omni_arena_popularity = {
+	if = {
+		limit = { scope:omni_arena_country = { NOT = { has_variable = omni_arena_masked } } }
+		add_popularity = {
+			value = $POINTS$
+			multiply = scope:omni_arena_country.var:omni_arena_renown
+			round = yes
+		}
+	}
+}
+
+# Character scope. Shame travels no further than it has to.
+omni_arena_shame = {
+	if = {
+		limit = { scope:omni_arena_country = { NOT = { has_variable = omni_arena_masked } } }
+		add_popularity = $POINTS$
+	}
+}
+
+# Country scope. The fighter's family hears about it, and the further away it was, the better the story.
+omni_arena_family_prestige = {
+	if = {
+		limit = {
+			NOT = { has_variable = omni_arena_masked }
+			scope:omni_arena_a = { exists = family }
+		}
+		set_variable = {
+			name = omni_arena_prestige
+			value = { value = $POINTS$ multiply = var:omni_arena_renown round = yes }
+		}
+		scope:omni_arena_a.family = { add_prestige = scope:omni_arena_country.var:omni_arena_prestige }
+	}
+}
+
+# Country scope. A good guest is remembered, and so is a guest who killed the champion.
+omni_arena_host_opinion = {
+	if = {
+		limit = { has_variable = omni_arena_abroad }
+		if = {
+			limit = {
+				var:omni_arena_bout = 3
+				var:omni_arena_outcome = 6
+				NOT = { has_variable = omni_arena_defending }
+			}
+			set_variable = { name = omni_arena_opinion value = 3 }
+			scope:omni_arena_ground.owner = {
+				trigger_event = { id = omni_arena.25 }
+			}
+		}
+		else_if = {
+			limit = { var:omni_arena_bout = 3 }
+			set_variable = { name = omni_arena_opinion value = 2 }
+			scope:omni_arena_ground.owner = {
+				trigger_event = { id = omni_arena.25 }
+			}
+		}
+		else = {
+			set_variable = { name = omni_arena_opinion value = 1 }
+			scope:omni_arena_ground.owner = {
+				trigger_event = { id = omni_arena.25 }
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# After the fight
+# ------------------------------------------------------------------------------
+
+# Country scope.
+omni_arena_win = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_arena_purse value = omni_arena_full_purse }
+	scope:omni_arena_a = {
+		add_gold = { value = scope:omni_arena_country.var:omni_arena_purse }
+		change_variable = { name = omni_arena_wins add = 1 }
+	}
+	if = {
+		limit = { var:omni_arena_stake > 0 var:omni_arena_dive = 0 }
+		set_variable = {
+			name = omni_arena_payout
+			value = { value = var:omni_arena_stake multiply = var:omni_arena_odds_a round = yes }
+		}
+		scope:omni_arena_a = { add_gold = { value = scope:omni_arena_country.var:omni_arena_payout } }
+	}
+	if = {
+		limit = { var:omni_arena_bout = 1 }
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 2 } }
+		omni_arena_roll_growth = { CHANCE = 8 }
+		omni_arena_roll_loot = { CHANCE = 20 COMMON = 55 UNCOMMON = 30 RARE = 15 }
+	}
+	else_if = {
+		limit = { var:omni_arena_bout = 2 }
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 4 } }
+		omni_arena_family_prestige = { POINTS = 10 }
+		omni_arena_roll_growth = { CHANCE = 14 }
+		omni_arena_roll_loot = { CHANCE = 40 COMMON = 45 UNCOMMON = 35 RARE = 20 }
+	}
+	else_if = {
+		limit = { var:omni_arena_bout = 3 }
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 8 } }
+		omni_arena_roll_growth = { CHANCE = 22 }
+		omni_arena_roll_loot = { CHANCE = 100 COMMON = 30 UNCOMMON = 40 RARE = 30 }
+	}
+	else = {
+		scope:omni_arena_a = { omni_arena_popularity = { POINTS = 5 } }
+		omni_arena_roll_growth = { CHANCE = 10 }
+	}
+	if = {
+		limit = { var:omni_arena_hp_a < 30 }
+		omni_arena_roll_wound = { WOUNDED = 12 MAIMED = 0 EYE = 0 }
+	}
+	scope:omni_arena_a = { omni_record_fight = yes }
+	omni_arena_settle_foe = yes
+	omni_arena_host_opinion = yes
+	omni_arena_leave_masked = yes
+	set_variable = { name = omni_arena_stage value = 4 }
+}
+
+# Country scope. What becomes of the fighter who lost to us.
+omni_arena_settle_foe = {
+	if = {
+		limit = { var:omni_arena_bout = 3 }
+		omni_arena_take_title = yes
+	}
+	if = {
+		limit = { var:omni_arena_outcome = 6 }
+		scope:omni_arena_b = {
+			if = {
+				limit = { OR = { is_general = yes is_admiral = yes } }
+				remove_command = yes
+			}
+			scope:omni_arena_a = { save_scope_as = omni_arena_killer }
+			trigger_event = { id = omni_arena.24 }
+		}
+	}
+	else = {
+		scope:omni_arena_b = {
+			omni_record_fight = yes
+			add_martial = 1
+		}
+		# Half of them leave for another city, and a stranger has the place the next time we visit.
+		if = {
+			limit = { OR = { var:omni_arena_bout = 1 var:omni_arena_bout = 2 } }
+			random = {
+				chance = 50
+				if = {
+					limit = { var:omni_arena_bout = 1 }
+					scope:omni_arena_ground = { omni_arena_forget = { VAR = omni_arena_pitman } }
+				}
+				else = { scope:omni_arena_ground = { omni_arena_forget = { VAR = omni_arena_contender } } }
+				scope:omni_arena_b = { omni_arena_retire = yes }
+			}
+		}
+	}
+	# A captive who was spared goes back to the cells.
+}
+
+# Character scope. Only fighters an arena found for itself are ever cleared away, and never one who has found other work.
+omni_arena_retire = {
+	if = {
+		limit = {
+			is_ruler = no
+			is_general = no
+			is_admiral = no
+			is_governor = no
+			has_any_office = no
+			is_married = no
+			NOT = { any_child = { always = yes } }
+		}
+		set_variable = omni_arena_retiring
+		trigger_event = { id = omni_arena.21 days = 2 }
+	}
+}
+
+# Country scope.
+omni_arena_take_title = {
+	if = {
+		limit = { has_variable = omni_arena_defending }
+		set_variable = { name = omni_arena_crown value = 2 }
+		scope:omni_arena_ground = {
+			omni_arena_forget = { VAR = omni_arena_challenger }
+			if = {
+				limit = { has_variable = omni_arena_defenses }
+				change_variable = { name = omni_arena_defenses add = 1 }
+			}
+			else = { set_variable = { name = omni_arena_defenses value = 1 } }
+		}
+		omni_arena_family_prestige = { POINTS = 50 }
+	}
+	# A mask can't hold a title, so the arena will have to find a new champion.
+	else_if = {
+		limit = { has_variable = omni_arena_masked }
+		scope:omni_arena_b = { omni_arena_lose_title = yes }
+		scope:omni_arena_ground = { omni_arena_forget = { VAR = omni_arena_champion } }
+	}
+	else = {
+		set_variable = { name = omni_arena_crown value = 1 }
+		scope:omni_arena_b = { omni_arena_lose_title = yes }
+		scope:omni_arena_ground = {
+			set_variable = { name = omni_arena_champion value = scope:omni_arena_a }
+			omni_arena_forget = { VAR = omni_arena_defenses }
+			if = {
+				limit = { NOT = { has_province_modifier = omni_arena_home_of_champion } }
+				add_province_modifier = { name = omni_arena_home_of_champion duration = 3650 }
+			}
+		}
+		scope:omni_arena_a = {
+			add_to_variable_list = { name = omni_arena_title_cities target = scope:omni_arena_ground }
+			if = {
+				limit = { NOT = { has_character_modifier = omni_arena_champion_mod } }
+				add_character_modifier = { name = omni_arena_champion_mod duration = -1 }
+			}
+			omni_arena_count_lands = yes
+		}
+		omni_arena_family_prestige = { POINTS = 100 }
+	}
+}
+
+# Character scope. A fighter may hold the title in several cities. This gives up the one in scope:omni_arena_ground.
+omni_arena_lose_title = {
+	if = {
+		limit = {
+			is_alive = yes
+			is_target_in_variable_list = { name = omni_arena_title_cities target = scope:omni_arena_ground }
+		}
+		remove_list_variable = { name = omni_arena_title_cities target = scope:omni_arena_ground }
+		if = {
+			limit = {
+				NOT = { any_in_list = { variable = omni_arena_title_cities always = yes } }
+				has_character_modifier = omni_arena_champion_mod
+			}
+			remove_character_modifier = omni_arena_champion_mod
+		}
+		omni_arena_count_lands = yes
+	}
+}
+
+# Character scope. In how many foreign countries does this fighter hold a title? Counted afresh each time a title
+# changes hands, because cities change hands as well.
+omni_arena_count_lands = {
+	save_scope_as = omni_arena_holder
+	if = {
+		limit = { has_variable_list = omni_arena_lands }
+		clear_variable_list = omni_arena_lands
+	}
+	set_variable = { name = omni_arena_lands_held value = 0 }
+	every_in_list = {
+		variable = omni_arena_title_cities
+		limit = {
+			exists = owner
+			NOT = { owner = scope:omni_arena_holder.employer }
+		}
+		owner = { save_scope_as = omni_arena_land }
+		scope:omni_arena_holder = {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = omni_arena_lands target = scope:omni_arena_land } } }
+				add_to_variable_list = { name = omni_arena_lands target = scope:omni_arena_land }
+				change_variable = { name = omni_arena_lands_held add = 1 }
+			}
+		}
+	}
+	omni_arena_abroad_rank = { RANK = 1 }
+	omni_arena_abroad_rank = { RANK = 2 }
+	omni_arena_abroad_rank = { RANK = 3 }
+	omni_arena_abroad_rank = { RANK = 4 }
+	if = {
+		limit = { var:omni_arena_lands_held >= 5 }
+		if = {
+			limit = { NOT = { has_character_modifier = omni_arena_abroad_5 } }
+			add_character_modifier = { name = omni_arena_abroad_5 duration = -1 }
+		}
+	}
+	else_if = {
+		limit = { has_character_modifier = omni_arena_abroad_5 }
+		remove_character_modifier = omni_arena_abroad_5
+	}
+	# The world tour. Once earned, the name is never taken back.
+	if = {
+		limit = { var:omni_arena_lands_held >= 5 NOT = { has_variable = omni_arena_toured } }
+		set_variable = omni_arena_toured
+		add_nickname = OMNI_MASTER_OF_FIVE_GATES
+		omni_announce_fight_honor = { EVENT = omni_arena.13 }
+	}
+}
+
+omni_arena_abroad_rank = {
+	if = {
+		limit = { var:omni_arena_lands_held = $RANK$ }
+		if = {
+			limit = { NOT = { has_character_modifier = omni_arena_abroad_$RANK$ } }
+			add_character_modifier = { name = omni_arena_abroad_$RANK$ duration = -1 }
+		}
+	}
+	else_if = {
+		limit = { has_character_modifier = omni_arena_abroad_$RANK$ }
+		remove_character_modifier = omni_arena_abroad_$RANK$
+	}
+}
+
+# Country scope. FELL is yes when our fighter was beaten down, and no for the judges or a surrender.
+omni_arena_lose = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_arena_roll value = { integer_range = { min = 1 max = 100 } } }
+	if = {
+		limit = {
+			always = $FELL$
+			var:omni_arena_dive = 0
+			var:omni_arena_roll <= omni_arena_doom
+		}
+		set_variable = { name = omni_arena_outcome value = 7 }
+	}
+	# The bookmaker pays before anybody asks questions.
+	if = {
+		limit = { var:omni_arena_dive = 1 var:omni_arena_stake > 0 }
+		set_variable = {
+			name = omni_arena_payout
+			value = { value = var:omni_arena_stake multiply = var:omni_arena_odds_b round = yes }
+		}
+		scope:omni_arena_a = { add_gold = { value = scope:omni_arena_country.var:omni_arena_payout } }
+		set_variable = { name = omni_arena_roll value = { integer_range = { min = 1 max = 100 } } }
+		if = {
+			limit = { var:omni_arena_roll <= omni_arena_suspicion }
+			set_variable = { name = omni_arena_caught value = 1 }
+			scope:omni_arena_a = {
+				add_popularity = -20
+				add_corruption = 10
+				set_variable = { name = omni_arena_rest days = 730 }
+			}
+		}
+	}
+	if = {
+		limit = { has_variable = omni_arena_defending }
+		set_variable = { name = omni_arena_crown value = 3 }
+		scope:omni_arena_a = { omni_arena_lose_title = yes }
+		scope:omni_arena_ground = {
+			set_variable = { name = omni_arena_champion value = scope:omni_arena_b }
+			omni_arena_forget = { VAR = omni_arena_challenger }
+			omni_arena_forget = { VAR = omni_arena_defenses }
+		}
+	}
+	scope:omni_arena_b = {
+		change_variable = { name = omni_arena_wins add = 1 }
+		add_martial = 1
+		omni_record_fight = yes
+	}
+	# A captive who wins in front of a crowd has to be let go.
+	if = {
+		limit = { var:omni_arena_bout = 4 scope:omni_arena_b = { prisoner = yes } }
+		release_prisoner = { target = scope:omni_arena_b }
+	}
+	if = {
+		limit = { var:omni_arena_outcome = 7 }
+		scope:omni_arena_b = { change_variable = { name = omni_arena_kills add = 1 } }
+		scope:omni_arena_a = {
+			if = {
+				limit = { OR = { is_general = yes is_admiral = yes } }
+				remove_command = yes
+			}
+			scope:omni_arena_b = { save_scope_as = omni_arena_killer }
+			trigger_event = { id = omni_arena.24 }
+		}
+	}
+	else = {
+		scope:omni_arena_a = { omni_arena_shame = { POINTS = -2 } }
+		if = {
+			limit = { always = $FELL$ var:omni_arena_bout = 1 }
+			omni_arena_roll_wound = { WOUNDED = 20 MAIMED = 0 EYE = 0 }
+		}
+		else_if = {
+			limit = { always = $FELL$ }
+			omni_arena_roll_wound = { WOUNDED = 40 MAIMED = 5 EYE = 3 }
+		}
+		scope:omni_arena_a = { omni_record_fight = yes }
+		omni_arena_leave_masked = yes
+	}
+	set_variable = { name = omni_arena_stage value = 4 }
+}
+
+omni_arena_give_up = {
+	set_variable = { name = omni_arena_outcome value = 8 }
+	omni_arena_lose = { FELL = no }
+}
+
+# Country scope. 1 wounded, 2 maimed, 3 lost an eye. Nobody is given an injury they already have.
+omni_arena_roll_wound = {
+	set_variable = { name = omni_arena_roll value = { integer_range = { min = 1 max = 100 } } }
+	set_variable = { name = omni_arena_maimed_roll value = var:omni_arena_roll }
+	change_variable = { name = omni_arena_maimed_roll subtract = 90 }
+	if = {
+		limit = {
+			var:omni_arena_roll <= $EYE$
+			scope:omni_arena_a = { NOR = { has_trait = one_eyed has_trait = blind } }
+		}
+		set_variable = { name = omni_arena_wound value = 3 }
+		scope:omni_arena_a = { trigger_event = { id = omni_arena.22 } }
+	}
+	else_if = {
+		limit = {
+			var:omni_arena_maimed_roll > 0
+			var:omni_arena_maimed_roll <= $MAIMED$
+			scope:omni_arena_a = { NOT = { has_trait = maimed } }
+		}
+		set_variable = { name = omni_arena_wound value = 2 }
+		scope:omni_arena_a = { trigger_event = { id = omni_arena.22 } }
+	}
+	else_if = {
+		limit = {
+			var:omni_arena_roll <= $WOUNDED$
+			scope:omni_arena_a = { NOT = { has_trait = wounded } }
+		}
+		set_variable = { name = omni_arena_wound value = 1 }
+		scope:omni_arena_a = { trigger_event = { id = omni_arena.22 } }
+	}
+	remove_variable = omni_arena_maimed_roll
+}
+
+omni_arena_roll_growth = {
+	if = {
+		limit = { scope:omni_arena_a = { martial < 16 } }
+		random = {
+			chance = $CHANCE$
+			set_variable = { name = omni_arena_grew value = 1 }
+			scope:omni_arena_a = { add_martial = 1 }
+		}
+	}
+}
+
+# Country scope. The Adventurer's Guild finds 65 / 25 / 10. An arena prize is meant to be seen, so it does a little better.
+# The item comes from the pool of the city's own culture, and is rolled in a hidden event as guild loot is.
+omni_arena_roll_loot = {
+	random = {
+		chance = $CHANCE$
+		random_list = {
+			$COMMON$ = { set_variable = { name = omni_arena_loot value = 1 } }
+			$UNCOMMON$ = { set_variable = { name = omni_arena_loot value = 2 } }
+			$RARE$ = { set_variable = { name = omni_arena_loot value = 3 } }
+		}
+		scope:omni_arena_ground.owner = { save_scope_as = omni_arena_prize_realm }
+		scope:omni_arena_a = { trigger_event = { id = omni_arena.20 } }
+	}
+}
+
+# Country scope.
+omni_arena_leave_masked = {
+	if = {
+		limit = { has_variable = omni_arena_masked }
+		set_variable = { name = omni_arena_roll value = { integer_range = { min = 1 max = 100 } } }
+		if = {
+			limit = { var:omni_arena_roll <= omni_arena_unmasking }
+			set_variable = { name = omni_arena_unmasked value = 1 }
+			scope:omni_arena_a = {
+				if = {
+					limit = { OR = { is_general = yes is_admiral = yes } }
+					remove_command = yes
+				}
+				save_scope_as = omni_arena_unmasked_fighter
+			}
+			scope:omni_arena_ground.owner = { imprison = { target = scope:omni_arena_unmasked_fighter } }
+		}
+	}
+}
+
+# scope:omni_city_visitor. Saves the city whose Entertainment District is being visited.
+omni_save_visited_circus_city = {
+	scope:omni_city_visitor = {
+		if = {
+			limit = {
+				exists = location
+				location = { has_building = circus_building owner = scope:omni_city_visitor.employer }
+			}
+			location = { save_scope_as = omni_tournament_city }
+		}
+		else = {
+			random_character_unit = {
+				limit = { unit_location = { has_building = circus_building owner = scope:omni_city_visitor.employer } }
+				unit_location = { save_scope_as = omni_tournament_city }
+			}
+		}
+	}
+}
