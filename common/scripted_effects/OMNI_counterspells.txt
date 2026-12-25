@@ -1,0 +1,434 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# Omniluxia - counterspells, overchanneling and school combos (December 2026)
+#
+# COUNTERSPELL. Every hostile battle spell (player menus, Spellbook casts and the AI ladders) runs
+# omni_counterspell_check in the CASTER scope after paying its mana and before its effect. If an enemy
+# mage commands an army or fleet at the target's location and KNOWS AN ANSWER (the same spell, or a ward of its
+# tier or higher), that mage may try to counter it. On a
+# success the caster carries omni_spell_countered until omni_counterspell_end, and the wrapped effect is
+# skipped. The counter costs half the spell's base mana and is only paid when it works.
+# Runs only at cast time: no pulse, one location, one candidate.
+# ----------------------------------------------------------------------------------------------------------------------
+
+# $TARGET$ = a character, or a unit when no commander exists. Saves where the spell lands.
+omni_counterspell_site_from_character = {
+	clear_saved_scope = omni_counter_site
+	$TARGET$ = {
+		if = {
+			limit = { any_character_unit = { OR = { is_army = yes is_navy = yes } } }
+			random_character_unit = {
+				limit = { OR = { is_army = yes is_navy = yes } }
+				unit_location = { save_scope_as = omni_counter_site }
+			}
+		}
+	}
+}
+
+# CASTER scope: AI ladders cast where the caster's own army stands.
+omni_counterspell_site_from_caster = {
+	clear_saved_scope = omni_counter_site
+	random_character_unit = {
+		limit = { OR = { is_army = yes is_navy = yes } }
+		unit_location = { save_scope_as = omni_counter_site }
+	}
+}
+
+# Battle window menu: the opposing force on screen.
+omni_counterspell_site_from_battle = {
+	clear_saved_scope = omni_counter_site
+	if = {
+		limit = { exists = scope:battle_enemy_force }
+		scope:battle_enemy_force = { unit_location = { save_scope_as = omni_counter_site } }
+	}
+	else = { omni_counterspell_site_from_caster = yes }
+}
+
+# CASTER scope. $ID$ = number in tools/spellbook/mage_duel_spells.txt, $SPELL$ = spell id,
+# $TIER$ = spell tier, $COST$ = half the spell's base mana. Decided at once; used by every player cast.
+omni_counterspell_check = {
+	omni_counterspell_find = { SPELL = $SPELL$ ID = $ID$ TIER = $TIER$ COST = $COST$ }
+	if = {
+		limit = { exists = scope:omni_counter_mage }
+		omni_counterspell_contest = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ }
+	}
+}
+
+# CASTER scope. The AI's casts. As above, but when the mage who could answer is a player's, the spell may be held
+# while the player is asked. $FULL$ = twice $COST$; $SLOT$ = omni_ai_spell_<slot>; $ASK$ = yes for the spells worth
+# a question under the default setting. A held spell looks countered to the ladder until omni_counterspell_end.
+omni_counterspell_check_ai = {
+	omni_counterspell_find = { SPELL = $SPELL$ ID = $ID$ TIER = $TIER$ COST = $COST$ }
+	if = {
+		limit = { exists = scope:omni_counter_mage omni_cs_should_ask = { ASK = $ASK$ } }
+		scope:omni_counter_mage = { remove_variable = omni_cs_must_burn }
+		omni_cs_hold = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ FULL = $FULL$ SLOT = $SLOT$ }
+	}
+	else_if = {
+		limit = { exists = scope:omni_counter_mage }
+		omni_counterspell_contest = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ }
+	}
+	# Nobody has the mana. A player's mage may still burn for it, but only ever by the player's word.
+	else_if = {
+		limit = { exists = scope:omni_counter_site exists = scope:omni_counter_caster_country }
+		scope:omni_counter_site = {
+			random_unit_in_province = {
+				limit = {
+					OR = { is_army = yes is_navy = yes }
+					unit_owner = { is_ai = no war_with = scope:omni_counter_caster_country }
+					exists = commander
+					commander = { omni_can_counter_by_burning = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ } }
+				}
+				commander = { save_scope_as = omni_counter_mage }
+			}
+		}
+		if = {
+			limit = { exists = scope:omni_counter_mage omni_cs_should_ask = { ASK = $ASK$ } }
+			# Set before the question goes out, which reads it.
+			scope:omni_counter_mage = { set_variable = { name = omni_cs_must_burn days = 4 } }
+			omni_cs_hold = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ FULL = $FULL$ SLOT = $SLOT$ }
+		}
+		else = { clear_saved_scope = omni_counter_mage }
+	}
+}
+
+# CASTER scope. Saves scope:omni_counter_mage if an enemy mage at the site can answer.
+omni_counterspell_find = {
+	remove_variable = omni_spell_countered
+	clear_saved_scope = omni_counter_mage
+	clear_saved_scope = omni_counter_caster_country
+	save_scope_as = omni_counter_caster
+	# Names the spell in counterspell and enemy-spell reports.
+	set_variable = { name = omni_cs_spell value = $ID$ days = 30 }
+	if = {
+		limit = { exists = employer }
+		employer = { save_scope_as = omni_counter_caster_country }
+	}
+	if = {
+		limit = {
+			exists = scope:omni_counter_site
+			exists = scope:omni_counter_caster_country
+		}
+		scope:omni_counter_site = {
+			random_unit_in_province = {
+				limit = {
+					OR = { is_army = yes is_navy = yes }
+					unit_owner = { war_with = scope:omni_counter_caster_country }
+					exists = commander
+					commander = { omni_can_counter_spell = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ } }
+				}
+				commander = { save_scope_as = omni_counter_mage }
+			}
+		}
+	}
+}
+
+# CASTER scope, with scope:omni_counter_mage. Both sides' weight in the roll.
+omni_counterspell_weigh = {
+	set_variable = { name = omni_cs_weight value = omni_mage_power_value days = 5 }
+	# The caster chose the moment: half again the strength, plus the spell's own tier.
+	change_variable = { name = omni_cs_weight multiply = 1.5 }
+	change_variable = { name = omni_cs_weight add = $TIER$ }
+	change_variable = { name = omni_cs_weight add = $TIER$ }
+	change_variable = { name = omni_cs_weight add = $TIER$ }
+	scope:omni_counter_mage = {
+		set_variable = { name = omni_cs_weight value = omni_mage_power_value days = 5 }
+		# A mage who knows the spell knows where to pull. Otherwise the best ward they know has to do.
+		remove_variable = omni_cs_was_taught
+		if = {
+			limit = { omni_knows_spell = { SPELL = $SPELL$ } }
+			change_variable = { name = omni_cs_weight add = 15 }
+			set_variable = { name = omni_cs_was_taught days = 4 }
+			set_variable = { name = omni_cs_answer value = scope:omni_counter_caster.var:omni_cs_spell days = 30 }
+		}
+		else = { omni_cs_pick_ward_t$TIER$ = yes }
+		set_variable = { name = omni_cd_counterspell days = 1 }
+	}
+}
+
+omni_counterspell_roll = {
+	random_list = {
+		1 = {
+			modifier = {
+				factor = scope:omni_counter_mage.var:omni_cs_weight
+				exists = scope:omni_counter_mage
+				scope:omni_counter_mage = { has_variable = omni_cs_weight }
+			}
+			set_variable = omni_spell_countered
+			scope:omni_counter_mage = { add_popularity = 1 }
+		}
+		1 = {
+			modifier = {
+				factor = scope:omni_counter_caster.var:omni_cs_weight
+				exists = scope:omni_counter_caster
+				scope:omni_counter_caster = { has_variable = omni_cs_weight }
+			}
+		}
+	}
+}
+
+# CASTER scope. Weigh, roll, and pay only for a success.
+omni_counterspell_contest = {
+	omni_counterspell_weigh = { SPELL = $SPELL$ TIER = $TIER$ }
+	omni_counterspell_roll = yes
+	if = {
+		limit = { has_variable = omni_spell_countered }
+		scope:omni_counter_mage = { omni_spell_mana_cost_effect = { BASE = $COST$ } }
+	}
+}
+
+# ----------------------------------------------------------------------------------------------------------------------
+# ASKING THE PLAYER. The spell waits up to two days for an answer to omni_counterspell.10, then lands.
+# One question at a time per country, and one held spell per caster every four days; anything else is rolled at once.
+# Targets are kept as variables on the caster, because the ladders reuse and clear their saved scopes.
+# ----------------------------------------------------------------------------------------------------------------------
+omni_cs_hold = {
+	omni_counterspell_weigh = { SPELL = $SPELL$ TIER = $TIER$ }
+	set_variable = omni_spell_countered
+	set_variable = omni_cs_held
+	set_variable = { name = omni_cs_pending days = 4 }
+	set_variable = { name = omni_cs_slot value = $SLOT$ days = 4 }
+	set_variable = { name = omni_cs_cost value = $COST$ days = 4 }
+	set_variable = { name = omni_cs_tier value = $TIER$ days = 4 }
+	omni_cs_remember = { SCOPE = omni_ai_dmg_enemy_unit }
+	omni_cs_remember = { SCOPE = omni_ai_dmg_enemy_cmdr }
+	omni_cs_remember = { SCOPE = omni_folk_enemy_unit }
+	omni_cs_remember = { SCOPE = omni_folk_enemy }
+	omni_cs_remember = { SCOPE = omni_ai_disrupt_target }
+	omni_cs_remember = { SCOPE = omni_counter_site }
+	# The player is never shown the odds, only whether the mage was taught this spell.
+	scope:omni_counter_mage = {
+		remove_variable = omni_cs_can_pour
+		if = {
+			limit = { omni_can_afford_spell = { BASE = $FULL$ } }
+			set_variable = { name = omni_cs_can_pour days = 4 }
+		}
+	}
+	scope:omni_counter_mage.employer = {
+		save_scope_as = omni_counter_mage_country
+		set_variable = { name = omni_cs_open value = scope:omni_counter_caster days = 4 }
+		trigger_event = { id = omni_counterspell.10 }
+	}
+	trigger_event = { id = omni_counterspell.12 days = 2 }
+}
+
+omni_cs_remember = {
+	remove_variable = omni_cs_v_$SCOPE$
+	if = {
+		limit = { exists = scope:$SCOPE$ }
+		set_variable = { name = omni_cs_v_$SCOPE$ value = scope:$SCOPE$ days = 4 }
+	}
+}
+
+omni_cs_restore = {
+	clear_saved_scope = $SCOPE$
+	if = {
+		limit = { has_variable = omni_cs_v_$SCOPE$ exists = var:omni_cs_v_$SCOPE$ }
+		var:omni_cs_v_$SCOPE$ = { save_scope_as = $SCOPE$ }
+		remove_variable = omni_cs_v_$SCOPE$
+	}
+}
+
+# CASTER scope. The held spell takes effect, once.
+omni_cs_land = {
+	if = {
+		limit = { has_variable = omni_cs_slot is_alive = yes prisoner = no exists = employer }
+		save_scope_as = omni_spell_damage_caster
+		save_scope_as = omni_counter_caster
+		employer = { save_scope_as = caster_country }
+		omni_cs_restore = { SCOPE = omni_ai_dmg_enemy_unit }
+		omni_cs_restore = { SCOPE = omni_ai_dmg_enemy_cmdr }
+		omni_cs_restore = { SCOPE = omni_folk_enemy_unit }
+		omni_cs_restore = { SCOPE = omni_folk_enemy }
+		omni_cs_restore = { SCOPE = omni_ai_disrupt_target }
+		omni_cs_land_slot = yes
+	}
+	remove_variable = omni_cs_slot
+}
+
+# COUNTRY scope, from the options of omni_counterspell.10. Each does nothing if the spell has already landed.
+omni_cs_answer_let_through = {
+	if = {
+		limit = { omni_cs_question_open = yes }
+		remove_variable = omni_cs_open
+		scope:omni_counter_caster = { omni_cs_land = yes }
+	}
+}
+
+omni_cs_answer_counter = {
+	if = {
+		limit = { omni_cs_question_open = yes }
+		remove_variable = omni_cs_open
+		if = {
+			limit = { scope:omni_counter_mage = { is_alive = yes prisoner = no } }
+			scope:omni_counter_caster = {
+				remove_variable = omni_spell_countered
+				omni_counterspell_roll = yes
+				if = {
+					limit = { has_variable = omni_spell_countered }
+					remove_variable = omni_cs_slot
+					scope:omni_counter_mage = { omni_cs_pay_held = yes }
+					omni_counterspell_end = yes
+				}
+				else = { omni_cs_land = yes }
+			}
+		}
+		else = { scope:omni_counter_caster = { omni_cs_land = yes } }
+	}
+}
+
+# Twice the mana, half of it lost whatever happens, for a better roll.
+omni_cs_answer_pour = {
+	if = {
+		limit = { omni_cs_question_open = yes }
+		scope:omni_counter_mage = {
+			omni_cs_pay_held = yes
+			change_variable = { name = omni_cs_weight add = 25 }
+		}
+		omni_cs_answer_counter = yes
+	}
+}
+
+omni_cs_answer_burn = {
+	if = {
+		limit = { omni_cs_question_open = yes }
+		scope:omni_counter_mage = {
+			omni_overchannel_effect = yes
+			save_scope_as = omni_overchannel_mage
+		}
+		trigger_event = { id = omni_counterspell.3 }
+		omni_cs_answer_counter = yes
+	}
+}
+
+# CHARACTER scope: half the held spell's base mana.
+omni_cs_pay_held = {
+	omni_spell_mana_cost_effect = { BASE = scope:omni_counter_caster.var:omni_cs_cost }
+}
+
+# CASTER scope. Reports the counter, clears the flag, and sometimes turns the clash into a duel.
+omni_counterspell_end = {
+	if = {
+		limit = {
+			has_variable = omni_spell_countered
+			# Held, not countered: the player is being asked.
+			NOT = { has_variable = omni_cs_held }
+			exists = scope:omni_counter_mage
+			scope:omni_counter_mage = { exists = employer }
+			exists = scope:omni_counter_caster_country
+		}
+		scope:omni_counter_mage.employer = {
+			save_scope_as = omni_counter_mage_country
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_counterspell.1 }
+			}
+		}
+		if = {
+			limit = { scope:omni_counter_caster_country = { is_ai = no } }
+			scope:omni_counter_caster_country = { trigger_event = { id = omni_counterspell.2 } }
+		}
+		omni_md_offer_from_clash = yes
+	}
+	remove_variable = omni_spell_countered
+	remove_variable = omni_cs_held
+}
+
+# ----------------------------------------------------------------------------------------------------------------------
+# OVERCHANNELING. CHARACTER scope. A mage short of mana burns their own strength for it.
+# The first time in 90 days is a real gamble; a second within that time is a desperate one.
+# ----------------------------------------------------------------------------------------------------------------------
+omni_overchannel_effect = {
+	change_character_magic = { VALUE = 75 }
+	if = {
+		limit = { NOT = { has_variable = omni_overchannel_strain } }
+		random_list = {
+			50 = { add_health = -3 }
+			30 = { add_health = -8 }
+			14 = { omni_mana_sickness_effect = yes }
+			5 = {
+				add_health = -10
+				if = { limit = { NOT = { has_trait = wounded } } add_trait = wounded }
+			}
+			1 = { omni_mana_death_effect = yes }
+		}
+	}
+	else = {
+		random_list = {
+			30 = { add_health = -8 }
+			25 = { add_health = -15 }
+			25 = { omni_mana_sickness_effect = yes }
+			10 = {
+				add_health = -15
+				if = { limit = { NOT = { has_trait = wounded } } add_trait = wounded }
+			}
+			10 = { omni_mana_death_effect = yes }
+		}
+	}
+	if = {
+		limit = { is_alive = yes }
+		set_variable = { name = omni_overchannel_strain days = 90 }
+	}
+}
+
+# A year of mana sickness. Removed by me_zorgo_magic_focus.27.
+omni_mana_sickness_effect = {
+	if = {
+		limit = { NOT = { has_trait = magical_sickness_trait } exists = employer }
+		force_add_trait = magical_sickness_trait
+		save_scope_as = foolish_mage
+		employer = { trigger_event = { id = me_zorgo_magic_focus.27 days = 365 } }
+	}
+	else = { add_health = -10 }
+}
+
+omni_mana_death_effect = {
+	remove_command = yes
+	death = { death_reason = death_mana }
+}
+
+# Player menus. COUNTRY scope; $MAGE$ is the caster, $EVENT$ the menu to reopen.
+omni_overchannel_from_menu = {
+	$MAGE$ = {
+		omni_overchannel_effect = yes
+		save_scope_as = omni_overchannel_mage
+	}
+	trigger_event = { id = omni_counterspell.3 }
+	if = {
+		limit = { $MAGE$ = { is_alive = yes } }
+		trigger_event = { id = $EVENT$ }
+	}
+}
+
+# ----------------------------------------------------------------------------------------------------------------------
+# SCHOOL COMBOS. UNIT scope, right after a strike lands. The setup hex is consumed by the finisher.
+#   pinned  = Mudbind, Frostbite Wind, Glacial Tomb          -> Meteor Strike, Cataclysmic Eruption
+#   exposed = Blinding Flash, Gravity Well                   -> Death Ray, Warped Flesh
+#   soaked  = Storm Wrack, Corrosive Rain                    -> Chain Lightning, Light Rays II
+#   kindled = Igniting Spark, Blighted Ground                -> Fireball, Winds of Pedentrutzu
+# ----------------------------------------------------------------------------------------------------------------------
+omni_combo_strike = {
+	if = {
+		limit = { omni_combo_$COMBO$ = yes }
+		omni_apply_spell_unit_damage = { CASTER = $CASTER$ DAMAGE = $BONUS$ }
+		omni_combo_consume_$COMBO$ = yes
+		custom_tooltip = omni_combo_$COMBO$_tt
+	}
+}
+
+omni_combo_consume_pinned = {
+	if = { limit = { has_unit_modifier = omni_mudbind_spell_mod } remove_unit_modifier = omni_mudbind_spell_mod }
+	if = { limit = { has_unit_modifier = omni_frostbite_wind_mod } remove_unit_modifier = omni_frostbite_wind_mod }
+	if = { limit = { has_unit_modifier = omni_glacial_tomb_mod } remove_unit_modifier = omni_glacial_tomb_mod }
+}
+omni_combo_consume_exposed = {
+	if = { limit = { has_unit_modifier = omni_blinding_flash_mod } remove_unit_modifier = omni_blinding_flash_mod }
+	if = { limit = { has_unit_modifier = omni_gravity_well_mod } remove_unit_modifier = omni_gravity_well_mod }
+}
+omni_combo_consume_soaked = {
+	if = { limit = { has_unit_modifier = omni_storm_wrack_spell_mod } remove_unit_modifier = omni_storm_wrack_spell_mod }
+	if = { limit = { has_unit_modifier = omni_corrosive_rain_mod } remove_unit_modifier = omni_corrosive_rain_mod }
+}
+omni_combo_consume_kindled = {
+	if = { limit = { has_unit_modifier = omni_igniting_spark_mod } remove_unit_modifier = omni_igniting_spark_mod }
+	if = { limit = { has_unit_modifier = omni_blighted_ground_mod } remove_unit_modifier = omni_blighted_ground_mod }
+}

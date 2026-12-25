@@ -52,15 +52,31 @@ omni_sync_commander_gear_layers = {
 	if = { limit = { is_target_in_variable_list = { name = equiped_item_list target = flag:item_zanis_spear } } every_character_unit = { if = { limit = { has_unit_modifier = item_zanis_spear_unit } remove_unit_modifier = item_zanis_spear_unit } if = { limit = { prev = { is_ruler = no } } add_unit_modifier = { name = item_zanis_spear_unit duration = 60 } } } }
 }
 
-# COUNTRY scope. Monthly (from omni_perf.1). Only walks characters who carry an
-# equipped-item list and currently lead a unit, so it is a handful per country.
+# COUNTRY scope. Monthly (from omni_perf.1). Iterates only armies and navies with
+# a non-ruler commander carrying equipped items instead of scanning every_character.
 omni_sync_country_commander_gear = {
-	every_character = {
+	every_army = {
 		limit = {
-			has_variable_list = equiped_item_list
-			is_ruler = no
-			any_character_unit = { OR = { is_army = yes is_navy = yes } }
+			exists = commander
+			commander = {
+				is_ruler = no
+				has_variable_list = equiped_item_list
+			}
 		}
-		omni_sync_commander_gear_layers = yes
+		commander = {
+			omni_sync_commander_gear_layers = yes
+		}
+	}
+	every_navy = {
+		limit = {
+			exists = commander
+			commander = {
+				is_ruler = no
+				has_variable_list = equiped_item_list
+			}
+		}
+		commander = {
+			omni_sync_commander_gear_layers = yes
+		}
 	}
 }

@@ -1,0 +1,692 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# Test bench for counterspells and mage duels. Console only: event omni_magic_test.1
+# Two throwaway mages, one at our court and one at a foreign court, run the same script a real battle uses.
+# No battle is needed. Nothing in the game fires any of this on its own.
+# ----------------------------------------------------------------------------------------------------------------------
+
+# COUNTRY scope. Retire the last pair and find a foreign court for the other mage.
+omni_mt_clear = {
+	if = {
+		limit = { has_variable = omni_mt_ours }
+		var:omni_mt_ours = { if = { limit = { is_alive = yes } death = { death_reason = death_magic } } }
+		remove_variable = omni_mt_ours
+	}
+	if = {
+		limit = { has_variable = omni_mt_theirs }
+		var:omni_mt_theirs = { if = { limit = { is_alive = yes } death = { death_reason = death_magic } } }
+		remove_variable = omni_mt_theirs
+	}
+	capital_scope = {
+		remove_variable = omni_mt_no_battle
+		remove_variable = omni_duel_phase
+	}
+}
+
+# $OURS$ and $THEIRS$ = novice, master or archmage.
+omni_mt_make_pair = {
+	omni_mt_clear = yes
+	save_scope_as = omni_mt_us
+	clear_saved_scope = omni_mt_them
+	random_neighbour_country = {
+		limit = { is_ai = yes has_land = yes exists = capital_scope }
+		save_scope_as = omni_mt_them
+	}
+	if = {
+		limit = { NOT = { exists = scope:omni_mt_them } }
+		random_country = {
+			limit = { is_ai = yes has_land = yes exists = capital_scope }
+			save_scope_as = omni_mt_them
+		}
+	}
+	create_character = { age = 36 culture = scope:omni_mt_us.culture religion = scope:omni_mt_us.religion save_scope_as = omni_mt_our_mage }
+	scope:omni_mt_our_mage = { omni_mt_train_$OURS$ = yes }
+	set_variable = { name = omni_mt_ours value = scope:omni_mt_our_mage }
+	scope:omni_mt_them = {
+		create_character = { age = 41 culture = scope:omni_mt_them.culture religion = scope:omni_mt_them.religion save_scope_as = omni_mt_their_mage }
+	}
+	scope:omni_mt_their_mage = { omni_mt_train_$THEIRS$ = yes }
+	set_variable = { name = omni_mt_theirs value = scope:omni_mt_their_mage }
+	omni_mt_scopes = yes
+}
+
+# COUNTRY scope. Everything the duel and counterspell scripts expect to find from a battle.
+omni_mt_scopes = {
+	save_scope_as = omni_mt_us
+	if = {
+		limit = { has_variable = omni_mt_ours }
+		var:omni_mt_ours = { save_scope_as = omni_mt_our_mage }
+	}
+	if = {
+		limit = { has_variable = omni_mt_theirs }
+		var:omni_mt_theirs = {
+			save_scope_as = omni_mt_their_mage
+			if = {
+				limit = { exists = employer }
+				employer = { save_scope_as = omni_mt_them }
+			}
+		}
+	}
+	capital_scope = {
+		save_scope_as = duel_site
+		save_scope_as = omni_counter_site
+		set_variable = omni_mt_no_battle
+	}
+}
+
+# COUNTRY scope. $FROM$ and $TO$ = our or their: who sends the challenge.
+omni_mt_start_duel = {
+	capital_scope = { set_variable = { name = omni_duel_phase value = $PHASE$ days = 30 } }
+	if = {
+		limit = { exists = scope:omni_mt_$FROM$_mage }
+		scope:omni_mt_$FROM$_mage = {
+			save_scope_as = duel_challenger
+			if = {
+				limit = { exists = employer }
+				employer = { save_scope_as = duel_challenger_country }
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_mt_$TO$_mage }
+		scope:omni_mt_$TO$_mage = {
+			save_scope_as = duel_defender
+			if = {
+				limit = { exists = employer }
+				employer = { save_scope_as = duel_defender_country }
+			}
+		}
+	}
+	trigger_event = { id = omni_mage_duel.1 }
+}
+
+omni_mt_set_mana = {
+	set_variable = { name = magic value = $VALUE$ }
+	clamp_character_magic_to_max = yes
+}
+
+# CHARACTER scope. Three grades of mage, each with Strikes, Hexes and Wards to choose from.
+omni_mt_train_novice = {
+	force_add_trait = mage_trait
+	# One school from each half, so that the introductions vary.
+	random_list = {
+		1 = { set_variable = diviner_t2_unlocked_var }
+		1 = { set_variable = hierophant_t2_unlocked_var }
+		1 = { set_variable = cleric_t2_unlocked_var }
+		1 = { set_variable = illusionist_t2_unlocked_var }
+	}
+	random_list = {
+		1 = { set_variable = elementalist_t2_unlocked_var }
+		1 = { set_variable = druid_t2_unlocked_var }
+		1 = { set_variable = necromancer_t2_unlocked_var }
+		1 = { set_variable = warlock_t2_unlocked_var }
+	}
+	omni_learn_spell = { SPELL = light_rays }
+	omni_learn_spell = { SPELL = fireball }
+	omni_learn_spell = { SPELL = blinding_flash }
+	omni_learn_spell = { SPELL = light_shields }
+	omni_mt_set_mana = { VALUE = 1000 }
+}
+
+omni_mt_train_master = {
+	force_add_trait = mage_trait
+	add_zeal = 4
+	add_finesse = 4
+	# One school from each half, so that the introductions vary.
+	random_list = {
+		1 = { set_variable = diviner_t2_unlocked_var set_variable = diviner_t3_unlocked_var }
+		1 = { set_variable = hierophant_t2_unlocked_var set_variable = hierophant_t3_unlocked_var }
+		1 = { set_variable = cleric_t2_unlocked_var set_variable = cleric_t3_unlocked_var }
+		1 = { set_variable = illusionist_t2_unlocked_var set_variable = illusionist_t3_unlocked_var }
+	}
+	random_list = {
+		1 = { set_variable = elementalist_t2_unlocked_var set_variable = elementalist_t3_unlocked_var }
+		1 = { set_variable = druid_t2_unlocked_var set_variable = druid_t3_unlocked_var }
+		1 = { set_variable = necromancer_t2_unlocked_var set_variable = necromancer_t3_unlocked_var }
+		1 = { set_variable = warlock_t2_unlocked_var set_variable = warlock_t3_unlocked_var }
+	}
+	omni_learn_spell = { SPELL = light_rays }
+	omni_learn_spell = { SPELL = fireball }
+	omni_learn_spell = { SPELL = blinding_flash }
+	omni_learn_spell = { SPELL = mudbind }
+	omni_learn_spell = { SPELL = fear_hex }
+	omni_learn_spell = { SPELL = light_shields }
+	omni_learn_spell = { SPELL = arcane_aegis }
+	omni_learn_spell = { SPELL = arcane_volley }
+	omni_learn_spell = { SPELL = light_rays_ii }
+	omni_learn_spell = { SPELL = chain_lightning }
+	omni_learn_spell = { SPELL = death_ray }
+	omni_learn_spell = { SPELL = dread_omen }
+	omni_learn_spell = { SPELL = panic_rout }
+	omni_learn_spell = { SPELL = hex }
+	omni_learn_spell = { SPELL = light_walls }
+	omni_learn_spell = { SPELL = personal_ward }
+	omni_learn_spell = { SPELL = earthen_armor }
+	omni_learn_spell = { SPELL = duel_of_wills }
+	omni_mt_set_mana = { VALUE = 1000 }
+}
+
+omni_mt_train_archmage = {
+	force_add_trait = mage_trait
+	force_add_trait = archmage_trait
+	add_zeal = 7
+	add_finesse = 7
+	# One school from each half, so that the introductions vary.
+	random_list = {
+		1 = { set_variable = diviner_t2_unlocked_var set_variable = diviner_t3_unlocked_var set_variable = diviner_t4_unlocked_var set_variable = diviner_mastered_var }
+		1 = { set_variable = hierophant_t2_unlocked_var set_variable = hierophant_t3_unlocked_var set_variable = hierophant_t4_unlocked_var set_variable = hierophant_mastered_var }
+		1 = { set_variable = cleric_t2_unlocked_var set_variable = cleric_t3_unlocked_var set_variable = cleric_t4_unlocked_var set_variable = cleric_mastered_var }
+		1 = { set_variable = illusionist_t2_unlocked_var set_variable = illusionist_t3_unlocked_var set_variable = illusionist_t4_unlocked_var set_variable = illusionist_mastered_var }
+	}
+	random_list = {
+		1 = { set_variable = elementalist_t2_unlocked_var set_variable = elementalist_t3_unlocked_var set_variable = elementalist_t4_unlocked_var set_variable = elementalist_mastered_var }
+		1 = { set_variable = druid_t2_unlocked_var set_variable = druid_t3_unlocked_var set_variable = druid_t4_unlocked_var set_variable = druid_mastered_var }
+		1 = { set_variable = necromancer_t2_unlocked_var set_variable = necromancer_t3_unlocked_var set_variable = necromancer_t4_unlocked_var set_variable = necromancer_mastered_var }
+		1 = { set_variable = warlock_t2_unlocked_var set_variable = warlock_t3_unlocked_var set_variable = warlock_t4_unlocked_var set_variable = warlock_mastered_var }
+	}
+	set_variable = { name = omni_mastered_school_count_var value = 2 }
+	omni_learn_spell = { SPELL = light_rays }
+	omni_learn_spell = { SPELL = fireball }
+	omni_learn_spell = { SPELL = blinding_flash }
+	omni_learn_spell = { SPELL = mudbind }
+	omni_learn_spell = { SPELL = fear_hex }
+	omni_learn_spell = { SPELL = light_shields }
+	omni_learn_spell = { SPELL = arcane_aegis }
+	omni_learn_spell = { SPELL = arcane_volley }
+	omni_learn_spell = { SPELL = light_rays_ii }
+	omni_learn_spell = { SPELL = chain_lightning }
+	omni_learn_spell = { SPELL = death_ray }
+	omni_learn_spell = { SPELL = dread_omen }
+	omni_learn_spell = { SPELL = panic_rout }
+	omni_learn_spell = { SPELL = hex }
+	omni_learn_spell = { SPELL = light_walls }
+	omni_learn_spell = { SPELL = personal_ward }
+	omni_learn_spell = { SPELL = earthen_armor }
+	omni_learn_spell = { SPELL = duel_of_wills }
+	omni_learn_spell = { SPELL = meteor_strike }
+	omni_learn_spell = { SPELL = spirit_bomb }
+	omni_learn_spell = { SPELL = gravity_well }
+	omni_learn_spell = { SPELL = blood_price }
+	omni_learn_spell = { SPELL = personal_ward_ii }
+	omni_learn_spell = { SPELL = arcane_aegis_ii }
+	omni_learn_spell = { SPELL = word_of_annihilation }
+	omni_learn_spell = { SPELL = chronostasis_field }
+	omni_learn_spell = { SPELL = cataclysmic_eruption }
+	omni_mt_set_mana = { VALUE = 1000 }
+}
+
+# COUNTRY scope. One spell from $FROM$ (our/their) that the other mage may answer. Same check, roll and reports as a
+# real cast; only the search for a unit on the field is skipped.
+omni_mt_cast = {
+	if = {
+		limit = { exists = scope:omni_mt_$FROM$_mage }
+		scope:omni_mt_$FROM$_mage = {
+			remove_variable = omni_spell_countered
+			save_scope_as = omni_counter_caster
+			clear_saved_scope = omni_counter_mage
+			if = {
+				limit = { exists = employer }
+				employer = { save_scope_as = omni_counter_caster_country }
+			}
+			set_variable = { name = omni_cs_spell value = $ID$ days = 30 }
+			if = {
+				limit = { exists = scope:omni_mt_$TO$_mage }
+				scope:omni_mt_$TO$_mage = {
+					remove_variable = omni_cd_counterspell
+					if = {
+						limit = { omni_can_counter_spell = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ } }
+						save_scope_as = omni_counter_mage
+					}
+				}
+			}
+			scope:omni_mt_us = { set_variable = { name = omni_mt_result value = 3 } }
+			if = {
+				limit = { exists = scope:omni_counter_mage }
+				omni_counterspell_contest = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ }
+				scope:omni_mt_us = { set_variable = { name = omni_mt_result value = 2 } }
+				if = {
+					limit = { has_variable = omni_spell_countered }
+					scope:omni_mt_us = { set_variable = { name = omni_mt_result value = 1 } }
+				}
+			}
+		}
+	}
+}
+
+# COUNTRY scope. The question a player gets when an AI spell is held. Slot 0 has no effect and reports the result.
+omni_mt_ask = {
+	remove_variable = omni_cs_open
+	if = {
+		limit = { exists = scope:omni_mt_their_mage exists = scope:omni_mt_our_mage }
+		scope:omni_mt_their_mage = {
+			save_scope_as = omni_counter_caster
+			if = {
+				limit = { exists = employer }
+				employer = { save_scope_as = omni_counter_caster_country }
+			}
+			set_variable = { name = omni_cs_spell value = $ID$ days = 30 }
+			scope:omni_mt_our_mage = { save_scope_as = omni_counter_mage }
+			omni_cs_hold = { SPELL = $SPELL$ TIER = $TIER$ COST = $COST$ FULL = $FULL$ SLOT = 0 }
+			remove_variable = omni_spell_countered
+			remove_variable = omni_cs_held
+		}
+	}
+}
+
+# COUNTRY scope. A hundred casts of Fireball at our mage, counting the ones that are countered.
+omni_mt_hundred = {
+	set_variable = { name = omni_mt_count value = 0 }
+	while = {
+		count = 100
+		omni_mt_cast = { FROM = their TO = our SPELL = fireball ID = 3 TIER = 1 COST = 15 }
+		if = {
+			limit = { has_variable = omni_mt_result var:omni_mt_result = 1 }
+			change_variable = { name = omni_mt_count add = 1 }
+		}
+		if = {
+			limit = { exists = scope:omni_mt_their_mage }
+			scope:omni_mt_their_mage = { remove_variable = omni_spell_countered }
+		}
+		if = {
+			limit = { exists = scope:omni_mt_our_mage }
+			scope:omni_mt_our_mage = {
+				omni_mt_set_mana = { VALUE = 1000 }
+				add_popularity = -1
+			}
+		}
+	}
+}
+
+# COUNTRY scope. Shows one ending without fighting for it. $WIN$ and $LOSE$ = our or their.
+omni_mt_show_ending = {
+	omni_mt_reader_scopes = yes
+	if = {
+		limit = { exists = scope:omni_mt_$WIN$_mage }
+		scope:omni_mt_$WIN$_mage = { save_scope_as = omni_md_winner save_scope_as = omni_md_rw }
+	}
+	if = {
+		limit = { exists = scope:omni_mt_$LOSE$_mage }
+		scope:omni_mt_$LOSE$_mage = { save_scope_as = omni_md_loser save_scope_as = omni_md_rl }
+	}
+	capital_scope = {
+		set_variable = { name = omni_md_outcome value = $OUTCOME$ days = 30 }
+		set_variable = { name = omni_md_learned days = 30 }
+	}
+	if = {
+		limit = { exists = scope:omni_md_winner }
+		scope:omni_md_winner = { set_variable = { name = omni_md_new_spell value = 3 days = 30 } }
+	}
+	if = {
+		limit = { exists = scope:omni_md_me }
+		scope:omni_md_me = { set_variable = { name = omni_md_scene value = $SCENE$ } }
+	}
+	trigger_event = { id = omni_mage_duel.3 }
+}
+
+omni_mt_reader_scopes = {
+	omni_mt_scopes = yes
+	if = {
+		limit = { exists = scope:omni_mt_our_mage }
+		scope:omni_mt_our_mage = {
+			save_scope_as = omni_md_me
+			save_scope_as = omni_md_rw
+			set_variable = { name = omni_md_told value = 1 }
+			set_variable = { name = omni_md_focus value = 2 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_scene value = 1 }
+			set_variable = { name = omni_mt_page value = 0 }
+			set_variable = { name = omni_md_school value = 1 }
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_mt_their_mage }
+		scope:omni_mt_their_mage = {
+			save_scope_as = omni_md_foe
+			save_scope_as = omni_md_rl
+			set_variable = { name = omni_md_told value = 27 }
+			set_variable = { name = omni_md_focus value = 1 }
+			set_variable = { name = omni_md_school value = 1 }
+		}
+	}
+}
+
+# COUNTRY scope, reader event omni_mage_duel.4. Eight opening pages (all openings and schools), then every exchange twice.
+omni_mt_next_page = {
+	scope:omni_md_me = {
+		change_variable = { name = omni_mt_page add = 1 }
+		if = {
+			limit = { var:omni_mt_page >= 38 }
+			set_variable = { name = omni_mt_page value = 0 }
+		}
+	}
+	if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 0 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 1 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 1 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 1 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 1 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 2 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 2 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 2 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 2 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 3 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 3 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 3 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 3 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 4 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 4 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 4 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 4 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 1 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 5 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 5 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 5 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 2 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 6 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 6 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 6 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 3 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 7 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 7 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 7 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 4 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 1 }
+			set_variable = { name = omni_md_school value = 8 }
+		}
+		scope:omni_md_foe = { set_variable = { name = omni_md_school value = 8 } }
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 8 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 11 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 9 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 11 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 10 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 12 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 11 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 12 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 12 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 13 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 6 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 13 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 13 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 14 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 21 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 15 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 21 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 16 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 22 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 17 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 22 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 6 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 18 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 23 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 19 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 23 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 20 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 31 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 21 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 31 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 22 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 32 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 6 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 23 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 32 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 24 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 33 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 25 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 33 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 26 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 101 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 27 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 101 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 6 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 28 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 102 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 29 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 102 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 30 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 103 }
+			set_variable = { name = omni_md_alt value = 0 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 31 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 103 }
+			set_variable = { name = omni_md_alt value = 1 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 32 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 14 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 33 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 24 }
+			set_variable = { name = omni_md_round value = 3 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 34 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 34 }
+			set_variable = { name = omni_md_round value = 4 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 35 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 41 }
+			set_variable = { name = omni_md_round value = 5 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 36 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 44 }
+			set_variable = { name = omni_md_round value = 6 }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_mt_page = 37 } }
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = 104 }
+			set_variable = { name = omni_md_round value = 2 }
+		}
+	}
+}
+
+# CHARACTER scope: no wards at all.
+omni_mt_forget_wards = {
+	remove_variable = light_shields_known_var
+	remove_variable = arcane_aegis_known_var
+	remove_variable = hearth_ward_known_var
+	remove_variable = light_walls_known_var
+	remove_variable = light_shields_ii_known_var
+	remove_variable = personal_ward_known_var
+	remove_variable = soul_armor_known_var
+	remove_variable = earthen_armor_known_var
+	remove_variable = arboreal_armor_known_var
+	remove_variable = illusion_walls_known_var
+	remove_variable = personal_ward_ii_known_var
+	remove_variable = arcane_aegis_ii_known_var
+}

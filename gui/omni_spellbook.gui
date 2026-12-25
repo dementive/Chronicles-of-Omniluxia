@@ -478,13 +478,13 @@ types OmniSpellbook {
                 position = { 24 54 }
                 blockoverride "PortraitSize" { size = { 52 78 } }
                 pop_out = no
-                visible = "[Not( Or( Or( Or( Character.MakeScope.Var('omni_dragon_sovereign').IsSet, Character.MakeScope.Var('omni_dragon_descendant').IsSet ), Or( Character.MakeScope.Var('omni_wild_dragon_self').IsSet, Character.MakeScope.Var('omni_dracolich').IsSet ) ), And( Not( Character.IsAlive ), And( Character.IsValid, GetScriptedGui('omni_dead_dragon_portrait').IsShown( GuiScope.SetRoot( GetProvince('(int32)2706').MakeScope ).AddScope( 'target', Character.MakeScope ).End ) ) ) ) )]"
+                visible = "[Not( Character.MakeScope.Var('omni_dracolich').IsSet )]"
             }
             icon = {
                 position = { 24 54 }
                 size = { 52 78 }
                 texture = "[GetCharacterBackgroundIcon( Character.Self, Character.GetLocation.GetTerrain )]"
-                visible = "[Or( Or( Or( Character.MakeScope.Var('omni_dragon_sovereign').IsSet, Character.MakeScope.Var('omni_dragon_descendant').IsSet ), Or( Character.MakeScope.Var('omni_wild_dragon_self').IsSet, Character.MakeScope.Var('omni_dracolich').IsSet ) ), And( Not( Character.IsAlive ), And( Character.IsValid, GetScriptedGui('omni_dead_dragon_portrait').IsShown( GuiScope.SetRoot( GetProvince('(int32)2706').MakeScope ).AddScope( 'target', Character.MakeScope ).End ) ) ) )]"
+                visible = "[Character.MakeScope.Var('omni_dracolich').IsSet]"
                 alwaystransparent = yes
 
                 icon = {
@@ -496,6 +496,7 @@ types OmniSpellbook {
             omni_dragon_face = {
                 position = { 24 54 }
                 size = { 52 78 }
+                visible = "[Character.MakeScope.Var('omni_dracolich').IsSet]"
             }
             textbox = {
                 position = { 82 57 } size = { 137 42 }
@@ -1133,6 +1134,60 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # fast_march
+                    position = { 588 47 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_fast_march')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/diviner_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_fast_march').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_fast_march').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_fast_march').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_fast_march" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_fast_march').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/diviner_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_cast_fast_march').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_fast_march').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'fast_march')]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_fast_march" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_fast_march').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_fast_march_tt'), Concatenate( Localize('omni_sb_spell_fast_march_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_fast_march').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/diviner_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_fast_march" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # battle_hymn
                     position = { 20 256 }
                     datacontext = "[GetScriptedGui('omni_sb_known_battle_hymn')]"
@@ -1540,6 +1595,7 @@ types OmniSpellbook {
                     }
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_exorcism_ii').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
                         visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         omni_sb_tree_node = {
                             size = { 132 54 }
@@ -1614,6 +1670,110 @@ types OmniSpellbook {
                             visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
                             blockoverride "Cast_action" { enabled = no }
                             blockoverride "Spell_name" { text = "omni_sb_known_name_chain_lightning" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # dread_omen
+                    position = { 446 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_dread_omen')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/hierophant_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_dread_omen').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_dread_omen').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_dread_omen').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_dread_omen" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_dread_omen').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/hierophant_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_dread_omen" }
+                            tooltip = "omni_sb_cast_dread_omen_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/hierophant_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_dread_omen" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # duel_of_wills
+                    position = { 588 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_duel_of_wills')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/hierophant_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_duel_of_wills').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_duel_of_wills').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_duel_of_wills').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_duel_of_wills" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_duel_of_wills').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/hierophant_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_duel_of_wills" }
+                            tooltip = "omni_sb_cast_duel_of_wills_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/hierophant_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_duel_of_wills" }
                             tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         }
                     }
@@ -2472,9 +2632,9 @@ types OmniSpellbook {
                         scrollbar_vertical = { using = VerticalScrollBar }
                         scrollwidget = {
                             widget = {
-                                size = { 882 807 }
+                                size = { 882 887 }
                     icon = {
-                        size = { 884 720 }
+                        size = { 884 800 }
                         texture = "gfx/interface/omniluxia/spell_tree_aldic.dds"
                         alwaystransparent = yes
                     }
@@ -2491,19 +2651,19 @@ types OmniSpellbook {
                         tooltip = "omni_sb_tree_tier_2_tt"
                     }
                     textbox = {
-                        position = { 20 430 } size = { 560 24 }
+                        position = { 20 510 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_3').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_3_open', 'omni_sb_tier_3_locked' )]"
                         tooltip = "omni_sb_tree_tier_3_tt"
                     }
                     textbox = {
-                        position = { 20 609 } size = { 560 24 }
+                        position = { 20 689 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_4').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_4_open', 'omni_sb_tier_4_locked' )]"
                         tooltip = "omni_sb_tree_tier_4_tt"
                     }
                     widget = {
-                        position = { 341 585 } size = { 200 29 }
+                        position = { 341 665 } size = { 200 29 }
                         tooltip = "omni_sb_req_aldic_t3_count_tt"
                         background = {
                             texture = "gfx/interface/base_parts/background_black_texture.dds"
@@ -3106,7 +3266,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # healing_light_ii
-                    position = { 446 336 }
+                    position = { 446 416 }
                     datacontext = "[GetScriptedGui('omni_sb_known_healing_light_ii')]"
                     widget = {
                         size = { 132 54 }
@@ -3269,7 +3429,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # warped_flesh
-                    position = { 162 336 }
+                    position = { 162 416 }
                     datacontext = "[GetScriptedGui('omni_sb_known_warped_flesh')]"
                     widget = {
                         size = { 132 54 }
@@ -3324,7 +3484,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # corrosive_rain
-                    position = { 304 336 }
+                    position = { 162 336 }
                     datacontext = "[GetScriptedGui('omni_sb_known_corrosive_rain')]"
                     widget = {
                         size = { 132 54 }
@@ -3375,8 +3535,164 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # panic_rout
+                    position = { 304 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_panic_rout')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/illusionist_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_panic_rout').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_panic_rout').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_panic_rout').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_panic_rout" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_panic_rout').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/illusionist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_panic_rout" }
+                            tooltip = "omni_sb_cast_panic_rout_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/illusionist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_panic_rout" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # command_confusion
+                    position = { 446 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_command_confusion')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/illusionist_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_command_confusion').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_command_confusion').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_command_confusion').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_command_confusion" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_command_confusion').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/illusionist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_command_confusion" }
+                            tooltip = "omni_sb_cast_command_confusion_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/illusionist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_command_confusion" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # iron_resolve
+                    position = { 588 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_iron_resolve')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/cleric_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_iron_resolve').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_iron_resolve').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_iron_resolve').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_iron_resolve" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_iron_resolve').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/cleric_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_iron_resolve" }
+                            tooltip = "omni_sb_cast_iron_resolve_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/cleric_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_iron_resolve" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # healing_light_iii
-                    position = { 446 465 }
+                    position = { 446 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_healing_light_iii')]"
                     widget = {
                         size = { 132 54 }
@@ -3430,7 +3746,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # pestilence
-                    position = { 304 465 }
+                    position = { 304 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_pestilence')]"
                     widget = {
                         size = { 132 54 }
@@ -3485,7 +3801,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # warped_flesh_ii
-                    position = { 162 465 }
+                    position = { 162 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_warped_flesh_ii')]"
                     widget = {
                         size = { 132 54 }
@@ -3540,7 +3856,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # meteor_strike
-                    position = { 588 465 }
+                    position = { 588 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_meteor_strike')]"
                     widget = {
                         size = { 132 54 }
@@ -3593,7 +3909,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # arcane_aegis_ii
-                    position = { 730 465 }
+                    position = { 730 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_arcane_aegis_ii')]"
                     widget = {
                         size = { 132 54 }
@@ -3645,7 +3961,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # word_of_annihilation
-                    position = { 304 644 }
+                    position = { 304 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_word_of_annihilation')]"
                     widget = {
                         size = { 132 54 }
@@ -3698,7 +4014,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # dominion_of_the_mind
-                    position = { 446 644 }
+                    position = { 446 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_dominion_of_the_mind')]"
                     widget = {
                         size = { 132 54 }
@@ -3752,13 +4068,13 @@ types OmniSpellbook {
                     }
                 }
                 textbox = {
-                    position = { 18 720 } size = { 820 34 }
+                    position = { 18 800 } size = { 820 34 }
                     using = HeaderFont using = Highlight_FontColor
                     text = "omni_sb_family_traditions"
                     tooltip = "omni_sb_family_traditions_tt"
                 }
                 container = { # silver_tongue_charm
-                    position = { 18 758 }
+                    position = { 18 838 }
                     datacontext = "[GetScriptedGui('omni_sb_known_silver_tongue_charm')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -3794,7 +4110,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # mended_anima_soul
-                    position = { 228 758 }
+                    position = { 228 838 }
                     datacontext = "[GetScriptedGui('omni_sb_known_mended_anima_soul')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -3830,7 +4146,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # astral_search_soul
-                    position = { 438 758 }
+                    position = { 438 838 }
                     datacontext = "[GetScriptedGui('omni_sb_known_astral_search_soul')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -3957,9 +4273,9 @@ types OmniSpellbook {
                         scrollbar_vertical = { using = VerticalScrollBar }
                         scrollwidget = {
                             widget = {
-                                size = { 882 807 }
+                                size = { 882 887 }
                     icon = {
-                        size = { 884 720 }
+                        size = { 884 800 }
                         texture = "gfx/interface/omniluxia/spell_tree_amten.dds"
                         alwaystransparent = yes
                     }
@@ -3970,25 +4286,25 @@ types OmniSpellbook {
                         tooltip = "omni_sb_tree_tier_1_tt"
                     }
                     textbox = {
-                        position = { 20 221 } size = { 560 24 }
+                        position = { 20 301 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_2').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_2_open', 'omni_sb_tier_2_locked' )]"
                         tooltip = "omni_sb_tree_tier_2_tt"
                     }
                     textbox = {
-                        position = { 20 430 } size = { 560 24 }
+                        position = { 20 510 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_3').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_3_open', 'omni_sb_tier_3_locked' )]"
                         tooltip = "omni_sb_tree_tier_3_tt"
                     }
                     textbox = {
-                        position = { 20 609 } size = { 560 24 }
+                        position = { 20 689 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_4').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_4_open', 'omni_sb_tier_4_locked' )]"
                         tooltip = "omni_sb_tree_tier_4_tt"
                     }
                     widget = {
-                        position = { 341 585 } size = { 200 29 }
+                        position = { 341 665 } size = { 200 29 }
                         tooltip = "omni_sb_req_amten_t3_count_tt"
                         background = {
                             texture = "gfx/interface/base_parts/background_black_texture.dds"
@@ -4272,7 +4588,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # detect_minerals
-                    position = { 304 127 }
+                    position = { 446 207 }
                     datacontext = "[GetScriptedGui('omni_sb_known_detect_minerals')]"
                     widget = {
                         size = { 132 54 }
@@ -4299,6 +4615,7 @@ types OmniSpellbook {
                     }
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_detect_minerals').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
                         visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         omni_sb_tree_node = {
                             size = { 132 54 }
@@ -4311,7 +4628,7 @@ types OmniSpellbook {
                                 onclick = "[GetScriptedGui('omni_sb_cast_detect_minerals').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
                             }
                             blockoverride "Spell_name" { text = "omni_sb_known_name_detect_minerals" }
-                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_detect_minerals').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_cast_detect_minerals_tt'), Concatenate( Localize('omni_sb_spell_detect_minerals_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_detect_minerals').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                            tooltip = "[Select_CString( Not( GetScriptedGui('omni_sb_cast_detect_minerals').IsShown( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ), Localize('omni_sb_cast_detect_minerals_cooldown_tt'), Select_CString( GetScriptedGui('omni_sb_cast_detect_minerals').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_cast_detect_minerals_tt'), Concatenate( Localize('omni_sb_spell_detect_minerals_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_detect_minerals').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) ) )]"
                         }
                         omni_sb_tree_node = {
                             size = { 132 54 }
@@ -4434,7 +4751,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # plant_growth
-                    position = { 446 127 }
+                    position = { 588 207 }
                     datacontext = "[GetScriptedGui('omni_sb_known_plant_growth')]"
                     widget = {
                         size = { 132 54 }
@@ -4543,7 +4860,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # summon_animal_auxiliaries
-                    position = { 730 127 }
+                    position = { 304 127 }
                     datacontext = "[GetScriptedGui('omni_sb_known_summon_animal_auxiliaries')]"
                     widget = {
                         size = { 132 54 }
@@ -4598,7 +4915,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # frostbite_wind
-                    position = { 588 127 }
+                    position = { 446 127 }
                     datacontext = "[GetScriptedGui('omni_sb_known_frostbite_wind')]"
                     widget = {
                         size = { 132 54 }
@@ -4649,8 +4966,60 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # turn_feet_to_mud
+                    position = { 588 127 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_turn_feet_to_mud')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/elementalist_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_turn_feet_to_mud').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_turn_feet_to_mud').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_turn_feet_to_mud').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_turn_feet_to_mud" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_turn_feet_to_mud').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/elementalist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_turn_feet_to_mud" }
+                            tooltip = "omni_sb_cast_turn_feet_to_mud_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/elementalist_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_turn_feet_to_mud" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # breaching_tremor
-                    position = { 20 256 }
+                    position = { 20 336 }
                     datacontext = "[GetScriptedGui('omni_sb_known_breaching_tremor')]"
                     widget = {
                         size = { 132 54 }
@@ -4702,7 +5071,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # weathercall_growth
-                    position = { 162 256 }
+                    position = { 730 336 }
                     datacontext = "[GetScriptedGui('omni_sb_known_weathercall_growth')]"
                     widget = {
                         size = { 132 54 }
@@ -4756,7 +5125,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # migration_beacon
-                    position = { 588 256 }
+                    position = { 162 416 }
                     datacontext = "[GetScriptedGui('omni_sb_known_migration_beacon')]"
                     widget = {
                         size = { 132 54 }
@@ -4810,7 +5179,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # feast_of_ugone
-                    position = { 730 256 }
+                    position = { 304 416 }
                     datacontext = "[GetScriptedGui('omni_sb_known_feast_of_ugone')]"
                     widget = {
                         size = { 132 54 }
@@ -4865,7 +5234,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # detect_minerals_ii
-                    position = { 304 256 }
+                    position = { 304 336 }
                     datacontext = "[GetScriptedGui('omni_sb_known_detect_minerals_ii')]"
                     widget = {
                         size = { 132 54 }
@@ -4914,221 +5283,6 @@ types OmniSpellbook {
                             visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
                             blockoverride "Cast_action" { enabled = no }
                             blockoverride "Spell_name" { text = "omni_sb_known_name_detect_minerals_ii" }
-                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                }
-                container = { # rock_slide
-                    position = { 20 336 }
-                    datacontext = "[GetScriptedGui('omni_sb_known_rock_slide')]"
-                    widget = {
-                        size = { 132 54 }
-                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" {
-                                texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds"
-                                color = { 0.42 0.42 0.42 1 }
-                            }
-                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
-                            blockoverride "Spell_border" {
-                                omni_sb_learnable_border = {
-                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_rock_slide').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
-                                }
-                            }
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_learn_rock_slide').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_learn_rock_slide').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_spell_rock_slide" }
-                            tooltip = "[GetScriptedGui('omni_sb_preview_rock_slide').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                    widget = { # known: one IsShown gate, mana state only evaluated when known
-                        size = { 132 54 }
-                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_rock_slide').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
-                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            blockoverride "Cast_action" {
-                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
-                                enabled = "[GetScriptedGui('omni_sb_cast_rock_slide').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_cast_rock_slide').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_rock_slide" }
-                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_rock_slide').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_cast_rock_slide_tt'), Concatenate( Localize('omni_sb_spell_rock_slide_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_rock_slide').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
-                        }
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            blockoverride "Mana_tint" { visible = yes }
-                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                            blockoverride "Cast_action" { enabled = no }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_rock_slide" }
-                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                }
-                container = { # plant_growth_ii
-                    position = { 446 256 }
-                    datacontext = "[GetScriptedGui('omni_sb_known_plant_growth_ii')]"
-                    widget = {
-                        size = { 132 54 }
-                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" {
-                                texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds"
-                                color = { 0.42 0.42 0.42 1 }
-                            }
-                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
-                            blockoverride "Spell_border" {
-                                omni_sb_learnable_border = {
-                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
-                                }
-                            }
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_spell_plant_growth_ii" }
-                            tooltip = "[GetScriptedGui('omni_sb_preview_plant_growth_ii').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                    widget = { # known: one IsShown gate, mana state only evaluated when known
-                        size = { 132 54 }
-                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_cast_plant_growth_ii').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_cast_plant_growth_ii').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
-                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'plant_growth_ii')]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_plant_growth_ii" }
-                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_plant_growth_ii').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_plant_growth_ii_tt'), Concatenate( Localize('omni_sb_spell_plant_growth_ii_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_plant_growth_ii').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) )]"
-                        }
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            blockoverride "Mana_tint" { visible = yes }
-                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                            blockoverride "Cast_action" { enabled = no }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_plant_growth_ii" }
-                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                }
-                container = { # nature_bounty
-                    position = { 162 336 }
-                    datacontext = "[GetScriptedGui('omni_sb_known_nature_bounty')]"
-                    widget = {
-                        size = { 132 54 }
-                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" {
-                                texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds"
-                                color = { 0.42 0.42 0.42 1 }
-                            }
-                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
-                            blockoverride "Spell_border" {
-                                omni_sb_learnable_border = {
-                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_nature_bounty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
-                                }
-                            }
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_learn_nature_bounty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_learn_nature_bounty').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_spell_nature_bounty" }
-                            tooltip = "[GetScriptedGui('omni_sb_preview_nature_bounty').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                    widget = { # known: one IsShown gate, mana state only evaluated when known
-                        size = { 132 54 }
-                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_cast_nature_bounty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_cast_nature_bounty').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
-                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'nature_bounty')]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_nature_bounty" }
-                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_nature_bounty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_nature_bounty_tt'), Concatenate( Localize('omni_sb_spell_nature_bounty_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_nature_bounty').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) )]"
-                        }
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            blockoverride "Mana_tint" { visible = yes }
-                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                            blockoverride "Cast_action" { enabled = no }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_nature_bounty" }
-                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                }
-                container = { # seismic_tremor
-                    position = { 304 336 }
-                    datacontext = "[GetScriptedGui('omni_sb_known_seismic_tremor')]"
-                    widget = {
-                        size = { 132 54 }
-                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" {
-                                texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds"
-                                color = { 0.42 0.42 0.42 1 }
-                            }
-                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
-                            blockoverride "Spell_border" {
-                                omni_sb_learnable_border = {
-                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_seismic_tremor').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
-                                }
-                            }
-                            blockoverride "Cast_action" {
-                                enabled = "[GetScriptedGui('omni_sb_learn_seismic_tremor').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                                onclick = "[GetScriptedGui('omni_sb_learn_seismic_tremor').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_spell_seismic_tremor" }
-                            tooltip = "[GetScriptedGui('omni_sb_preview_seismic_tremor').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        }
-                    }
-                    widget = { # known: one IsShown gate, mana state only evaluated when known
-                        size = { 132 54 }
-                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
-                            blockoverride "Cast_action" {
-                                enabled = no
-                            }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_seismic_tremor" }
-                            tooltip = "omni_sb_cast_seismic_tremor_tt"
-                        }
-                        omni_sb_tree_node = {
-                            size = { 132 54 }
-                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds" }
-                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
-                            blockoverride "Mana_tint" { visible = yes }
-                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
-                            blockoverride "Cast_action" { enabled = no }
-                            blockoverride "Spell_name" { text = "omni_sb_known_name_seismic_tremor" }
                             tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         }
                     }
@@ -5187,6 +5341,115 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # rock_slide
+                    position = { 446 416 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_rock_slide')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_rock_slide').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_rock_slide').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_rock_slide').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_rock_slide" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_rock_slide').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_rock_slide').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_rock_slide').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_rock_slide').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_rock_slide" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_rock_slide').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_cast_rock_slide_tt'), Concatenate( Localize('omni_sb_spell_rock_slide_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_rock_slide').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_rock_slide_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_rock_slide" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # plant_growth_ii
+                    position = { 162 336 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_plant_growth_ii')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_plant_growth_ii').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_plant_growth_ii" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_plant_growth_ii').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_cast_plant_growth_ii').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_plant_growth_ii').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'plant_growth_ii')]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_plant_growth_ii" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_plant_growth_ii').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_plant_growth_ii_tt'), Concatenate( Localize('omni_sb_spell_plant_growth_ii_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_plant_growth_ii').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_plant_growth_ii_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_plant_growth_ii" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # arboreal_armor
                     position = { 588 336 }
                     datacontext = "[GetScriptedGui('omni_sb_known_arboreal_armor')]"
@@ -5241,8 +5504,115 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # nature_bounty
+                    position = { 20 416 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_nature_bounty')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_nature_bounty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_nature_bounty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_nature_bounty').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_nature_bounty" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_nature_bounty').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_nature_bounty').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_cast_nature_bounty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_nature_bounty').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'nature_bounty')]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_nature_bounty" }
+                            tooltip = "[Select_CString( Not( GetScriptedGui('omni_sb_cast_nature_bounty').IsShown( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ), Localize('omni_sb_cast_nature_bounty_cooldown_tt'), Select_CString( GetScriptedGui('omni_sb_cast_nature_bounty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_nature_bounty_tt'), Concatenate( Localize('omni_sb_spell_nature_bounty_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_nature_bounty').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) ) )]"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_nature_bounty_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_nature_bounty" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # seismic_tremor
+                    position = { 588 416 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_seismic_tremor')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_seismic_tremor').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_seismic_tremor').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_seismic_tremor').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_seismic_tremor" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_seismic_tremor').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_seismic_tremor" }
+                            tooltip = "omni_sb_cast_seismic_tremor_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/omni_spell_seismic_tremor_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_seismic_tremor" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # magical_construction
-                    position = { 304 465 }
+                    position = { 304 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_magical_construction')]"
                     widget = {
                         size = { 132 54 }
@@ -5297,7 +5667,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # summon_earthworks
-                    position = { 446 465 }
+                    position = { 446 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_summon_earthworks')]"
                     widget = {
                         size = { 132 54 }
@@ -5352,7 +5722,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # nature_bounty_ii
-                    position = { 162 465 }
+                    position = { 20 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_nature_bounty_ii')]"
                     widget = {
                         size = { 132 54 }
@@ -5407,7 +5777,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # glacial_tomb
-                    position = { 588 465 }
+                    position = { 162 545 }
                     datacontext = "[GetScriptedGui('omni_sb_known_glacial_tomb')]"
                     widget = {
                         size = { 132 54 }
@@ -5460,7 +5830,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # summon_elemental_colossus
-                    position = { 304 644 }
+                    position = { 304 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_summon_elemental_colossus')]"
                     widget = {
                         size = { 132 54 }
@@ -5515,7 +5885,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # summon_dragon
-                    position = { 446 644 }
+                    position = { 446 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_summon_dragon')]"
                     widget = {
                         size = { 132 54 }
@@ -5570,13 +5940,13 @@ types OmniSpellbook {
                     }
                 }
                 textbox = {
-                    position = { 18 720 } size = { 820 34 }
+                    position = { 18 800 } size = { 820 34 }
                     using = HeaderFont using = Highlight_FontColor
                     text = "omni_sb_family_traditions"
                     tooltip = "omni_sb_family_traditions_tt"
                 }
                 container = { # sculpt_buildings_stone_magic
-                    position = { 18 758 }
+                    position = { 18 838 }
                     datacontext = "[GetScriptedGui('omni_sb_known_sculpt_buildings_stone_magic')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -5703,9 +6073,9 @@ types OmniSpellbook {
                         scrollbar_vertical = { using = VerticalScrollBar }
                         scrollwidget = {
                             widget = {
-                                size = { 882 807 }
+                                size = { 882 887 }
                     icon = {
-                        size = { 884 720 }
+                        size = { 884 800 }
                         texture = "gfx/interface/omniluxia/spell_tree_melodian.dds"
                         alwaystransparent = yes
                     }
@@ -5728,13 +6098,13 @@ types OmniSpellbook {
                         tooltip = "omni_sb_tree_tier_3_tt"
                     }
                     textbox = {
-                        position = { 20 609 } size = { 560 24 }
+                        position = { 20 689 } size = { 560 24 }
                         using = BaseFontM
                         text = "[SelectLocalization( GetScriptedGui('omni_sb_spell_tier_4').IsShown( GuiScope.SetRoot( Character.MakeScope ).End ), 'omni_sb_tier_4_open', 'omni_sb_tier_4_locked' )]"
                         tooltip = "omni_sb_tree_tier_4_tt"
                     }
                     widget = {
-                        position = { 341 585 } size = { 200 29 }
+                        position = { 341 665 } size = { 200 29 }
                         tooltip = "omni_sb_req_melodian_t3_count_tt"
                         background = {
                             texture = "gfx/interface/base_parts/background_black_texture.dds"
@@ -6282,6 +6652,60 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # hymn_of_frailty
+                    position = { 446 127 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_hymn_of_frailty')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/warlock_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_hymn_of_frailty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_hymn_of_frailty').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_hymn_of_frailty').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_hymn_of_frailty" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_hymn_of_frailty').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/warlock_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_cast_hymn_of_frailty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_hymn_of_frailty').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End )]"
+                                onclick = "[GetVariableSystem.Set('omni_sb_recipient_picker', 'hymn_of_frailty')]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_hymn_of_frailty" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_hymn_of_frailty').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ), Localize('omni_sb_cast_hymn_of_frailty_tt'), Concatenate( Localize('omni_sb_spell_hymn_of_frailty_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_hymn_of_frailty').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/warlock_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_hymn_of_frailty" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # hammer_of_melodias
                     position = { 20 256 }
                     datacontext = "[GetScriptedGui('omni_sb_known_hammer_of_melodias')]"
@@ -6719,7 +7143,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # storm_wrack
-                    position = { 304 465 }
+                    position = { 20 465 }
                     datacontext = "[GetScriptedGui('omni_sb_known_storm_wrack')]"
                     widget = {
                         size = { 132 54 }
@@ -6774,7 +7198,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # heroic_resonance
-                    position = { 446 465 }
+                    position = { 162 465 }
                     datacontext = "[GetScriptedGui('omni_sb_known_heroic_resonance')]"
                     widget = {
                         size = { 132 54 }
@@ -6827,7 +7251,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # storm_of_the_siege
-                    position = { 162 465 }
+                    position = { 304 465 }
                     datacontext = "[GetScriptedGui('omni_sb_known_storm_of_the_siege')]"
                     widget = {
                         size = { 132 54 }
@@ -6880,7 +7304,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # raise_workers
-                    position = { 588 465 }
+                    position = { 446 465 }
                     datacontext = "[GetScriptedGui('omni_sb_known_raise_workers')]"
                     widget = {
                         size = { 132 54 }
@@ -6907,6 +7331,7 @@ types OmniSpellbook {
                     }
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_raise_workers').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
                         visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         omni_sb_tree_node = {
                             size = { 132 54 }
@@ -6961,6 +7386,7 @@ types OmniSpellbook {
                     }
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_dark_offering_ii').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
                         visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
                         omni_sb_tree_node = {
                             size = { 132 54 }
@@ -6988,7 +7414,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # plague_miasma
-                    position = { 20 465 }
+                    position = { 588 465 }
                     datacontext = "[GetScriptedGui('omni_sb_known_plague_miasma')]"
                     widget = {
                         size = { 132 54 }
@@ -7040,8 +7466,113 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # blood_price
+                    position = { 20 545 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_blood_price')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/warlock_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_blood_price').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_blood_price').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_blood_price').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_blood_price" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_blood_price').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/warlock_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_blood_price" }
+                            tooltip = "omni_sb_cast_blood_price_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/warlock_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_blood_price" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
+                container = { # death_hex
+                    position = { 162 545 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_death_hex')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/necromancer_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_death_hex').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_death_hex').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_death_hex').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_death_hex" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_death_hex').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_death_hex').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/necromancer_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_death_hex" }
+                            tooltip = "omni_sb_cast_death_hex_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/necromancer_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_death_hex" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 container = { # cataclysmic_eruption
-                    position = { 304 644 }
+                    position = { 304 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_cataclysmic_eruption')]"
                     widget = {
                         size = { 132 54 }
@@ -7094,7 +7625,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # rite_of_lichdom
-                    position = { 446 644 }
+                    position = { 446 724 }
                     datacontext = "[GetScriptedGui('omni_sb_known_rite_of_lichdom')]"
                     widget = {
                         size = { 132 54 }
@@ -7147,14 +7678,66 @@ types OmniSpellbook {
                         }
                     }
                 }
+                container = { # crushing_terror
+                    position = { 162 724 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_crushing_terror')]"
+                    widget = {
+                        size = { 132 54 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" {
+                                texture = "gfx/interface/icons/traits/necromancer_trait.dds"
+                                color = { 0.42 0.42 0.42 1 }
+                            }
+                            blockoverride "Name_color" { fontcolor = { 0.62 0.62 0.62 1 } }
+                            blockoverride "Spell_border" {
+                                omni_sb_learnable_border = {
+                                    blockoverride "Border_visible" { visible = "[GetScriptedGui('omni_sb_learn_crushing_terror').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]" }
+                                }
+                            }
+                            blockoverride "Cast_action" {
+                                enabled = "[GetScriptedGui('omni_sb_learn_crushing_terror').IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_learn_crushing_terror').Execute( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_spell_crushing_terror" }
+                            tooltip = "[GetScriptedGui('omni_sb_preview_crushing_terror').BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 132 54 }
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/necromancer_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                enabled = no
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_crushing_terror" }
+                            tooltip = "omni_sb_cast_crushing_terror_tt"
+                        }
+                        omni_sb_tree_node = {
+                            size = { 132 54 }
+                            blockoverride "Glyph" { texture = "gfx/interface/icons/traits/necromancer_trait.dds" }
+                            blockoverride "Spell_border" { omni_sb_learned_border = {} }
+                            blockoverride "Mana_tint" { visible = yes }
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_crushing_terror" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                }
                 textbox = {
-                    position = { 18 720 } size = { 820 34 }
+                    position = { 18 800 } size = { 820 34 }
                     using = HeaderFont using = Highlight_FontColor
                     text = "omni_sb_family_traditions"
                     tooltip = "omni_sb_family_traditions_tt"
                 }
                 container = { # palpan
-                    position = { 18 758 }
+                    position = { 18 838 }
                     datacontext = "[GetScriptedGui('omni_sb_known_palpan')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7485,7 +8068,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # bloodlust
-                    position = { 466 114 }
+                    position = { 256 442 }
                     datacontext = "[GetScriptedGui('omni_sb_known_bloodlust')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7521,7 +8104,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # naathrans_blessing
-                    position = { 466 155 }
+                    position = { 256 483 }
                     datacontext = "[GetScriptedGui('omni_sb_known_naathrans_blessing')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7557,7 +8140,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # raging_dragon
-                    position = { 466 196 }
+                    position = { 256 524 }
                     datacontext = "[GetScriptedGui('omni_sb_known_raging_dragon')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7593,7 +8176,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # gozons_blessing
-                    position = { 466 237 }
+                    position = { 466 114 }
                     datacontext = "[GetScriptedGui('omni_sb_known_gozons_blessing')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7629,7 +8212,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # victorys_blessing
-                    position = { 466 278 }
+                    position = { 466 155 }
                     datacontext = "[GetScriptedGui('omni_sb_known_victorys_blessing')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7665,7 +8248,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # revelations_of_the_way
-                    position = { 466 319 }
+                    position = { 466 196 }
                     datacontext = "[GetScriptedGui('omni_sb_known_revelations_of_the_way')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7701,7 +8284,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # kons_wisdom
-                    position = { 466 360 }
+                    position = { 466 237 }
                     datacontext = "[GetScriptedGui('omni_sb_known_kons_wisdom')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7737,7 +8320,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # berserker_rage
-                    position = { 466 401 }
+                    position = { 466 278 }
                     datacontext = "[GetScriptedGui('omni_sb_known_berserker_rage')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7773,7 +8356,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # channeled_stars
-                    position = { 676 114 }
+                    position = { 466 319 }
                     datacontext = "[GetScriptedGui('omni_sb_known_channeled_stars')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7809,7 +8392,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # ancestral_rumination
-                    position = { 676 155 }
+                    position = { 466 360 }
                     datacontext = "[GetScriptedGui('omni_sb_known_ancestral_rumination')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7845,7 +8428,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # explosion
-                    position = { 676 196 }
+                    position = { 466 401 }
                     datacontext = "[GetScriptedGui('omni_sb_known_explosion')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7881,7 +8464,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # great_flare
-                    position = { 676 237 }
+                    position = { 466 442 }
                     datacontext = "[GetScriptedGui('omni_sb_known_great_flare')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7917,7 +8500,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # blade_storm
-                    position = { 676 278 }
+                    position = { 466 483 }
                     datacontext = "[GetScriptedGui('omni_sb_known_blade_storm')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7953,7 +8536,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # steal
-                    position = { 676 319 }
+                    position = { 466 524 }
                     datacontext = "[GetScriptedGui('omni_sb_known_steal')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -7989,7 +8572,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # stinging_nettles
-                    position = { 676 360 }
+                    position = { 676 114 }
                     datacontext = "[GetScriptedGui('omni_sb_known_stinging_nettles')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8025,7 +8608,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # imperial_dragons_claw
-                    position = { 676 401 }
+                    position = { 676 155 }
                     datacontext = "[GetScriptedGui('omni_sb_known_imperial_dragons_claw')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8061,7 +8644,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # sword_of_jaoz
-                    position = { 886 114 }
+                    position = { 676 196 }
                     datacontext = "[GetScriptedGui('omni_sb_known_sword_of_jaoz')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8097,7 +8680,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # hellas_light
-                    position = { 886 155 }
+                    position = { 676 237 }
                     datacontext = "[GetScriptedGui('omni_sb_known_hellas_light')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8133,7 +8716,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # hypnosis
-                    position = { 886 196 }
+                    position = { 676 278 }
                     datacontext = "[GetScriptedGui('omni_sb_known_hypnosis')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8169,7 +8752,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # cafeas_grace
-                    position = { 886 237 }
+                    position = { 676 319 }
                     datacontext = "[GetScriptedGui('omni_sb_known_cafeas_grace')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8205,7 +8788,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # atheus_blessing
-                    position = { 886 278 }
+                    position = { 676 360 }
                     datacontext = "[GetScriptedGui('omni_sb_known_atheus_blessing')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8241,7 +8824,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # kinweaving
-                    position = { 886 319 }
+                    position = { 676 401 }
                     datacontext = "[GetScriptedGui('omni_sb_known_kinweaving')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8276,7 +8859,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # summon_emzalian_alligators
-                    position = { 886 360 }
+                    position = { 676 442 }
                     datacontext = "[GetScriptedGui('omni_sb_known_summon_emzalian_alligators')]"
                     widget = { # known: one IsShown gate, mana state only evaluated when known
                         size = { 196 38 }
@@ -8312,7 +8895,7 @@ types OmniSpellbook {
                     }
                 }
                 container = { # psalm_of_the_three_days
-                    position = { 886 401 }
+                    position = { 676 483 }
                     datacontext = "[GetScriptedGui('omni_sb_known_psalm_of_the_three_days')]"
                     omni_sb_cast_button = {
                         size = { 196 38 }
@@ -8331,6 +8914,438 @@ types OmniSpellbook {
                         blockoverride "Cast_action" { enabled = no }
                         blockoverride "Spell_name" { text = "omni_sb_spell_psalm_of_the_three_days" }
                         tooltip = "omni_sb_folk_psalm_of_the_three_days_unknown_tt"
+                    }
+                }
+                container = { # spore_drift
+                    position = { 676 524 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_spore_drift')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_spore_drift').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_spore_drift').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_spore_drift').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_spore_drift" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_spore_drift').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_spore_drift_tt'), Concatenate( Localize('omni_sb_folk_spore_drift_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_spore_drift').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_spore_drift" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_spore_drift" }
+                        tooltip = "omni_sb_folk_spore_drift_unknown_tt"
+                    }
+                }
+                container = { # shedding_skin
+                    position = { 886 114 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_shedding_skin')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_shedding_skin').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_shedding_skin').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_shedding_skin').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_shedding_skin" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_shedding_skin').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_shedding_skin_tt'), Concatenate( Localize('omni_sb_folk_shedding_skin_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_shedding_skin').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_shedding_skin" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_shedding_skin" }
+                        tooltip = "omni_sb_folk_shedding_skin_unknown_tt"
+                    }
+                }
+                container = { # mirage_veil
+                    position = { 886 155 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_mirage_veil')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_mirage_veil').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_mirage_veil').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_mirage_veil').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_mirage_veil" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_mirage_veil').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_mirage_veil_tt'), Concatenate( Localize('omni_sb_folk_mirage_veil_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_mirage_veil').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_mirage_veil" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_mirage_veil" }
+                        tooltip = "omni_sb_folk_mirage_veil_unknown_tt"
+                    }
+                }
+                container = { # quarrymans_ward
+                    position = { 886 196 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_quarrymans_ward')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_quarrymans_ward').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_quarrymans_ward').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_quarrymans_ward').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_quarrymans_ward" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_quarrymans_ward').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_quarrymans_ward_tt'), Concatenate( Localize('omni_sb_folk_quarrymans_ward_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_quarrymans_ward').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_quarrymans_ward" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_quarrymans_ward" }
+                        tooltip = "omni_sb_folk_quarrymans_ward_unknown_tt"
+                    }
+                }
+                container = { # winter_pack
+                    position = { 886 237 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_winter_pack')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_winter_pack').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_winter_pack').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_winter_pack').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_winter_pack" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_winter_pack').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_winter_pack_tt'), Concatenate( Localize('omni_sb_folk_winter_pack_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_winter_pack').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_winter_pack" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_winter_pack" }
+                        tooltip = "omni_sb_folk_winter_pack_unknown_tt"
+                    }
+                }
+                container = { # cinder_temper
+                    position = { 886 278 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_cinder_temper')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_cinder_temper').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_cinder_temper').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_cinder_temper').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_cinder_temper" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_cinder_temper').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_cinder_temper_tt'), Concatenate( Localize('omni_sb_folk_cinder_temper_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_cinder_temper').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_cinder_temper" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_cinder_temper" }
+                        tooltip = "omni_sb_folk_cinder_temper_unknown_tt"
+                    }
+                }
+                container = { # dusk_shackle
+                    position = { 886 319 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_dusk_shackle')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_dusk_shackle').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_dusk_shackle').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_dusk_shackle').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_dusk_shackle" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_dusk_shackle').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_dusk_shackle_tt'), Concatenate( Localize('omni_sb_folk_dusk_shackle_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_dusk_shackle').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_dusk_shackle" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_dusk_shackle" }
+                        tooltip = "omni_sb_folk_dusk_shackle_unknown_tt"
+                    }
+                }
+                container = { # tidecallers_favor
+                    position = { 886 360 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_tidecallers_favor')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_tidecallers_favor').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_tidecallers_favor').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_tidecallers_favor').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_tidecallers_favor" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_tidecallers_favor').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_tidecallers_favor_tt'), Concatenate( Localize('omni_sb_folk_tidecallers_favor_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_tidecallers_favor').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_tidecallers_favor" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_tidecallers_favor" }
+                        tooltip = "omni_sb_folk_tidecallers_favor_unknown_tt"
+                    }
+                }
+                container = { # chitin_shell
+                    position = { 886 401 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_chitin_shell')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_chitin_shell').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_chitin_shell').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_chitin_shell').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_chitin_shell" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_chitin_shell').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_chitin_shell_tt'), Concatenate( Localize('omni_sb_folk_chitin_shell_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_chitin_shell').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_chitin_shell" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_chitin_shell" }
+                        tooltip = "omni_sb_folk_chitin_shell_unknown_tt"
+                    }
+                }
+                container = { # gale_sight
+                    position = { 886 442 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_gale_sight')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_gale_sight').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_gale_sight').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_gale_sight').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_gale_sight" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_gale_sight').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_gale_sight_tt'), Concatenate( Localize('omni_sb_folk_gale_sight_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_gale_sight').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_gale_sight" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_gale_sight" }
+                        tooltip = "omni_sb_folk_gale_sight_unknown_tt"
+                    }
+                }
+                container = { # sand_omen
+                    position = { 886 483 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_sand_omen')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_sand_omen').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_sand_omen').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_sand_omen').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_sand_omen" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_sand_omen').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_sand_omen_tt'), Concatenate( Localize('omni_sb_folk_sand_omen_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_sand_omen').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_sand_omen" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_sand_omen" }
+                        tooltip = "omni_sb_folk_sand_omen_unknown_tt"
+                    }
+                }
+                container = { # root_communion
+                    position = { 886 524 }
+                    datacontext = "[GetScriptedGui('omni_sb_known_root_communion')]"
+                    widget = { # known: one IsShown gate, mana state only evaluated when known
+                        size = { 196 38 }
+                        alpha = "[Select_float( GetScriptedGui('omni_sb_cooldown_root_communion').IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ), '(float)0.40', '(float)1' )]"
+                        visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                            blockoverride "Cast_action" {
+                                clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen"
+                                enabled = "[GetScriptedGui('omni_sb_cast_root_communion').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                                onclick = "[GetScriptedGui('omni_sb_cast_root_communion').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End )]"
+                            }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_root_communion" }
+                            tooltip = "[Select_CString( GetScriptedGui('omni_sb_cast_root_communion').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ), Localize('omni_sb_folk_root_communion_tt'), Concatenate( Localize('omni_sb_folk_root_communion_info_tt'), Concatenate( Localize('omni_sb_tooltip_break'), GetScriptedGui('omni_sb_why_root_communion').BuildTooltip( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Character.MakeScope ).AddScope('target', Character.MakeScope ).End ) ) ) )]"
+                        }
+                        omni_sb_cast_button = {
+                            size = { 196 38 }
+                            omni_sb_learned_border = {}
+                            visible = "[Not( ScriptedGui.IsValid( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                            blockoverride "Cast_action" { enabled = no }
+                            blockoverride "Spell_name" { text = "omni_sb_known_name_root_communion" }
+                            tooltip = "[ScriptedGui.BuildTooltip( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End )]"
+                        }
+                    }
+                    omni_sb_cast_button = {
+                        size = { 196 38 }
+                        visible = "[Not( ScriptedGui.IsShown( GuiScope.SetRoot( Character.MakeScope ).AddScope('player', Player.MakeScope ).End ) )]"
+                        blockoverride "Cast_action" { enabled = no }
+                        blockoverride "Spell_name" { text = "omni_sb_spell_root_communion" }
+                        tooltip = "omni_sb_folk_root_communion_unknown_tt"
                     }
                 }
             }
@@ -9659,6 +10674,83 @@ types OmniSpellbook {
         }
         omni_sb_recipient_list = {
             blockoverride "Picker_visible" {
+                visible = "[GetVariableSystem.HasValue('omni_sb_recipient_picker', 'fast_march')]"
+            }
+            blockoverride "Picker_title" { text = "omni_sb_spell_fast_march" }
+            blockoverride "Picker_summary" { text = "omni_sb_picker_summary_fast_march" }
+            blockoverride "Picker_instruction" { text = "omni_sb_picker_friendly" }
+            blockoverride "Recipient_spacing" { addrow = 82 }
+            blockoverride "Recipient_row" {
+                widget = {
+                    size = { 716 78 }
+                    background = {
+                        size = { 100% 100% }
+                        texture = "gfx/interface/base_parts/background_black_texture.dds"
+                        shaderfile = "gfx/FX/pdxgui_default.shader"
+                        spriteType = Corneredtiled spriteborder = { 12 12 }
+                    }
+                    cpt_button = {
+                        position = { 5 2 } size = { 50 75 }
+                        blockoverride "Context" { datacontext = "[Scope.GetCharacter]" }
+                        blockoverride "ShowIcons" { visible = no }
+                    }
+                    tag_dark = {
+                        position = { 66 29 } size = { 340 20 }
+                        visible = "[Scope.GetCharacter.HasTitle]"
+                        text = "[Scope.GetCharacter.GetTitleName]"
+                        blockoverride "Align" { align = left|nobaseline }
+                    }
+                    flowcontainer = {
+                        position = { 62 51 }
+                        spacing = 6
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetMartialToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/military.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetMartial]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetFinesseToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/civic.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetFinesse]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetCharismaToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/oratory.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetCharisma]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetZealToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/religious.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetZeal]" }
+                        }
+                    }
+                    textbox = {
+                        position = { 66 4 } size = { 494 26 }
+                        using = BaseFontM
+                        align = left|vcenter
+                        text = "omni_sb_recipient_name"
+                    }
+                    omni_sb_button = {
+                        position = { 590 24 } size = { 110 30 }
+                        datacontext = "[GetScriptedGui('omni_sb_confirm_fast_march')]"
+                        blockoverride "Center_text" { text = "omni_sb_picker_cast" }
+                        blockoverride "ClickSound" { clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen" }
+                        tooltip = "omni_sb_picker_cast_tt"
+                        blockoverride "On_click" {
+                            enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Player.MakeScope.GetVariable('omni_sb_casting_mage').GetCharacter.MakeScope ).AddScope('target', Scope.GetCharacter.MakeScope ).End )]"
+                            onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Player.MakeScope.GetVariable('omni_sb_casting_mage').GetCharacter.MakeScope ).AddScope('target', Scope.GetCharacter.MakeScope ).End )]"
+                            onclick = "[GetVariableSystem.Clear('omni_sb_recipient_picker')]"
+                        }
+                    }
+                }
+            }
+        }
+        omni_sb_recipient_list = {
+            blockoverride "Picker_visible" {
                 visible = "[GetVariableSystem.HasValue('omni_sb_recipient_picker', 'fear_hex')]"
             }
             blockoverride "Picker_title" { text = "omni_sb_spell_fear_hex" }
@@ -10276,6 +11368,83 @@ types OmniSpellbook {
                     omni_sb_button = {
                         position = { 590 24 } size = { 110 30 }
                         datacontext = "[GetScriptedGui('omni_sb_confirm_disrupt_magic')]"
+                        blockoverride "Center_text" { text = "omni_sb_picker_cast" }
+                        blockoverride "ClickSound" { clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen" }
+                        tooltip = "omni_sb_picker_cast_tt"
+                        blockoverride "On_click" {
+                            enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Player.MakeScope.GetVariable('omni_sb_casting_mage').GetCharacter.MakeScope ).AddScope('target', Scope.GetCharacter.MakeScope ).End )]"
+                            onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('player', Player.MakeScope ).AddScope('selected_mage', Player.MakeScope.GetVariable('omni_sb_casting_mage').GetCharacter.MakeScope ).AddScope('target', Scope.GetCharacter.MakeScope ).End )]"
+                            onclick = "[GetVariableSystem.Clear('omni_sb_recipient_picker')]"
+                        }
+                    }
+                }
+            }
+        }
+        omni_sb_recipient_list = {
+            blockoverride "Picker_visible" {
+                visible = "[GetVariableSystem.HasValue('omni_sb_recipient_picker', 'hymn_of_frailty')]"
+            }
+            blockoverride "Picker_title" { text = "omni_sb_spell_hymn_of_frailty" }
+            blockoverride "Picker_summary" { text = "omni_sb_picker_summary_hymn_of_frailty" }
+            blockoverride "Picker_instruction" { text = "omni_sb_picker_enemy" }
+            blockoverride "Recipient_spacing" { addrow = 82 }
+            blockoverride "Recipient_row" {
+                widget = {
+                    size = { 716 78 }
+                    background = {
+                        size = { 100% 100% }
+                        texture = "gfx/interface/base_parts/background_black_texture.dds"
+                        shaderfile = "gfx/FX/pdxgui_default.shader"
+                        spriteType = Corneredtiled spriteborder = { 12 12 }
+                    }
+                    cpt_button = {
+                        position = { 5 2 } size = { 50 75 }
+                        blockoverride "Context" { datacontext = "[Scope.GetCharacter]" }
+                        blockoverride "ShowIcons" { visible = no }
+                    }
+                    tag_dark = {
+                        position = { 66 29 } size = { 340 20 }
+                        visible = "[Scope.GetCharacter.HasTitle]"
+                        text = "[Scope.GetCharacter.GetTitleName]"
+                        blockoverride "Align" { align = left|nobaseline }
+                    }
+                    flowcontainer = {
+                        position = { 62 51 }
+                        spacing = 6
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetMartialToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/military.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetMartial]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetFinesseToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/civic.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetFinesse]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetCharismaToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/oratory.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetCharisma]" }
+                        }
+                        icon_and_text_dark = {
+                            size = { 62 0 }
+                            tooltip = "[Scope.GetCharacter.GetZealToolTip]"
+                            blockoverride "Icon" { texture = "gfx/interface/icons/shared_icons/religious.dds" }
+                            blockoverride "Text" { text = "[Scope.GetCharacter.GetZeal]" }
+                        }
+                    }
+                    textbox = {
+                        position = { 66 4 } size = { 494 26 }
+                        using = BaseFontM
+                        align = left|vcenter
+                        text = "omni_sb_recipient_name"
+                    }
+                    omni_sb_button = {
+                        position = { 590 24 } size = { 110 30 }
+                        datacontext = "[GetScriptedGui('omni_sb_confirm_hymn_of_frailty')]"
                         blockoverride "Center_text" { text = "omni_sb_picker_cast" }
                         blockoverride "ClickSound" { clicksound = "event:/SFX/UI/Actions/sfx_ui_action_invoke_omen" }
                         tooltip = "omni_sb_picker_cast_tt"

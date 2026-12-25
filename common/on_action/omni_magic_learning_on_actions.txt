@@ -9,6 +9,7 @@ omni_magic_learning_yearly_maintenance = {
 			}
 			omni_finish_magic_study_course = yes
 		}
+		omni_close_stalled_study_course = yes
 		if = {
 			limit = {
 				has_variable = omni_magic_education_pending
@@ -19,32 +20,42 @@ omni_magic_learning_yearly_maintenance = {
 			set_variable = first_time_mage_var
 		}
 		# PERF: this pulse fires for every living character in the world (~40k).
-		# omni_check_magic_prestige used to run twice here (once inside
-		# omni_migrate_legacy_magic, once at the end) for everyone, mage or not.
-		# It now runs once, and only for characters with mastery progress - for
-		# anyone else it was a no-op that just wrote a zero counter variable.
-		omni_migrate_legacy_magic_spells = yes
-		# Start recurring study for trained AI mages, including those in existing saves.
+		# Only characters with mage_trait or positive magic_max can hold legacy spells or mastery progress.
 		if = {
 			limit = {
-				NOT = { has_variable = omni_repeating_spell_study }
-				is_adult = yes
-				omni_sb_belongs_to_player = no
-				employer = { is_ai = yes }
-				omni_can_continue_spell_study = yes
+				OR = {
+					has_trait = mage_trait
+					AND = { has_variable = magic_max var:magic_max > 0 }
+				}
 			}
-			set_variable = omni_repeating_spell_study
-			omni_queue_spell_study = yes
+			omni_migrate_legacy_magic_spells = yes
+			omni_restore_school_trait = yes
+			# Start recurring study for trained AI mages, including those in existing saves.
+			if = {
+				limit = {
+					NOT = { has_variable = omni_repeating_spell_study }
+					is_adult = yes
+					omni_sb_any_t1_access = yes
+					omni_sb_belongs_to_player = no
+					employer = { is_ai = yes }
+					omni_can_continue_spell_study = yes
+				}
+				set_variable = omni_repeating_spell_study
+				omni_queue_spell_study = yes
+			}
+			if = {
+				limit = { omni_has_magic_mastery_progress = yes }
+				omni_check_magic_prestige = yes
+			}
 		}
 		omni_folk_sync_practitioner_trait = yes
 		if = {
-			limit = { NOT = { has_character_modifier = cramming_fatigue_timer_modifier } has_trait = cramming_fatigue_trait }
+			limit = {
+				has_trait = cramming_fatigue_trait
+				NOT = { has_character_modifier = cramming_fatigue_timer_modifier }
+			}
 			remove_trait = cramming_fatigue_trait
 			recalculate_character_magic_vars = yes
-		}
-		if = {
-			limit = { omni_has_magic_mastery_progress = yes }
-			omni_check_magic_prestige = yes
 		}
 	}
 }

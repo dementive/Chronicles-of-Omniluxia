@@ -2,6 +2,18 @@
 	remove_variable = omni_circus_bet_won
 	remove_variable = omni_circus_bet_stake
 	remove_variable = omni_circus_bet_pick
+	remove_variable = omni_circus_bet_payout
+}
+
+# Country scope. The better rider usually wins, so backing one pays less.
+omni_circus_set_odds = {
+	if = {
+		limit = { omni_circus_has_riders = yes }
+		scope:omni_circus_contestant_1 = { set_variable = { name = omni_circus_weight value = omni_arena_might days = 30 } }
+		scope:omni_circus_contestant_2 = { set_variable = { name = omni_circus_weight value = omni_arena_might days = 30 } }
+		set_variable = { name = omni_circus_odds_1 value = omni_circus_payout_1 }
+		set_variable = { name = omni_circus_odds_2 value = omni_circus_payout_2 }
+	}
 }
 
 # Event host scope. scope:omni_city_visitor is the commander whose private purse
@@ -12,8 +24,14 @@ omni_circus_resolve_bet = {
 	set_variable = { name = omni_circus_bet_pick value = $PICK$ }
 	omni_city_actor_change_gold = { VALUE = $STAKE$ MULTIPLY = -1 }
 	random_list = {
-		50 = { scope:omni_circus_contestant_1 = { save_scope_as = omni_circus_winner } }
-		50 = { scope:omni_circus_contestant_2 = { save_scope_as = omni_circus_winner } }
+		1 = {
+			modifier = { factor = scope:omni_circus_contestant_1.var:omni_circus_weight }
+			scope:omni_circus_contestant_1 = { save_scope_as = omni_circus_winner }
+		}
+		1 = {
+			modifier = { factor = scope:omni_circus_contestant_2.var:omni_circus_weight }
+			scope:omni_circus_contestant_2 = { save_scope_as = omni_circus_winner }
+		}
 	}
 	if = {
 		limit = {
@@ -23,7 +41,12 @@ omni_circus_resolve_bet = {
 			}
 		}
 		set_variable = omni_circus_bet_won
-		omni_city_actor_change_gold = { VALUE = $STAKE$ MULTIPLY = 2 }
+		save_scope_as = omni_circus_bank
+		set_variable = {
+			name = omni_circus_bet_payout
+			value = { value = $STAKE$ multiply = var:omni_circus_odds_$PICK$ round = yes }
+		}
+		omni_city_actor_change_gold = { VALUE = scope:omni_circus_bank.var:omni_circus_bet_payout MULTIPLY = 1 }
 	}
 	trigger_event = { id = omni_items.15 }
 }

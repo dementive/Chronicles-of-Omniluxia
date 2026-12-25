@@ -1,0 +1,765 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# The effect of every hostile AI battle spell, one block per place it is cast (December 2026).
+#
+# The AI ladders pay for a spell and then either run omni_ai_spell_<slot> at once, or, when a player's mage could
+# answer it, hold it while omni_counterspell.10 asks (OMNI_counterspells.txt). omni_cs_land_slot runs the same block
+# later. Slot numbers are stored for at most four days, so they may be renumbered between versions.
+#
+# CASTER scope. Expects scope:caster_country, scope:omni_spell_damage_caster and the target scopes of its ladder;
+# omni_cs_restore_scopes puts them back for a held spell.
+# To add a spell: new block here, a line in omni_cs_land_slot, and SLOT/ASK in the ladder's omni_counterspell_check_ai.
+# ----------------------------------------------------------------------------------------------------------------------
+
+# Test bench only (omni_magic_test.1): nothing to hit, so report instead.
+omni_ai_spell_0 = {
+	scope:omni_mt_us = {
+		set_variable = { name = omni_mt_result value = 2 }
+		trigger_event = { id = omni_magic_test.5 }
+	}
+}
+
+# Modifier on every enemy stack in the fight, plus the instant morale loss the player's version has.
+omni_ai_battle_hex_lands = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = $MOD$ DAYS = $DAYS$ UNITTYPE = is_army TIER = $TIER$ HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = $MOD$ DAYS = $DAYS$ UNITTYPE = is_navy TIER = $TIER$ HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.70 WARD_EVENT = omni_enemy_spell.170 }
+	if = {
+		limit = { exists = scope:omni_ai_dmg_enemy_unit scope:omni_ai_dmg_enemy_unit = { has_unit_modifier = $MOD$ } }
+		scope:omni_ai_dmg_enemy_unit = { add_morale = $MORALE$ }
+	}
+}
+
+# dark_visions
+omni_ai_spell_1 = {
+	if = {
+		limit = { scope:omni_ai_dmg_enemy_cmdr = { omni_personal_ward_blocks = { TIER = 2 } } }
+		scope:omni_ai_dmg_enemy_cmdr = { omni_spend_personal_ward = yes }
+		omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.101 }
+	}
+	else = {
+		scope:omni_ai_dmg_enemy_cmdr = {
+			force_add_trait = melodian_warlock_spell_t2_trait
+			set_variable = { name = omni_spell_active_melodian_warlock_spell_t2_trait days = 180 }
+			save_scope_as = remove_magic_target
+		}
+		omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.1 }
+		scope:caster_country = { trigger_event = { id = me_zorgo_magic_focus.22 days = 180 } }
+	}
+}
+
+# chronostasis_field
+omni_ai_spell_2 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_chronostasis_field_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_chronostasis_field_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.2 WARD_EVENT = omni_enemy_spell.102 }
+}
+
+# death_hex
+omni_ai_spell_3 = {
+	save_scope_as = omni_ai_death_hex_caster
+	scope:omni_ai_dmg_enemy_cmdr = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 3 } }
+			omni_spend_personal_ward = yes
+			scope:omni_ai_death_hex_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.103 } }
+		}
+		else = {
+			random_list = {
+				50 = {
+					if = {
+						limit = { NOT = { has_trait = mindlord_trait } }
+						scope:omni_ai_death_hex_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.3 } }
+						death = {
+							killer = scope:omni_ai_death_hex_caster
+							death_reason = death_magic
+						}
+					}
+					else = {
+						scope:omni_ai_death_hex_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.203 } }
+					}
+				}
+				50 = {
+					scope:omni_ai_death_hex_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.203 } }
+				}
+			}
+		}
+	}
+}
+
+# cataclysmic_eruption
+omni_ai_spell_4 = {
+	scope:omni_ai_dmg_enemy_unit = { omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.25 } omni_combo_strike = { COMBO = pinned CASTER = scope:omni_spell_damage_caster BONUS = 0.125 } }
+	if = { limit = { exists = scope:omni_ai_dmg_enemy_cmdr } scope:omni_ai_dmg_enemy_cmdr = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -4 RESISTED_DAMAGE = -2 } } }
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_cataclysmic_eruption_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_cataclysmic_eruption_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.4 WARD_EVENT = omni_enemy_spell.104 }
+}
+
+# word_of_annihilation
+omni_ai_spell_5 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_word_of_annihilation_mod DAYS = 30 UNITTYPE = is_army TIER = 4 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_word_of_annihilation_mod DAYS = 30 UNITTYPE = is_navy TIER = 4 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.5 WARD_EVENT = omni_enemy_spell.105 }
+}
+
+# curse_ii
+omni_ai_spell_6 = {
+	scope:omni_ai_dmg_enemy_cmdr = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 2 } }
+			omni_spend_personal_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.106 } }
+		}
+		else_if = {
+			limit = { NOT = { has_trait = mindlord_trait } }
+			set_variable = { name = omni_skull_curse_country value = scope:caster_country }
+			force_add_trait = skull_curse_trait
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.6 } }
+		}
+		else = {
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.206 } }
+		}
+	}
+}
+
+# gravity_well
+omni_ai_spell_7 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_gravity_well_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_gravity_well_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.7 WARD_EVENT = omni_enemy_spell.107 }
+}
+
+# meteor_strike
+omni_ai_spell_8 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 3 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.108 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.15 }
+			omni_combo_strike = { COMBO = pinned CASTER = scope:omni_spell_damage_caster BONUS = 0.075 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.8 } }
+		}
+	}
+}
+
+# storm_wrack
+omni_ai_spell_9 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.9 WARD_EVENT = omni_enemy_spell.109 }
+}
+
+# glacial_tomb
+omni_ai_spell_10 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_glacial_tomb_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_glacial_tomb_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.10 WARD_EVENT = omni_enemy_spell.110 }
+}
+
+# fear_hex
+omni_ai_spell_11 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.11 WARD_EVENT = omni_enemy_spell.111 }
+}
+
+# death_ray
+omni_ai_spell_12 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 2 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.112 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.12 }
+			omni_combo_strike = { COMBO = exposed CASTER = scope:omni_spell_damage_caster BONUS = 0.06 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.12 } }
+		}
+	}
+}
+
+# plague_miasma
+omni_ai_spell_13 = {
+	if = {
+		limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
+		scope:omni_ai_dmg_enemy_cmdr = {
+			if = {
+				limit = { omni_personal_ward_blocks = { TIER = 3 } }
+				omni_spend_personal_ward = yes
+			}
+			else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -2 RESISTED_DAMAGE = -1 } }
+		}
+	}
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_plague_miasma_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_plague_miasma_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.13 WARD_EVENT = omni_enemy_spell.113 }
+}
+
+# hex
+omni_ai_spell_14 = {
+	scope:omni_ai_dmg_enemy_cmdr = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 2 } }
+			omni_spend_personal_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.114 } }
+		}
+		else = {
+			omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -3 RESISTED_DAMAGE = -1.5 }
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.14 } }
+		}
+	}
+	add_health = 2
+}
+
+# curse
+omni_ai_spell_15 = {
+	scope:omni_ai_dmg_enemy_cmdr = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 1 } }
+			omni_spend_personal_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.115 } }
+		}
+		else = {
+			if = {
+				limit = { NOT = { has_trait = mindlord_trait } }
+				random_list = {
+					1 = { force_add_trait = leper }
+					1 = { force_add_trait = cancer }
+					1 = { force_add_trait = depressed }
+					1 = { force_add_trait = plague }
+					1 = { force_add_trait = pox }
+					1 = { force_add_trait = vampiric_fever }
+					1 = { force_add_trait = paralysis }
+				}
+				scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.15 } }
+			}
+			else = {
+				scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_dmg_enemy_cmdr EVENT = omni_enemy_spell.215 } }
+			}
+		}
+	}
+}
+
+# duel_of_wills
+omni_ai_spell_16 = {
+	random_list = {
+		55 = { omni_ai_duel_of_wills_hit = { HEALTH = -2 RESISTED = -1 MORALE = -1 } }
+		35 = {
+			omni_ai_duel_of_wills_hit = { HEALTH = -1 RESISTED = -0.5 MORALE = -0.5 }
+			add_health = -0.5
+		}
+		10 = { add_health = -1 }
+	}
+}
+
+# light_rays_ii
+omni_ai_spell_17 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 2 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.116 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.08 }
+			omni_combo_strike = { COMBO = soaked CASTER = scope:omni_spell_damage_caster BONUS = 0.04 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.16 } }
+		}
+	}
+}
+
+# warped_flesh
+omni_ai_spell_18 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 2 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.117 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.08 }
+			omni_combo_strike = { COMBO = exposed CASTER = scope:omni_spell_damage_caster BONUS = 0.04 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.17 } }
+		}
+	}
+}
+
+# seismic_tremor
+omni_ai_spell_19 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_seismic_tremor_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.18 WARD_EVENT = omni_enemy_spell.118 }
+}
+
+# cursed_rigging
+omni_ai_spell_20 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_cursed_rigging_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.19 WARD_EVENT = omni_enemy_spell.119 }
+}
+
+# chain_lightning
+omni_ai_spell_21 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_chain_lightning_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_chain_lightning_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = no }
+	if = {
+		limit = { exists = scope:omni_ai_dmg_enemy_unit }
+		scope:omni_ai_dmg_enemy_unit = { omni_combo_strike = { COMBO = soaked CASTER = scope:omni_spell_damage_caster BONUS = 0.08 } }
+	}
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.20 WARD_EVENT = omni_enemy_spell.120 }
+}
+
+# corrosive_rain
+omni_ai_spell_22 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_corrosive_rain_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_corrosive_rain_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.21 WARD_EVENT = omni_enemy_spell.121 }
+}
+
+# fireball
+omni_ai_spell_23 = {
+	if = {
+		limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
+		scope:omni_ai_dmg_enemy_cmdr = {
+			if = {
+				limit = { omni_personal_ward_blocks = { TIER = 2 } }
+				omni_spend_personal_ward = yes
+			}
+			else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -1 RESISTED_DAMAGE = -0.5 } }
+		}
+	}
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_fireball_mod DAYS = 30 UNITTYPE = is_army TIER = 2 HIT_PRIMARY = yes }
+	omni_apply_enemy_debuff_effect = { MOD = omni_fireball_mod DAYS = 30 UNITTYPE = is_navy TIER = 2 HIT_PRIMARY = yes }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.22 WARD_EVENT = omni_enemy_spell.122 }
+}
+
+# mudbind
+omni_ai_spell_24 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_mudbind_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.23 WARD_EVENT = omni_enemy_spell.123 }
+}
+
+# blighted_ground
+omni_ai_spell_25 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_blighted_ground_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.24 WARD_EVENT = omni_enemy_spell.124 }
+}
+
+# winds_of_pedentrutzu
+omni_ai_spell_26 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.125 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
+			omni_combo_strike = { COMBO = kindled CASTER = scope:omni_spell_damage_caster BONUS = 0.04 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.25 } }
+		}
+	}
+}
+
+# blinding_flash
+omni_ai_spell_27 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_blinding_flash_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_blinding_flash_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.26 WARD_EVENT = omni_enemy_spell.126 }
+}
+
+# arcane_volley
+omni_ai_spell_28 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_arcane_volley_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_arcane_volley_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.27 WARD_EVENT = omni_enemy_spell.127 }
+}
+
+# frostbite_wind
+omni_ai_spell_29 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_frostbite_wind_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_frostbite_wind_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.28 WARD_EVENT = omni_enemy_spell.128 }
+}
+
+# fireball
+omni_ai_spell_30 = {
+	scope:omni_ai_dmg_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.160 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.02 }
+			omni_combo_strike = { COMBO = kindled CASTER = scope:omni_spell_damage_caster BONUS = 0.02 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_ai_dmg_enemy_unit EVENT = omni_enemy_spell.60 } }
+		}
+	}
+}
+
+# igniting_spark
+omni_ai_spell_31 = {
+	if = {
+		limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
+		scope:omni_ai_dmg_enemy_cmdr = {
+			if = {
+				limit = { omni_personal_ward_blocks = { TIER = 1 } }
+				omni_spend_personal_ward = yes
+			}
+			else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -0.5 RESISTED_DAMAGE = -0.25 } }
+		}
+	}
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_igniting_spark_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_igniting_spark_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.29 WARD_EVENT = omni_enemy_spell.129 }
+}
+
+# fear_hex
+omni_ai_spell_32 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_fear_hex_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.11 WARD_EVENT = omni_enemy_spell.111 }
+}
+
+# storm_wrack
+omni_ai_spell_33 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 3 HIT_PRIMARY = no }
+	omni_apply_enemy_debuff_effect = { MOD = omni_storm_wrack_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 3 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.9 WARD_EVENT = omni_enemy_spell.109 }
+}
+
+# cursed_rigging
+omni_ai_spell_34 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_cursed_rigging_spell_mod DAYS = 30 UNITTYPE = is_navy TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.19 WARD_EVENT = omni_enemy_spell.119 }
+}
+
+# mudbind
+omni_ai_spell_35 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_mudbind_spell_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.23 WARD_EVENT = omni_enemy_spell.123 }
+}
+
+# blighted_ground
+omni_ai_spell_36 = {
+	omni_es_begin_debuff_tracking = yes
+	omni_apply_enemy_debuff_effect = { MOD = omni_blighted_ground_mod DAYS = 30 UNITTYPE = is_army TIER = 1 HIT_PRIMARY = no }
+	omni_es_end_debuff_tracking = { HIT_EVENT = omni_enemy_spell.24 WARD_EVENT = omni_enemy_spell.124 }
+}
+
+# crushing_terror
+omni_ai_spell_37 = {
+	omni_ai_battle_hex_lands = { MOD = omni_battle_haste_4_spell_mod DAYS = 30 TIER = 4 MORALE = -1.5 }
+}
+
+# blood_price
+omni_ai_spell_38 = {
+	omni_ai_battle_hex_lands = { MOD = omni_blood_price_spell_mod DAYS = 30 TIER = 3 MORALE = 0 }
+	# The rest only follows if no ward took the hex.
+	if = {
+		limit = { scope:omni_ai_dmg_enemy_unit = { has_unit_modifier = omni_blood_price_spell_mod } }
+		scope:omni_ai_dmg_enemy_unit = { omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.15 } }
+		if = {
+			limit = { exists = scope:omni_ai_dmg_enemy_cmdr }
+			scope:omni_ai_dmg_enemy_cmdr = {
+				if = {
+					limit = { omni_personal_ward_blocks = { TIER = 3 } }
+					omni_spend_personal_ward = yes
+				}
+				else = { omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -3 RESISTED_DAMAGE = -1.5 } }
+			}
+		}
+	}
+}
+
+# panic_rout
+omni_ai_spell_39 = {
+	omni_ai_battle_hex_lands = { MOD = omni_panic_rout_spell_mod DAYS = 30 TIER = 2 MORALE = -1.25 }
+}
+
+# dread_omen
+omni_ai_spell_40 = {
+	omni_ai_battle_hex_lands = { MOD = omni_battle_haste_2_spell_mod DAYS = 30 TIER = 2 MORALE = -0.75 }
+}
+
+# command_confusion
+omni_ai_spell_41 = {
+	omni_ai_battle_hex_lands = { MOD = omni_command_confusion_spell_mod DAYS = 60 TIER = 2 MORALE = -1 }
+}
+
+# turn_feet_to_mud
+omni_ai_spell_42 = {
+	omni_ai_battle_hex_lands = { MOD = omni_boots_to_soup_spell_mod DAYS = 60 TIER = 1 MORALE = -0.5 }
+}
+
+# hymn_of_frailty
+omni_ai_spell_43 = {
+	omni_ai_battle_hex_lands = { MOD = offensive_war_magic_spell_1_mod DAYS = 60 TIER = 1 MORALE = 0 }
+}
+
+# disrupt_magic
+omni_ai_spell_44 = {
+	scope:omni_ai_disrupt_target = { omni_apply_disrupt_magic_effect = yes }
+	omni_es_notify_cmdr_owner = { CMDR = scope:omni_ai_disrupt_target EVENT = omni_enemy_spell.30 }
+}
+
+# blood_rush
+omni_ai_spell_45 = {
+	scope:omni_folk_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.131 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.05 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.31 } }
+		}
+	}
+}
+
+# great_flare
+omni_ai_spell_46 = {
+	scope:omni_folk_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 3 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.132 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.30 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.32 } }
+		}
+	}
+}
+
+# sword_of_jaoz
+omni_ai_spell_47 = {
+	scope:omni_folk_enemy = {
+		random_list = {
+			10 = {
+				if = {
+					limit = { omni_personal_ward_blocks = { TIER = 3 } }
+					omni_spend_personal_ward = yes
+					scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.133 } }
+				}
+				else = {
+					if = {
+						limit = { has_trait = maimed }
+						if = {
+							limit = { NOT = { has_trait = mindlord_trait } }
+							scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.33 } }
+							death = { death_reason = death_magic }
+						}
+						else = {
+							scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.233 } }
+						}
+					}
+					else = {
+						force_add_trait = maimed
+						scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.33 } }
+					}
+				}
+			}
+			90 = {
+				scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.233 } }
+			}
+		}
+	}
+}
+
+# hellas_light
+omni_ai_spell_48 = {
+	scope:omni_folk_enemy = {
+		random_list = {
+			10 = {
+				if = {
+					limit = { omni_personal_ward_blocks = { TIER = 3 } }
+					omni_spend_personal_ward = yes
+					scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.134 } }
+				}
+				else = {
+					if = {
+						limit = { has_trait = blind }
+						if = {
+							limit = { NOT = { has_trait = mindlord_trait } }
+							scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.34 } }
+							death = { death_reason = death_magic }
+						}
+						else = {
+							scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.234 } }
+						}
+					}
+					else = {
+						omni_force_add_trait_unless_lich = { TRAIT = blind }
+						scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.34 } }
+					}
+				}
+			}
+			90 = {
+				scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.234 } }
+			}
+		}
+	}
+}
+
+# blade_storm
+omni_ai_spell_49 = {
+	scope:omni_folk_enemy = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 1 } }
+			omni_spend_personal_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.135 } }
+		}
+		else = {
+			omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -2 RESISTED_DAMAGE = -1 }
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.35 } }
+		}
+	}
+}
+
+# imperial_dragons_claw
+omni_ai_spell_50 = {
+	scope:omni_folk_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.136 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.05 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.36 } }
+		}
+	}
+}
+
+# stinging_nettles
+omni_ai_spell_51 = {
+	scope:omni_folk_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.137 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.37 } }
+		}
+	}
+}
+
+# serpentine_swords
+omni_ai_spell_52 = {
+	scope:omni_folk_enemy_unit = {
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 1 } }
+			omni_spend_unit_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.138 } }
+		}
+		else = {
+			omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
+			scope:omni_spell_damage_caster = { omni_es_notify_unit_owner = { UNIT = scope:omni_folk_enemy_unit EVENT = omni_enemy_spell.38 } }
+		}
+	}
+}
+
+# steal
+omni_ai_spell_53 = {
+	scope:omni_folk_enemy = {
+		if = {
+			limit = { omni_personal_ward_blocks = { TIER = 1 } }
+			omni_spend_personal_ward = yes
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.139 } }
+		}
+		else = {
+			add_gold = -25
+			scope:omni_spell_damage_caster = { omni_es_notify_cmdr_owner = { CMDR = scope:omni_folk_enemy EVENT = omni_enemy_spell.39 } }
+		}
+	}
+	scope:caster_country = { add_treasury = 25 }
+}
+
+# CASTER scope: the held spell lands. If its target is gone, it is wasted.
+omni_cs_land_slot = {
+	if = { limit = { var:omni_cs_slot = 0 } omni_ai_spell_0 = yes }
+	else_if = { limit = { var:omni_cs_slot = 1 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } } omni_ai_spell_1 = yes }
+	else_if = { limit = { var:omni_cs_slot = 2 } omni_ai_spell_2 = yes }
+	else_if = { limit = { var:omni_cs_slot = 3 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } } omni_ai_spell_3 = yes }
+	else_if = { limit = { var:omni_cs_slot = 4 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_4 = yes }
+	else_if = { limit = { var:omni_cs_slot = 5 } omni_ai_spell_5 = yes }
+	else_if = { limit = { var:omni_cs_slot = 6 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } } omni_ai_spell_6 = yes }
+	else_if = { limit = { var:omni_cs_slot = 7 } omni_ai_spell_7 = yes }
+	else_if = { limit = { var:omni_cs_slot = 8 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_8 = yes }
+	else_if = { limit = { var:omni_cs_slot = 9 } omni_ai_spell_9 = yes }
+	else_if = { limit = { var:omni_cs_slot = 10 } omni_ai_spell_10 = yes }
+	else_if = { limit = { var:omni_cs_slot = 11 } omni_ai_spell_11 = yes }
+	else_if = { limit = { var:omni_cs_slot = 12 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_12 = yes }
+	else_if = { limit = { var:omni_cs_slot = 13 } omni_ai_spell_13 = yes }
+	else_if = { limit = { var:omni_cs_slot = 14 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } } omni_ai_spell_14 = yes }
+	else_if = { limit = { var:omni_cs_slot = 15 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } } omni_ai_spell_15 = yes }
+	else_if = { limit = { var:omni_cs_slot = 16 exists = scope:omni_ai_dmg_enemy_cmdr scope:omni_ai_dmg_enemy_cmdr = { is_alive = yes } exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_16 = yes }
+	else_if = { limit = { var:omni_cs_slot = 17 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_17 = yes }
+	else_if = { limit = { var:omni_cs_slot = 18 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_18 = yes }
+	else_if = { limit = { var:omni_cs_slot = 19 } omni_ai_spell_19 = yes }
+	else_if = { limit = { var:omni_cs_slot = 20 } omni_ai_spell_20 = yes }
+	else_if = { limit = { var:omni_cs_slot = 21 } omni_ai_spell_21 = yes }
+	else_if = { limit = { var:omni_cs_slot = 22 } omni_ai_spell_22 = yes }
+	else_if = { limit = { var:omni_cs_slot = 23 } omni_ai_spell_23 = yes }
+	else_if = { limit = { var:omni_cs_slot = 24 } omni_ai_spell_24 = yes }
+	else_if = { limit = { var:omni_cs_slot = 25 } omni_ai_spell_25 = yes }
+	else_if = { limit = { var:omni_cs_slot = 26 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_26 = yes }
+	else_if = { limit = { var:omni_cs_slot = 27 } omni_ai_spell_27 = yes }
+	else_if = { limit = { var:omni_cs_slot = 28 } omni_ai_spell_28 = yes }
+	else_if = { limit = { var:omni_cs_slot = 29 } omni_ai_spell_29 = yes }
+	else_if = { limit = { var:omni_cs_slot = 30 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_30 = yes }
+	else_if = { limit = { var:omni_cs_slot = 31 } omni_ai_spell_31 = yes }
+	else_if = { limit = { var:omni_cs_slot = 32 } omni_ai_spell_32 = yes }
+	else_if = { limit = { var:omni_cs_slot = 33 } omni_ai_spell_33 = yes }
+	else_if = { limit = { var:omni_cs_slot = 34 } omni_ai_spell_34 = yes }
+	else_if = { limit = { var:omni_cs_slot = 35 } omni_ai_spell_35 = yes }
+	else_if = { limit = { var:omni_cs_slot = 36 } omni_ai_spell_36 = yes }
+	else_if = { limit = { var:omni_cs_slot = 37 } omni_ai_spell_37 = yes }
+	else_if = { limit = { var:omni_cs_slot = 38 exists = scope:omni_ai_dmg_enemy_unit } omni_ai_spell_38 = yes }
+	else_if = { limit = { var:omni_cs_slot = 39 } omni_ai_spell_39 = yes }
+	else_if = { limit = { var:omni_cs_slot = 40 } omni_ai_spell_40 = yes }
+	else_if = { limit = { var:omni_cs_slot = 41 } omni_ai_spell_41 = yes }
+	else_if = { limit = { var:omni_cs_slot = 42 } omni_ai_spell_42 = yes }
+	else_if = { limit = { var:omni_cs_slot = 43 } omni_ai_spell_43 = yes }
+	else_if = { limit = { var:omni_cs_slot = 44 exists = scope:omni_ai_disrupt_target scope:omni_ai_disrupt_target = { is_alive = yes } } omni_ai_spell_44 = yes }
+	else_if = { limit = { var:omni_cs_slot = 45 exists = scope:omni_folk_enemy_unit } omni_ai_spell_45 = yes }
+	else_if = { limit = { var:omni_cs_slot = 46 exists = scope:omni_folk_enemy_unit } omni_ai_spell_46 = yes }
+	else_if = { limit = { var:omni_cs_slot = 47 exists = scope:omni_folk_enemy scope:omni_folk_enemy = { is_alive = yes } } omni_ai_spell_47 = yes }
+	else_if = { limit = { var:omni_cs_slot = 48 exists = scope:omni_folk_enemy scope:omni_folk_enemy = { is_alive = yes } } omni_ai_spell_48 = yes }
+	else_if = { limit = { var:omni_cs_slot = 49 exists = scope:omni_folk_enemy scope:omni_folk_enemy = { is_alive = yes } } omni_ai_spell_49 = yes }
+	else_if = { limit = { var:omni_cs_slot = 50 exists = scope:omni_folk_enemy_unit } omni_ai_spell_50 = yes }
+	else_if = { limit = { var:omni_cs_slot = 51 exists = scope:omni_folk_enemy_unit } omni_ai_spell_51 = yes }
+	else_if = { limit = { var:omni_cs_slot = 52 exists = scope:omni_folk_enemy_unit } omni_ai_spell_52 = yes }
+	else_if = { limit = { var:omni_cs_slot = 53 exists = scope:omni_folk_enemy scope:omni_folk_enemy = { is_alive = yes } } omni_ai_spell_53 = yes }
+}

@@ -1,0 +1,267 @@
+﻿namespace = omni_arena
+
+# The fight itself is played in gui/omni_arena.gui. These events mark a fighter's record.
+#   1 opens the arena, 2 opens the arena masked (avoids tooltip-preview evaluation of omni_arena_open)
+#   10 ten fights, 11 twenty-five fights, 12 fifty fights, 13 titles in five foreign countries
+#   20 rolls a prize, 21 clears away a fighter who has left the arena
+
+omni_arena.1 = {
+	type = country_event
+	hidden = yes
+
+	immediate = { omni_arena_open = yes }
+}
+
+omni_arena.2 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		omni_arena_open = yes
+		set_variable = omni_arena_masked
+		omni_arena_size_up = yes
+	}
+}
+
+omni_arena.10 = {
+	type = country_event
+	title = omni_arena.10.t
+	desc = omni_arena.10.desc
+	picture = gladiators
+	left_portrait = scope:omni_honored_fighter
+
+	trigger = { scope:omni_honored_fighter = { is_alive = yes } }
+
+	option = {
+		name = omni_arena.10.a
+		custom_tooltip = omni_arena.10.a.tt
+	}
+}
+
+omni_arena.11 = {
+	type = country_event
+	title = omni_arena.11.t
+	desc = omni_arena.11.desc
+	picture = gladiators
+	left_portrait = scope:omni_honored_fighter
+
+	trigger = { scope:omni_honored_fighter = { is_alive = yes } }
+
+	option = {
+		name = omni_arena.11.a
+		custom_tooltip = omni_arena.11.a.tt
+	}
+}
+
+omni_arena.12 = {
+	type = country_event
+	title = omni_arena.12.t
+	desc = omni_arena.12.desc
+	picture = gladiators
+	left_portrait = scope:omni_honored_fighter
+
+	trigger = { scope:omni_honored_fighter = { is_alive = yes } }
+
+	option = {
+		name = omni_arena.12.a
+		custom_tooltip = omni_arena.12.a.tt
+	}
+}
+
+omni_arena.13 = {
+	type = country_event
+	title = omni_arena.13.t
+	desc = omni_arena.13.desc
+	picture = gladiators
+	left_portrait = scope:omni_honored_fighter
+
+	trigger = { scope:omni_honored_fighter = { is_alive = yes } }
+
+	option = {
+		name = omni_arena.13.a
+		custom_tooltip = omni_arena.13.a.tt
+	}
+}
+
+# Hidden, on the fighter, because generated items are handed to ROOT.
+omni_arena.20 = {
+	type = character_event
+	hidden = yes
+
+	trigger = { scope:omni_arena_country = { has_variable = omni_arena_loot } }
+
+	immediate = {
+		if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_loot = 3 } }
+			scope:omni_arena_prize_realm = { omni_adventure_roll_local_rare_item_effect = yes }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_loot = 2 } }
+			scope:omni_arena_prize_realm = { omni_adventure_roll_local_uncommon_item_effect = yes }
+		}
+		else = {
+			scope:omni_arena_prize_realm = { omni_adventure_roll_local_common_item_effect = yes }
+		}
+	}
+}
+
+# Keeps beaten strangers from piling up in a court they never belonged to.
+omni_arena.21 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = no
+		has_variable = omni_arena_retiring
+	}
+
+	immediate = { death = { death_reason = death_omni_arena } }
+}
+
+# Hidden, on the fighter. Applies arena wound traits outside scripted_guis (trait effects crash during SGUI load).
+omni_arena.22 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		exists = scope:omni_arena_country
+		scope:omni_arena_country = { has_variable = omni_arena_wound }
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				scope:omni_arena_country = { var:omni_arena_wound = 3 }
+				NOR = { has_trait = one_eyed has_trait = blind }
+			}
+			force_add_trait = one_eyed
+		}
+		else_if = {
+			limit = {
+				scope:omni_arena_country = { var:omni_arena_wound = 2 }
+				NOT = { has_trait = maimed }
+			}
+			force_add_trait = maimed
+		}
+		else_if = {
+			limit = {
+				scope:omni_arena_country = { var:omni_arena_wound = 1 }
+				NOT = { has_trait = wounded }
+			}
+			force_add_trait = wounded
+		}
+	}
+}
+
+# Hidden, on the fighter. Applies fight-milestone traits outside scripted_guis.
+omni_arena.23 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		has_variable = omni_fights_survived
+	}
+
+	immediate = {
+		if = {
+			limit = { var:omni_fights_survived >= 25 NOT = { has_trait = gladiator } }
+			force_add_trait = gladiator
+		}
+		if = {
+			limit = { var:omni_fights_survived >= 50 NOT = { has_trait = omni_arena_legend } }
+			force_add_trait = omni_arena_legend
+		}
+	}
+}
+
+# Hidden, on the slain fighter. Runs death outside scripted_guis (death_reason lookup crashes during SGUI load).
+omni_arena.24 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		exists = scope:omni_arena_killer
+	}
+
+	immediate = {
+		death = {
+			killer = scope:omni_arena_killer
+			death_reason = death_omni_arena
+		}
+	}
+}
+
+# Hidden, on the host country. Applies arena opinion modifiers outside scripted_guis.
+omni_arena.25 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		exists = scope:omni_arena_country
+		scope:omni_arena_country = { has_variable = omni_arena_opinion }
+	}
+
+	immediate = {
+		if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_opinion = 3 } }
+			add_opinion = { target = scope:omni_arena_country modifier = omni_arena_champion_slain_opinion }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_opinion = 2 } }
+			add_opinion = { target = scope:omni_arena_country modifier = omni_arena_champion_opinion }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_arena_opinion = 1 } }
+			add_opinion = { target = scope:omni_arena_country modifier = omni_arena_guest_opinion }
+		}
+	}
+}
+
+# Console: event omni_arena.90. Gives the capital three Entertainment Districts if it has none, and sends the ruler in.
+omni_arena.90 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		capital_scope = {
+			while = {
+				limit = { num_of_circus_building < 3 }
+				count = 3
+				add_building_level = circus_building
+			}
+		}
+		current_ruler = {
+			remove_variable = omni_arena_rest
+			save_scope_as = omni_city_visitor
+		}
+		omni_arena_open = yes
+	}
+}
+
+# Console: event omni_arena.91. The ruler's next fight is the twenty-fifth.
+omni_arena.91 = {
+	type = country_event
+	hidden = yes
+	immediate = { current_ruler = { set_variable = { name = omni_fights_survived value = 24 } } }
+}
+
+# Console: event omni_arena.92. Sends the ruler to the arena in Gevanni, or Mazos if Gevanni is ours.
+omni_arena.92 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { NOT = { owns = p:2470 } }
+			p:2470 = { save_scope_as = omni_arena_test_city }
+		}
+		else = { p:2548 = { save_scope_as = omni_arena_test_city } }
+		current_ruler = {
+			remove_variable = omni_arena_rest
+			save_scope_as = omni_city_visitor
+		}
+		omni_arena_open = yes
+	}
+}

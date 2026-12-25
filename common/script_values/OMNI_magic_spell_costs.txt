@@ -10,37 +10,29 @@
 # common/modifiers/0000_magic_modifiers.txt). Always read them through these
 # two script values so the x100 is applied in exactly one place.
 #
-# REGEN RATE (rebalanced July 2026): the multipliers here carry a x5 rate factor
-# on top of the x100 percent-decode. Before the mana-tick fix in
-# change_country_scope_magic_vars, the mana sweep ran once PER COUNTRY, so every
-# caster sat pinned at magic_max and the rate was irrelevant. With the sweep
-# correctly running once per month, the raw trait values would have given a
-# mage_trait caster (0.01) just 1 mana per month - more than two years to afford
-# a single 25-mana tier-1 spell.
-#
-# The x5 lives here rather than on the traits because
-# great_work_*_workrate_character_modifier are real engine modifiers used
-# elsewhere; scaling at the reader keeps trait balance untouched and keeps the
-# displayed and granted rate identical, so the tooltip stays truthful.
-# Resulting rates (max mana is the freemen bonus, with zero base capacity):
-#   mage_trait      0.01 -> 5/month  (60/yr)
-#   diviner/etc.    0.02 -> 10/month (120/yr)
-#   archmage_trait  0.03 -> 15/month (180/yr)
-# Spell recasting is limited by available mana.
-# Quarterly grants reuse the monthly rate, including fatigue and its zero floor.
+# REGEN RATE (rebalanced December 2026): the reader only undoes the engine's percent
+# encoding, so a trait or item tooltip shows the mana it really gives each month.
+# Every source was scaled at the same time; the net rate is half the July 2026 rate.
+# Income is the SUM of race, rank, school and artifact sources. Examples:
+#   human apprentice                    7.5 + 2.5       = 10/month, cap 100
+#   high elf apprentice                12.5 + 2.5       = 15/month, cap 150
+#   human archmage, two school traits   7.5 + 7.5 + 10  = 25/month, cap 250
+# Holding a place of power adds omni_place_of_power_regen_value and _max_value.
+# Spell recasting is limited by available mana, so this rate is the main balance dial.
 omni_character_monthly_mana_value = {
 	value = modifier:great_work_tribals_workrate_character_modifier
-	multiply = 500
+	multiply = 100
 	if = {
 		limit = { has_variable = omni_folk_practitioner }
 		min = 2
 	}
+	add = omni_place_of_power_regen_value
 	if = {
 		limit = {
 			has_trait = cramming_fatigue_trait
 			has_character_modifier = cramming_fatigue_timer_modifier
 		}
-		subtract = 0.5
+		multiply = 0.5
 	}
 	min = 0
 }
@@ -60,6 +52,7 @@ omni_character_max_mana_bonus_value = {
 omni_character_magic_max_value = {
 	value = 0
 	add = omni_character_max_mana_bonus_value
+	add = omni_place_of_power_max_value
 	if = {
 		limit = { has_variable = omni_folk_practitioner }
 		min = 100
@@ -280,4 +273,12 @@ omni_animal_aux_bear_count = {
 		limit = { scope:aux_caster = { OR = { has_trait = archmage_trait has_trait = grand_archmage_trait has_trait = magus_supreme_trait } } }
 		add = 1
 	}
+}
+
+# Detect Minerals: a quarter's income, once a year per country, capped for large realms.
+omni_detect_minerals_gold = {
+	value = root.has_monthly_income
+	multiply = 3
+	min = 10
+	max = 300
 }

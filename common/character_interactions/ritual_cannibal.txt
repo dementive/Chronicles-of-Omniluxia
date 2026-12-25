@@ -1,0 +1,92 @@
+﻿# Devour (modeled on Imperator: Invictus's ritual_cannibal for Androphagia).
+# Available to all Chivix (ant-people) nations/rulers and to any ruler with
+# the cannibal_trait.
+
+ritual_cannibal = {
+
+	on_other_nation = no
+	on_own_nation = yes
+	close_ui = yes
+
+	sound = "event:/SFX/UI/Character/Generic/sfx_ui_character_war"
+
+	potential_trigger = {
+		exists = scope:actor
+		exists = scope:target
+		hidden:scope:actor = {
+			OR = {
+				country_culture_group = chivix
+				current_ruler = {
+					OR = {
+						has_trait = chivix_trait
+						has_trait = cannibal_trait
+					}
+				}
+			}
+		}
+		hidden:scope:target = {
+			employer = scope:actor
+			NOT = { employer = { tag = REB } }
+			NOT = { employer = { tag = BAR } }
+			is_alive = yes
+			prisoner = yes
+			prisoner_valid_for_country_events_trigger = yes
+		}
+	}
+
+	allowed_trigger = {
+		exists = scope:actor
+		exists = scope:target
+		scope:actor = {
+			omni_ruler_available_for_court_action_trigger = yes
+			can_pay_price = ritual_cannibal_price
+		}
+		scope:target = {
+			prisoner = yes
+			is_ruler = no
+			is_co_ruler = no
+			NOT = { has_same_culture_as = scope:actor.current_ruler }
+		}
+	}
+
+	effect = {
+		trigger_event = {
+			on_action = custom_on_action_sacrifice
+		}
+		scope:actor = {
+			pay_price = ritual_cannibal_price
+			if = {
+				limit = { is_tribal = yes }
+				add_centralization = -1
+			}
+			add_country_modifier = {
+				name = ritual_cannibal_modifier
+				duration = 1825
+			}
+			current_ruler = {
+				if = {
+					limit = { NOT = { has_trait = cannibal_trait } }
+					add_trait = cannibal_trait
+				}
+			}
+		}
+		scope:target = {
+			death = {
+				death_reason = death_devoured
+				killer = scope:actor.current_ruler
+			}
+		}
+	}
+
+	ai_will_do = {
+		modifier = {
+			add = 10
+			trigger = {
+				employer = {
+					is_tribal = yes
+					centralization < -20
+				}
+			}
+		}
+	}
+}

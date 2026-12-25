@@ -14,3 +14,73 @@ omni_is_dragon_character = {
         AND = { exists = mother mother = { omni_has_dragon_identity = yes } }
     }
 }
+
+# Unified 3D portrait triggers (living + dead dragons recorded by omni_dead_dragons.txt)
+omni_is_any_dragon_portrait = {
+    OR = {
+        has_variable = omni_dragon_sovereign
+        has_variable = omni_dragon_descendant
+        has_variable = omni_wild_dragon_self
+        has_variable = omni_dracolich
+        is_target_in_global_variable_list = { name = omni_dead_dragons target = this }
+    }
+}
+
+omni_is_dracolich_portrait = {
+    OR = {
+        has_variable = omni_dracolich
+        is_target_in_global_variable_list = { name = omni_dead_dracoliches target = this }
+    }
+}
+
+omni_is_hatchling_dragon_portrait = {
+    NOT = { omni_is_dracolich_portrait = yes }
+    OR = {
+        AND = {
+            is_alive = yes
+            omni_is_any_dragon_portrait = yes
+            age < 16
+        }
+        is_target_in_global_variable_list = { name = omni_dead_dragon_hatchlings target = this }
+    }
+}
+
+# Deterministic scale color selection so Head and Bust always match cleanly.
+# Morrigon (omni_dragon_sovereign) stays canonical Bronze; descendants/wild dragons
+# vary subtly across Bronze, Obsidian-Slate, and Deep Crimson.
+omni_dragon_is_obsidian_color = {
+    NOT = { omni_is_dracolich_portrait = yes }
+    OR = {
+        has_variable = omni_dragon_color_obsidian
+        AND = {
+            NOT = { has_variable = omni_dragon_sovereign }
+            NOT = { has_variable = omni_dragon_color_crimson }
+            OR = {
+                has_trait = cruel
+                has_trait = deceitful
+                has_trait = cold
+                has_trait = crafty
+                has_trait = suspicious
+                has_trait = obsessive
+            }
+        }
+    }
+}
+
+omni_dragon_is_crimson_color = {
+    NOT = { omni_is_dracolich_portrait = yes }
+    NOT = { omni_dragon_is_obsidian_color = yes }
+    OR = {
+        has_variable = omni_dragon_color_crimson
+        AND = {
+            NOT = { has_variable = omni_dragon_sovereign }
+            OR = {
+                has_trait = aggressive
+                has_trait = reckless
+                has_trait = brave
+                has_trait = zealous
+                has_trait = ambitious
+            }
+        }
+    }
+}

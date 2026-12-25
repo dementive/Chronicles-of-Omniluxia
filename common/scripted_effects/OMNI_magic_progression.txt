@@ -16,6 +16,7 @@
 omni_add_study_progress = {
 	if = { limit = { NOT = { has_variable = magic_study_progress } } set_variable = { name = magic_study_progress value = 0 } }
 	change_variable = { name = magic_study_progress add = omni_study_progress_gain_value }
+	omni_refresh_study_timer = yes
 	omni_check_study_rank_up = yes
 }
 
@@ -28,9 +29,7 @@ omni_check_study_rank_up = {
 	if = {
 		limit = {
 			var:magic_study_progress >= RANK_THRESHOLD
-			# Only the eight tiered schools have a ladder to climb. Special
-			# academy courses (Magonis, Taanka, Soul Magic...) finish through their
-			# own graduation events, so do not spend progress on them for nothing.
+			# The eight tiered schools. Special courses are capped below.
 			OR = {
 				has_variable = omni_studying_diviner_var
 				has_variable = omni_studying_hierophant_var
@@ -43,7 +42,55 @@ omni_check_study_rank_up = {
 			}
 		}
 		change_variable = { name = magic_study_progress subtract = RANK_THRESHOLD }
-		omni_grant_next_school_tier = yes
+		# A player's student graduates through the graduation event, which awards the
+		# tier itself. Granting it here would close the course and the event would never fire.
+		if = {
+			limit = { omni_sb_belongs_to_player = yes }
+			set_variable = omni_study_graduation_ready
+		}
+		else = { omni_grant_next_school_tier = yes }
+	}
+	# Special academy courses (Magonis, Taanka, Soul Magic...) have no tiers. They can
+	# graduate earlier through their study events; this only stops them running forever.
+	else_if = {
+		limit = {
+			var:magic_study_progress >= SPECIAL_COURSE_THRESHOLD
+			OR = {
+				has_variable = omni_studying_magonis_var
+				has_variable = omni_studying_taanka_var
+				has_variable = omni_studying_dragonscale_var
+				has_variable = omni_studying_helluvian_holy_var
+				has_variable = omni_studying_charm_magic_var
+				has_variable = omni_studying_silver_dwarf_magic_var
+				has_variable = omni_studying_palpan_curse_var
+				has_variable = omni_studying_soul_magic_var
+			}
+		}
+		set_variable = omni_study_graduation_ready
+	}
+}
+
+# Character scope. Marks a course as still moving. Study events are at most 360 days
+# apart, so an expired timer means the event chain broke, for example because the
+# student moved to another country or magic was banned and permitted again.
+omni_refresh_study_timer = {
+	set_variable = omni_study_timer_started
+	set_variable = { name = omni_study_timer days = 400 }
+}
+
+# Character scope, yearly. Without this a broken course never closes and its student
+# can never enrol again. Courses from older saves have no timer yet and get one first.
+omni_close_stalled_study_course = {
+	if = {
+		limit = {
+			omni_has_active_magic_study_course = yes
+			NOT = { has_variable = omni_study_timer }
+		}
+		if = {
+			limit = { has_variable = omni_study_timer_started }
+			omni_finish_magic_study_course = yes
+		}
+		else = { omni_refresh_study_timer = yes }
 	}
 }
 
@@ -73,6 +120,11 @@ omni_close_academy_course = {
 	remove_variable = omni_studying_silver_dwarf_magic_var
 	remove_variable = omni_studying_palpan_curse_var
 	remove_variable = omni_studying_soul_magic_var
+	remove_variable = omni_study_graduation_ready
+	remove_variable = omni_study_timer
+	remove_variable = omni_study_timer_started
+	# Every tier takes a full course: progress never carries into the next one.
+	set_variable = { name = magic_study_progress value = 0 }
 	set_variable = {
 		name = omni_studying_magic_cooldown
 		days = $DAYS$

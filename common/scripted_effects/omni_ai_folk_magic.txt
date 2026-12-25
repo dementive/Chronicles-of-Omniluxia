@@ -169,7 +169,13 @@ omni_ai_folk_battlecast = {
                     }
                     if = { limit = { has_province_modifier = shoishoni_folk_mod } remove_province_modifier = shoishoni_folk_mod }
                     add_province_modifier = { name = shoishoni_folk_mod duration = 64 }
+                    save_scope_as = omni_es_explosion_province
                 }
+            }
+            if = {
+                limit = { exists = scope:omni_es_explosion_province }
+                omni_es_notify_province_owner = { PROVINCE = scope:omni_es_explosion_province EVENT = omni_enemy_spell.54 }
+                clear_saved_scope = omni_es_explosion_province
             }
         }
         omni_spell_mana_cost_effect = { BASE = 75 }
@@ -179,18 +185,18 @@ omni_ai_folk_battlecast = {
     if = {
         limit = { NOT = { has_variable = omni_ai_battle_cast_succeeded } }
     if = {
-        limit = { omni_knows_spell = { SPELL = victorys_blessing } omni_can_afford_spell = { BASE = 25 } NOT = { has_trait = viktriec_folk_trait } }
+        limit = { omni_knows_spell = { SPELL = victorys_blessing } omni_can_afford_spell = { BASE = 40 } NOT = { has_trait = viktriec_folk_trait } }
         force_add_trait = viktriec_folk_trait
-        omni_spell_mana_cost_effect = { BASE = 25 }
+        omni_spell_mana_cost_effect = { BASE = 40 }
         set_variable = { name = omni_spell_active_viktriec_folk_trait days = 180 }
         set_variable = omni_ai_battle_cast_succeeded
         save_scope_as = remove_magic_target
         employer = { trigger_event = { id = me_zorgo_magic_focus.22 days = 180 } }
     }
     else_if = {
-        limit = { omni_knows_spell = { SPELL = unified_blades } omni_can_afford_spell = { BASE = 25 } NOT = { has_trait = milon_folk_trait } }
+        limit = { omni_knows_spell = { SPELL = unified_blades } omni_can_afford_spell = { BASE = 40 } NOT = { has_trait = milon_folk_trait } }
         force_add_trait = milon_folk_trait
-        omni_spell_mana_cost_effect = { BASE = 25 }
+        omni_spell_mana_cost_effect = { BASE = 40 }
         set_variable = { name = omni_spell_active_milon_folk_trait days = 180 }
         set_variable = omni_ai_battle_cast_succeeded
         save_scope_as = remove_magic_target
@@ -243,9 +249,9 @@ omni_ai_folk_battlecast = {
         employer = { trigger_event = { id = me_zorgo_magic_focus.22 days = 180 } }
     }
     else_if = {
-        limit = { omni_knows_spell = { SPELL = water_walker } omni_can_afford_spell = { BASE = 15 } NOT = { has_trait = austropetolian_folk_trait } any_character_unit = { is_navy = yes in_combat = yes } }
+        limit = { omni_knows_spell = { SPELL = water_walker } omni_can_afford_spell = { BASE = 25 } NOT = { has_trait = austropetolian_folk_trait } any_character_unit = { is_navy = yes in_combat = yes } }
         force_add_trait = austropetolian_folk_trait
-        omni_spell_mana_cost_effect = { BASE = 15 }
+        omni_spell_mana_cost_effect = { BASE = 25 }
         set_variable = { name = omni_spell_active_austropetolian_folk_trait days = 180 }
         set_variable = omni_ai_battle_cast_succeeded
         save_scope_as = remove_magic_target
@@ -266,147 +272,115 @@ omni_ai_folk_battlecast = {
 }
 
 omni_ai_folk_offensive_cast = {
+	omni_counterspell_site_from_caster = yes
     save_scope_as = omni_spell_damage_caster
     if = {
         limit = { has_trait = blood_angel_curse_trait omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_cd_blood_rush } }
+        set_variable = blood_rush_known_var
         omni_spell_mana_cost_effect = { BASE = 25 }
         set_variable = { name = omni_cd_blood_rush days = 1 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy_unit = {
-            if = {
-                limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                omni_spend_unit_ward = yes
-            }
-            else = {
-                omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.05 }
-            }
+        omni_counterspell_check_ai = { SPELL = blood_rush ID = 60 TIER = 1 COST = 12 FULL = 24 SLOT = 45 ASK = no }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_45 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = great_flare } omni_can_afford_spell = { BASE = 200 } NOT = { has_variable = omni_cd_great_flare }  }
         omni_spell_mana_cost_effect = { BASE = 200 }
         set_variable = { name = omni_cd_great_flare days = 1 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy_unit = {
-            if = {
-                limit = { omni_unit_ward_blocks = { TIER = 3 } }
-                omni_spend_unit_ward = yes
-            }
-            else = {
-                omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.30 }
-            }
+        omni_counterspell_check_ai = { SPELL = great_flare ID = 19 TIER = 4 COST = 100 FULL = 200 SLOT = 46 ASK = yes }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_46 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = sword_of_jaoz } omni_can_afford_spell = { BASE = 75 } NOT = { has_variable = omni_cd_sword_of_jaoz }  }
         omni_spell_mana_cost_effect = { BASE = 75 }
         set_variable = { name = omni_cd_sword_of_jaoz days = 90 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy = {
-            random = {
-                chance = 10
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = {
-                    if = { limit = { has_trait = maimed } if = { limit = { NOT = { has_trait = mindlord_trait } } death = { death_reason = death_magic } } } else = { force_add_trait = maimed }
-                }
-            }
+        omni_counterspell_check_ai = { SPELL = sword_of_jaoz ID = 55 TIER = 3 COST = 38 FULL = 76 SLOT = 47 ASK = yes }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_47 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = hellas_light } omni_can_afford_spell = { BASE = 75 } NOT = { has_variable = omni_cd_hellas_light }  }
         omni_spell_mana_cost_effect = { BASE = 75 }
         set_variable = { name = omni_cd_hellas_light days = 90 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy = {
-            random = {
-                chance = 10
-                if = {
-                    limit = { omni_personal_ward_blocks = { TIER = 3 } }
-                    omni_spend_personal_ward = yes
-                }
-                else = {
-                    if = { limit = { has_trait = blind } if = { limit = { NOT = { has_trait = mindlord_trait } } death = { death_reason = death_magic } } } else = { omni_force_add_trait_unless_lich = { TRAIT = blind } }
-                }
-            }
+        omni_counterspell_check_ai = { SPELL = hellas_light ID = 56 TIER = 3 COST = 38 FULL = 76 SLOT = 48 ASK = yes }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_48 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = blade_storm } omni_can_afford_spell = { BASE = 50 } NOT = { has_variable = omni_cd_blade_storm }  }
         omni_spell_mana_cost_effect = { BASE = 50 }
         set_variable = { name = omni_cd_blade_storm days = 90 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                omni_apply_spell_health_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = -2 RESISTED_DAMAGE = -1 }
-            }
+        omni_counterspell_check_ai = { SPELL = blade_storm ID = 18 TIER = 2 COST = 25 FULL = 50 SLOT = 49 ASK = yes }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_49 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = imperial_dragons_claw } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_cd_imperial_dragons_claw }  }
         omni_spell_mana_cost_effect = { BASE = 35 }
         set_variable = { name = omni_cd_imperial_dragons_claw days = 1 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy_unit = {
-            if = {
-                limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                omni_spend_unit_ward = yes
-            }
-            else = {
-                omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.05 }
-            }
+        omni_counterspell_check_ai = { SPELL = imperial_dragons_claw ID = 17 TIER = 1 COST = 18 FULL = 36 SLOT = 50 ASK = no }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_50 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = stinging_nettles } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_cd_stinging_nettles }  }
         omni_spell_mana_cost_effect = { BASE = 25 }
         set_variable = { name = omni_cd_stinging_nettles days = 1 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy_unit = {
-            if = {
-                limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                omni_spend_unit_ward = yes
-            }
-            else = {
-                omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
-            }
+        omni_counterspell_check_ai = { SPELL = stinging_nettles ID = 15 TIER = 1 COST = 12 FULL = 24 SLOT = 51 ASK = no }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_51 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = serpentine_swords } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_cd_serpentine_swords }  }
         omni_spell_mana_cost_effect = { BASE = 25 }
         set_variable = { name = omni_cd_serpentine_swords days = 1 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy_unit = {
-            if = {
-                limit = { omni_unit_ward_blocks = { TIER = 1 } }
-                omni_spend_unit_ward = yes
-            }
-            else = {
-                omni_apply_spell_unit_damage = { CASTER = scope:omni_spell_damage_caster DAMAGE = 0.04 }
-            }
+        omni_counterspell_check_ai = { SPELL = serpentine_swords ID = 16 TIER = 1 COST = 12 FULL = 24 SLOT = 52 ASK = no }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_52 = yes
         }
+        omni_counterspell_end = yes
     }
     else_if = {
         limit = { omni_knows_spell = { SPELL = steal } omni_can_afford_spell = { BASE = 15 } NOT = { has_variable = omni_cd_steal } scope:omni_folk_enemy = { wealth >= 25 } }
         omni_spell_mana_cost_effect = { BASE = 15 }
         set_variable = { name = omni_cd_steal days = 30 }
         set_variable = omni_ai_battle_cast_succeeded
-        scope:omni_folk_enemy = {
-            if = {
-                limit = { omni_personal_ward_blocks = { TIER = 1 } }
-                omni_spend_personal_ward = yes
-            }
-            else = {
-                add_gold = -25
-            }
+        omni_counterspell_check_ai = { SPELL = steal ID = 54 TIER = 1 COST = 8 FULL = 16 SLOT = 53 ASK = no }
+        if = {
+            limit = { NOT = { has_variable = omni_spell_countered } }
+            omni_ai_spell_53 = yes
         }
-        scope:caster_country = { add_treasury = 25 }
+        omni_counterspell_end = yes
     }
 }

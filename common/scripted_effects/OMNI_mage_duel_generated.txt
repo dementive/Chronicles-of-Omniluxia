@@ -1,0 +1,1861 @@
+﻿# GENERATED FILE: do not hand edit. Source: tools/spellbook/build_mage_duel.py + mage_duel_spells.txt
+# Entry points:
+#   omni_duel_start_offer sends mage pairs here (common/scripted_effects/omni_battle_duels.txt).
+#   omni_md_offer_from_clash follows a successful counterspell (OMNI_counterspells.txt).
+# One human "lead" plays the rounds; the other mage chooses from the spells they know.
+# Scopes: omni_md_me / omni_md_foe (mages), omni_md_me_country / omni_md_foe_country, duel_* from the offer.
+
+# CASTER scope, after a counterspell. One duel per battle, and only when a player is involved.
+omni_md_offer_from_clash = {
+	if = {
+		limit = {
+			exists = scope:omni_counter_mage
+			exists = scope:omni_counter_site
+			exists = scope:omni_counter_caster_country
+			exists = scope:omni_counter_mage_country
+			omni_duel_can_fight = yes
+			scope:omni_counter_mage = { omni_duel_can_fight = yes }
+			NOT = { has_variable = omni_duel_recent_challenge }
+			scope:omni_counter_mage = { NOT = { has_variable = omni_duel_recent_challenge } }
+			scope:omni_counter_site = { NOT = { has_variable = omni_duel_battle_used } }
+			OR = {
+				scope:omni_counter_caster_country = { is_ai = no }
+				scope:omni_counter_mage_country = { is_ai = no }
+			}
+			any_character_unit = { is_army = yes in_combat = yes unit_location = scope:omni_counter_site }
+			scope:omni_counter_mage = { any_character_unit = { is_army = yes in_combat = yes unit_location = scope:omni_counter_site } }
+		}
+		random = {
+			chance = 40
+			scope:omni_counter_site = { save_scope_as = duel_site }
+			# The mage whose spell was unraveled is the one with something to prove.
+			save_scope_as = duel_challenger
+			scope:omni_counter_mage = { save_scope_as = duel_defender }
+			scope:omni_counter_caster_country = { save_scope_as = duel_challenger_country }
+			scope:omni_counter_mage_country = { save_scope_as = duel_defender_country }
+			random_character_unit = {
+				limit = { is_army = yes in_combat = yes unit_location = scope:duel_site }
+				save_scope_as = duel_challenger_army
+			}
+			scope:duel_defender = {
+				random_character_unit = {
+					limit = { is_army = yes in_combat = yes unit_location = scope:duel_site }
+					save_scope_as = duel_defender_army
+				}
+			}
+			if = {
+				limit = { omni_duel_pair_is_live = yes omni_md_pair_are_mages = yes }
+				scope:duel_site = {
+					if = {
+						limit = { NOT = { has_variable = omni_duel_battle_checked } }
+						set_variable = omni_duel_battle_checked
+						trigger_event = { id = omni_duel.4 days = 1 }
+					}
+				}
+				omni_duel_start_offer = yes
+			}
+		}
+	}
+}
+
+# Any scope. Accepted: set up both mages and open the first exchange.
+omni_md_begin = {
+	scope:duel_site = { remove_variable = omni_duel_phase }
+	if = {
+		limit = { scope:duel_challenger_country = { is_ai = no } }
+		scope:duel_challenger = { save_scope_as = omni_md_me }
+		scope:duel_defender = { save_scope_as = omni_md_foe }
+		scope:duel_challenger_country = { save_scope_as = omni_md_me_country }
+		scope:duel_defender_country = { save_scope_as = omni_md_foe_country }
+	}
+	else = {
+		scope:duel_defender = { save_scope_as = omni_md_me }
+		scope:duel_challenger = { save_scope_as = omni_md_foe }
+		scope:duel_defender_country = { save_scope_as = omni_md_me_country }
+		scope:duel_challenger_country = { save_scope_as = omni_md_foe_country }
+	}
+	scope:omni_md_me = {
+		set_variable = { name = omni_md_focus value = 3 }
+		set_variable = { name = omni_md_round value = 0 }
+		set_variable = { name = omni_md_last value = 0 }
+		set_variable = { name = omni_md_type value = 0 }
+		# Scenes 1-4 are the openings; later exchanges use 11-33 and 101-103.
+		set_variable = { name = omni_md_scene value = { integer_range = { min = 1 max = 4 } } }
+	}
+	scope:omni_md_foe = {
+		set_variable = { name = omni_md_focus value = 3 }
+	}
+	# Which of their schools the text introduces them by (0 = none of the eight).
+	scope:omni_md_me = { omni_md_pick_school = yes }
+	scope:omni_md_foe = { omni_md_pick_school = yes }
+	omni_md_next_round = yes
+}
+
+omni_md_pick_school = {
+	set_variable = { name = omni_md_school value = 0 }
+	random_list = {
+		10 = { trigger = { has_variable = diviner_t2_unlocked_var } set_variable = { name = omni_md_school value = 1 } }
+		10 = { trigger = { has_variable = hierophant_t2_unlocked_var } set_variable = { name = omni_md_school value = 2 } }
+		10 = { trigger = { has_variable = cleric_t2_unlocked_var } set_variable = { name = omni_md_school value = 3 } }
+		10 = { trigger = { has_variable = illusionist_t2_unlocked_var } set_variable = { name = omni_md_school value = 4 } }
+		10 = { trigger = { has_variable = elementalist_t2_unlocked_var } set_variable = { name = omni_md_school value = 5 } }
+		10 = { trigger = { has_variable = druid_t2_unlocked_var } set_variable = { name = omni_md_school value = 6 } }
+		10 = { trigger = { has_variable = necromancer_t2_unlocked_var } set_variable = { name = omni_md_school value = 7 } }
+		10 = { trigger = { has_variable = warlock_t2_unlocked_var } set_variable = { name = omni_md_school value = 8 } }
+		1 = {}
+	}
+}
+
+omni_md_next_round = {
+	scope:omni_md_me = {
+		change_variable = { name = omni_md_round add = 1 }
+		omni_md_draw_hand = yes
+		# Reading the other mage: better odds with Finesse.
+		remove_variable = omni_md_read
+		set_variable = { name = omni_md_roll value = { integer_range = { min = 1 max = 100 } } }
+		change_variable = { name = omni_md_roll subtract = omni_md_read_bonus_value }
+		if = {
+			limit = { has_variable = omni_md_roll var:omni_md_roll <= 15 }
+			set_variable = omni_md_read
+		}
+	}
+	scope:omni_md_foe = {
+		omni_md_foe_choose = yes
+	}
+	scope:omni_md_me_country = { trigger_event = { id = omni_mage_duel.2 } }
+}
+
+# CHARACTER scope: commit a spell for this exchange.
+omni_md_set = {
+	set_variable = { name = omni_md_spell value = $ID$ }
+	set_variable = { name = omni_md_type value = $TYPE$ }
+	set_variable = { name = omni_md_tier value = $TIER$ }
+}
+
+# COUNTRY scope, from a round option. $TYPE$ etc. describe the lead's spell.
+omni_md_play = {
+	scope:omni_md_me = {
+		omni_md_set = { ID = $ID$ TYPE = $TYPE$ TIER = $TIER$ }
+		if = {
+			limit = { has_variable = omni_md_tier var:omni_md_tier >= 1 }
+			omni_spell_mana_cost_effect = { BASE = $COST$ }
+		}
+	}
+	omni_md_resolve_round = yes
+}
+
+omni_md_resolve_round = {
+	scope:omni_md_me = {
+		set_variable = { name = omni_md_score value = omni_md_score_value }
+		set_variable = { name = omni_md_roll value = { integer_range = { min = 0 max = 20 } } }
+		change_variable = { name = omni_md_score add = var:omni_md_roll }
+	}
+	scope:omni_md_foe = {
+		set_variable = { name = omni_md_score value = omni_md_score_value }
+		set_variable = { name = omni_md_roll value = { integer_range = { min = 0 max = 20 } } }
+		change_variable = { name = omni_md_score add = var:omni_md_roll }
+	}
+	# Strike beats Hex, Hex beats Ward, Ward beats Strike.
+	if = {
+		limit = {
+			scope:omni_md_me = { has_variable = omni_md_type }
+			scope:omni_md_foe = { has_variable = omni_md_type }
+			OR = {
+				AND = { scope:omni_md_me = { var:omni_md_type = 1 } scope:omni_md_foe = { var:omni_md_type = 2 } }
+				AND = { scope:omni_md_me = { var:omni_md_type = 2 } scope:omni_md_foe = { var:omni_md_type = 3 } }
+				AND = { scope:omni_md_me = { var:omni_md_type = 3 } scope:omni_md_foe = { var:omni_md_type = 1 } }
+			}
+		}
+		scope:omni_md_me = { change_variable = { name = omni_md_score add = 25 } }
+	}
+	else_if = {
+		limit = {
+			scope:omni_md_me = { has_variable = omni_md_type }
+			scope:omni_md_foe = { has_variable = omni_md_type }
+			OR = {
+				AND = { scope:omni_md_foe = { var:omni_md_type = 1 } scope:omni_md_me = { var:omni_md_type = 2 } }
+				AND = { scope:omni_md_foe = { var:omni_md_type = 2 } scope:omni_md_me = { var:omni_md_type = 3 } }
+				AND = { scope:omni_md_foe = { var:omni_md_type = 3 } scope:omni_md_me = { var:omni_md_type = 1 } }
+			}
+		}
+		scope:omni_md_foe = { change_variable = { name = omni_md_score add = 25 } }
+	}
+	# A mage who casts nothing gives the same edge to whatever the other one casts.
+	if = {
+		limit = {
+			scope:omni_md_me = { has_variable = omni_md_type var:omni_md_type = 4 }
+			scope:omni_md_foe = { has_variable = omni_md_type NOT = { var:omni_md_type = 4 } }
+		}
+		scope:omni_md_foe = { change_variable = { name = omni_md_score add = 25 } }
+	}
+	else_if = {
+		limit = {
+			scope:omni_md_foe = { has_variable = omni_md_type var:omni_md_type = 4 }
+			scope:omni_md_me = { has_variable = omni_md_type NOT = { var:omni_md_type = 4 } }
+		}
+		scope:omni_md_me = { change_variable = { name = omni_md_score add = 25 } }
+	}
+	scope:omni_md_me = {
+		set_variable = { name = omni_md_diff value = { value = var:omni_md_score subtract = scope:omni_md_foe.var:omni_md_score } }
+		save_scope_as = omni_md_rw
+	}
+	scope:omni_md_foe = { save_scope_as = omni_md_rl }
+	# omni_md_last: 1 = the lead won the exchange, 2 = even, 3 = the foe won it.
+	if = {
+		limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff >= 5 } }
+		scope:omni_md_me = { set_variable = { name = omni_md_last value = 1 } }
+		scope:omni_md_foe = { change_variable = { name = omni_md_focus subtract = 1 } }
+		if = {
+			limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff >= 45 } }
+			scope:omni_md_foe = { change_variable = { name = omni_md_focus subtract = 1 } }
+		}
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff <= -5 } }
+		scope:omni_md_foe = { save_scope_as = omni_md_rw }
+		scope:omni_md_me = {
+			save_scope_as = omni_md_rl
+			set_variable = { name = omni_md_last value = 3 }
+			change_variable = { name = omni_md_focus subtract = 1 }
+		}
+		if = {
+			limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff <= -45 } }
+			scope:omni_md_me = { change_variable = { name = omni_md_focus subtract = 1 } }
+		}
+	}
+	else = { scope:omni_md_me = { set_variable = { name = omni_md_last value = 2 } } }
+	# What happened, for the text: 10 x winner type + loser type (ties 100 + version).
+	if = {
+		limit = { scope:omni_md_me = { has_variable = omni_md_last var:omni_md_last = 2 } }
+		scope:omni_md_me = { set_variable = { name = omni_md_scene value = { integer_range = { min = 101 max = 103 } } } }
+		if = {
+			limit = { OR = { scope:omni_md_me = { has_variable = omni_md_type var:omni_md_type = 4 } scope:omni_md_foe = { has_variable = omni_md_type var:omni_md_type = 4 } } }
+			scope:omni_md_me = { set_variable = { name = omni_md_scene value = 104 } }
+		}
+	}
+	else = {
+		scope:omni_md_me = {
+			set_variable = { name = omni_md_scene value = { value = scope:omni_md_rw.var:omni_md_type multiply = 10 add = scope:omni_md_rl.var:omni_md_type } }
+		}
+	}
+	# Every exchange is told in one of two ways.
+	scope:omni_md_me = { set_variable = { name = omni_md_alt value = { integer_range = { min = 0 max = 1 } } } }
+	# Names for the account survive the next choice.
+	scope:omni_md_rw = { set_variable = { name = omni_md_told value = var:omni_md_spell } }
+	scope:omni_md_rl = { set_variable = { name = omni_md_told value = var:omni_md_spell } }
+	if = {
+		limit = { scope:omni_md_foe = { var:omni_md_focus <= 0 } }
+		scope:omni_md_me = { save_scope_as = omni_md_winner }
+		scope:omni_md_foe = { save_scope_as = omni_md_loser }
+		omni_md_finish = yes
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_md_focus <= 0 } }
+		scope:omni_md_foe = { save_scope_as = omni_md_winner }
+		scope:omni_md_me = { save_scope_as = omni_md_loser }
+		omni_md_finish = yes
+	}
+	else_if = {
+		limit = { scope:omni_md_me = { var:omni_md_round >= 6 } }
+		scope:omni_md_me = { set_variable = { name = omni_md_diff value = { value = var:omni_md_focus subtract = scope:omni_md_foe.var:omni_md_focus } } }
+		if = {
+			limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff >= 1 } }
+			scope:omni_md_me = { save_scope_as = omni_md_winner }
+			scope:omni_md_foe = { save_scope_as = omni_md_loser }
+			omni_md_finish = yes
+		}
+		else_if = {
+			limit = { scope:omni_md_me = { has_variable = omni_md_diff var:omni_md_diff <= -1 } }
+			scope:omni_md_foe = { save_scope_as = omni_md_winner }
+			scope:omni_md_me = { save_scope_as = omni_md_loser }
+			omni_md_finish = yes
+		}
+		else = {
+			scope:duel_site = { set_variable = { name = omni_md_outcome value = 6 days = 30 } }
+			omni_md_report = yes
+		}
+	}
+	else = { omni_md_next_round = yes }
+}
+
+# omni_md_outcome on the site: 1 spent, 2 wounded, 3 mana sickness, 4 dead, 5 yielded, 6 even, 7 interrupted.
+omni_md_finish = {
+	# How one-sided it was: the winner's concentration left, less the loser's (a crushing blow leaves -1).
+	scope:duel_site = {
+		set_variable = { name = omni_md_margin value = scope:omni_md_winner.var:omni_md_focus days = 30 }
+		change_variable = { name = omni_md_margin subtract = scope:omni_md_loser.var:omni_md_focus }
+	}
+	if = { # overwhelmed: nothing lost by the winner, and a crushing last blow
+		limit = { scope:duel_site = { has_variable = omni_md_margin var:omni_md_margin >= 4 } }
+		random_list = {
+			12 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 1 days = 30 } } }
+			34 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 2 days = 30 } } }
+			29 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 3 days = 30 } } }
+			25 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 4 days = 30 } } }
+		}
+	}
+	else_if = { # overwhelmed
+		limit = { scope:duel_site = { has_variable = omni_md_margin var:omni_md_margin = 3 } }
+		random_list = {
+			22 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 1 days = 30 } } }
+			34 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 2 days = 30 } } }
+			24 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 3 days = 30 } } }
+			20 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 4 days = 30 } } }
+		}
+	}
+	else_if = { # beaten
+		limit = { scope:duel_site = { has_variable = omni_md_margin var:omni_md_margin = 2 } }
+		random_list = {
+			36 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 1 days = 30 } } }
+			36 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 2 days = 30 } } }
+			18 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 3 days = 30 } } }
+			10 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 4 days = 30 } } }
+		}
+	}
+	else = { # a narrow loss, or a duel that ran out of rounds
+		random_list = {
+			50 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 1 days = 30 } } }
+			32 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 2 days = 30 } } }
+			13 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 3 days = 30 } } }
+			5 = { scope:duel_site = { set_variable = { name = omni_md_outcome value = 4 days = 30 } } }
+		}
+	}
+	omni_md_steal_spell = yes
+	scope:omni_md_loser = { set_variable = { name = magic value = 0 } }
+	if = {
+		limit = { scope:duel_site = { has_variable = omni_md_outcome var:omni_md_outcome = 2 } }
+		scope:omni_md_loser = {
+			add_health = -10
+			if = { limit = { NOT = { has_trait = wounded } } add_trait = wounded }
+		}
+	}
+	else_if = {
+		limit = { scope:duel_site = { has_variable = omni_md_outcome var:omni_md_outcome = 3 } }
+		scope:omni_md_loser = { omni_mana_sickness_effect = yes }
+	}
+	omni_md_apply_morale = yes
+	omni_md_report = yes
+	# Last, so the report still finds a living portrait. Strip command before death.
+	if = {
+		limit = { scope:duel_site = { has_variable = omni_md_outcome var:omni_md_outcome = 4 } }
+		scope:omni_md_loser = {
+			remove_command = yes
+			death = { death_reason = death_magic }
+		}
+	}
+}
+
+omni_md_apply_morale = {
+	scope:omni_md_winner = {
+		add_popularity = 5
+		every_character_unit = { limit = { is_army = yes } add_morale = 0.5 }
+	}
+	scope:omni_md_loser = {
+		add_popularity = -3
+		every_character_unit = { limit = { is_army = yes } add_morale = -0.75 }
+	}
+}
+
+# COUNTRY scope: the lead gives up the field.
+omni_md_yield = {
+	scope:omni_md_foe = { save_scope_as = omni_md_winner }
+	scope:omni_md_me = { save_scope_as = omni_md_loser }
+	scope:duel_site = {
+		remove_variable = omni_md_learned
+		set_variable = { name = omni_md_outcome value = 5 days = 30 }
+	}
+	omni_md_apply_morale = yes
+	omni_md_report = yes
+}
+
+omni_md_report = {
+	scope:omni_md_me_country = { trigger_event = { id = omni_mage_duel.3 } }
+	if = {
+		limit = { scope:omni_md_foe_country = { is_ai = no } }
+		scope:omni_md_foe_country = { trigger_event = { id = omni_mage_duel.3 } }
+	}
+}
+
+# CHARACTER scope: up to 5 spells come to hand each exchange, from those known and affordable.
+# One of each kind the mage knows always comes, so a learned ward is never missing when it is needed.
+omni_md_draw_hand = {
+	remove_variable = omni_md_h_light_rays
+	remove_variable = omni_md_h_light_rays_ii
+	remove_variable = omni_md_h_fireball
+	remove_variable = omni_md_h_igniting_spark
+	remove_variable = omni_md_h_winds_of_pedentrutzu
+	remove_variable = omni_md_h_arcane_volley
+	remove_variable = omni_md_h_chain_lightning
+	remove_variable = omni_md_h_rock_slide
+	remove_variable = omni_md_h_death_ray
+	remove_variable = omni_md_h_warped_flesh
+	remove_variable = omni_md_h_meteor_strike
+	remove_variable = omni_md_h_spirit_bomb
+	remove_variable = omni_md_h_warped_flesh_ii
+	remove_variable = omni_md_h_cataclysmic_eruption
+	remove_variable = omni_md_h_stinging_nettles
+	remove_variable = omni_md_h_serpentine_swords
+	remove_variable = omni_md_h_imperial_dragons_claw
+	remove_variable = omni_md_h_blade_storm
+	remove_variable = omni_md_h_great_flare
+	remove_variable = omni_md_h_blinding_flash
+	remove_variable = omni_md_h_frostbite_wind
+	remove_variable = omni_md_h_mudbind
+	remove_variable = omni_md_h_blighted_ground
+	remove_variable = omni_md_h_fear_hex
+	remove_variable = omni_md_h_curse
+	remove_variable = omni_md_h_hypnosis
+	remove_variable = omni_md_h_hex
+	remove_variable = omni_md_h_mind_break
+	remove_variable = omni_md_h_dark_visions
+	remove_variable = omni_md_h_disrupt_magic
+	remove_variable = omni_md_h_corrosive_rain
+	remove_variable = omni_md_h_curse_ii
+	remove_variable = omni_md_h_seismic_tremor
+	remove_variable = omni_md_h_storm_wrack
+	remove_variable = omni_md_h_gravity_well
+	remove_variable = omni_md_h_plague_miasma
+	remove_variable = omni_md_h_glacial_tomb
+	remove_variable = omni_md_h_chronostasis_field
+	remove_variable = omni_md_h_word_of_annihilation
+	remove_variable = omni_md_h_light_shields
+	remove_variable = omni_md_h_arcane_aegis
+	remove_variable = omni_md_h_hearth_ward
+	remove_variable = omni_md_h_light_walls
+	remove_variable = omni_md_h_light_shields_ii
+	remove_variable = omni_md_h_personal_ward
+	remove_variable = omni_md_h_soul_armor
+	remove_variable = omni_md_h_earthen_armor
+	remove_variable = omni_md_h_arboreal_armor
+	remove_variable = omni_md_h_illusion_walls
+	remove_variable = omni_md_h_personal_ward_ii
+	remove_variable = omni_md_h_arcane_aegis_ii
+	remove_variable = omni_md_h_hymn_of_frailty
+	remove_variable = omni_md_h_dread_omen
+	remove_variable = omni_md_h_crushing_terror
+	remove_variable = omni_md_h_death_hex
+	remove_variable = omni_md_h_panic_rout
+	remove_variable = omni_md_h_duel_of_wills
+	remove_variable = omni_md_h_command_confusion
+	remove_variable = omni_md_h_blood_price
+	remove_variable = omni_md_h_turn_feet_to_mud
+	remove_variable = omni_md_h_iron_resolve
+	if = { limit = { omni_md_card_strike = yes } omni_md_draw_strike = yes }
+	if = { limit = { omni_md_card_hex = yes } omni_md_draw_hex = yes }
+	if = { limit = { omni_md_card_ward = yes } omni_md_draw_ward = yes }
+	omni_md_draw_one = yes
+	omni_md_draw_one = yes
+}
+
+omni_md_draw_strike = {
+	random_list = {
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_rays } }
+			set_variable = omni_md_h_light_rays
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays_ii } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_light_rays_ii } }
+			set_variable = omni_md_h_light_rays_ii
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = fireball } omni_can_afford_spell = { BASE = 10 } NOT = { has_variable = omni_md_h_fireball } }
+			set_variable = omni_md_h_fireball
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = igniting_spark } omni_can_afford_spell = { BASE = 6 } NOT = { has_variable = omni_md_h_igniting_spark } }
+			set_variable = omni_md_h_igniting_spark
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = winds_of_pedentrutzu } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_winds_of_pedentrutzu } }
+			set_variable = omni_md_h_winds_of_pedentrutzu
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_volley } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_arcane_volley } }
+			set_variable = omni_md_h_arcane_volley
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = chain_lightning } omni_can_afford_spell = { BASE = 20 } NOT = { has_variable = omni_md_h_chain_lightning } }
+			set_variable = omni_md_h_chain_lightning
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = rock_slide } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_rock_slide } }
+			set_variable = omni_md_h_rock_slide
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = death_ray } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_death_ray } }
+			set_variable = omni_md_h_death_ray
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_warped_flesh } }
+			set_variable = omni_md_h_warped_flesh
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = meteor_strike } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_meteor_strike } }
+			set_variable = omni_md_h_meteor_strike
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = spirit_bomb } omni_can_afford_spell = { BASE = 60 } NOT = { has_variable = omni_md_h_spirit_bomb } }
+			set_variable = omni_md_h_spirit_bomb
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh_ii } omni_can_afford_spell = { BASE = 75 } NOT = { has_variable = omni_md_h_warped_flesh_ii } }
+			set_variable = omni_md_h_warped_flesh_ii
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = cataclysmic_eruption } omni_can_afford_spell = { BASE = 80 } NOT = { has_variable = omni_md_h_cataclysmic_eruption } }
+			set_variable = omni_md_h_cataclysmic_eruption
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = stinging_nettles } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_stinging_nettles } }
+			set_variable = omni_md_h_stinging_nettles
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = serpentine_swords } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_serpentine_swords } }
+			set_variable = omni_md_h_serpentine_swords
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = imperial_dragons_claw } omni_can_afford_spell = { BASE = 15 } NOT = { has_variable = omni_md_h_imperial_dragons_claw } }
+			set_variable = omni_md_h_imperial_dragons_claw
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = blade_storm } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_blade_storm } }
+			set_variable = omni_md_h_blade_storm
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = great_flare } omni_can_afford_spell = { BASE = 95 } NOT = { has_variable = omni_md_h_great_flare } }
+			set_variable = omni_md_h_great_flare
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = death_hex } omni_can_afford_spell = { BASE = 88 } NOT = { has_variable = omni_md_h_death_hex } }
+			set_variable = omni_md_h_death_hex
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = blood_price } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_blood_price } }
+			set_variable = omni_md_h_blood_price
+		}
+	}
+}
+
+omni_md_draw_hex = {
+	random_list = {
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = blinding_flash } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_blinding_flash } }
+			set_variable = omni_md_h_blinding_flash
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = frostbite_wind } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_frostbite_wind } }
+			set_variable = omni_md_h_frostbite_wind
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = mudbind } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_mudbind } }
+			set_variable = omni_md_h_mudbind
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = blighted_ground } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_blighted_ground } }
+			set_variable = omni_md_h_blighted_ground
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = fear_hex } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_fear_hex } }
+			set_variable = omni_md_h_fear_hex
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = curse } omni_can_afford_spell = { BASE = 30 } NOT = { has_variable = omni_md_h_curse } }
+			set_variable = omni_md_h_curse
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hypnosis } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_hypnosis } }
+			set_variable = omni_md_h_hypnosis
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = hex } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_hex } }
+			set_variable = omni_md_h_hex
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = mind_break } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_mind_break } }
+			set_variable = omni_md_h_mind_break
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = dark_visions } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_dark_visions } }
+			set_variable = omni_md_h_dark_visions
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = disrupt_magic } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_disrupt_magic } }
+			set_variable = omni_md_h_disrupt_magic
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = corrosive_rain } omni_can_afford_spell = { BASE = 20 } NOT = { has_variable = omni_md_h_corrosive_rain } }
+			set_variable = omni_md_h_corrosive_rain
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = curse_ii } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_curse_ii } }
+			set_variable = omni_md_h_curse_ii
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = seismic_tremor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_seismic_tremor } }
+			set_variable = omni_md_h_seismic_tremor
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = storm_wrack } omni_can_afford_spell = { BASE = 40 } NOT = { has_variable = omni_md_h_storm_wrack } }
+			set_variable = omni_md_h_storm_wrack
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = gravity_well } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_gravity_well } }
+			set_variable = omni_md_h_gravity_well
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = plague_miasma } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_plague_miasma } }
+			set_variable = omni_md_h_plague_miasma
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = glacial_tomb } omni_can_afford_spell = { BASE = 40 } NOT = { has_variable = omni_md_h_glacial_tomb } }
+			set_variable = omni_md_h_glacial_tomb
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = chronostasis_field } omni_can_afford_spell = { BASE = 85 } NOT = { has_variable = omni_md_h_chronostasis_field } }
+			set_variable = omni_md_h_chronostasis_field
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = word_of_annihilation } omni_can_afford_spell = { BASE = 70 } NOT = { has_variable = omni_md_h_word_of_annihilation } }
+			set_variable = omni_md_h_word_of_annihilation
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hymn_of_frailty } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_hymn_of_frailty } }
+			set_variable = omni_md_h_hymn_of_frailty
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = dread_omen } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_dread_omen } }
+			set_variable = omni_md_h_dread_omen
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = crushing_terror } omni_can_afford_spell = { BASE = 50 } NOT = { has_variable = omni_md_h_crushing_terror } }
+			set_variable = omni_md_h_crushing_terror
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = panic_rout } omni_can_afford_spell = { BASE = 30 } NOT = { has_variable = omni_md_h_panic_rout } }
+			set_variable = omni_md_h_panic_rout
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = command_confusion } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_command_confusion } }
+			set_variable = omni_md_h_command_confusion
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = turn_feet_to_mud } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_turn_feet_to_mud } }
+			set_variable = omni_md_h_turn_feet_to_mud
+		}
+	}
+}
+
+omni_md_draw_ward = {
+	random_list = {
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_shields } }
+			set_variable = omni_md_h_light_shields
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis } omni_can_afford_spell = { BASE = 15 } NOT = { has_variable = omni_md_h_arcane_aegis } }
+			set_variable = omni_md_h_arcane_aegis
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hearth_ward } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_hearth_ward } }
+			set_variable = omni_md_h_hearth_ward
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_walls } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_walls } }
+			set_variable = omni_md_h_light_walls
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields_ii } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_light_shields_ii } }
+			set_variable = omni_md_h_light_shields_ii
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_personal_ward } }
+			set_variable = omni_md_h_personal_ward
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = soul_armor } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_soul_armor } }
+			set_variable = omni_md_h_soul_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = earthen_armor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_earthen_armor } }
+			set_variable = omni_md_h_earthen_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = arboreal_armor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_arboreal_armor } }
+			set_variable = omni_md_h_arboreal_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = illusion_walls } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_illusion_walls } }
+			set_variable = omni_md_h_illusion_walls
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward_ii } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_personal_ward_ii } }
+			set_variable = omni_md_h_personal_ward_ii
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis_ii } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_arcane_aegis_ii } }
+			set_variable = omni_md_h_arcane_aegis_ii
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = duel_of_wills } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_duel_of_wills } }
+			set_variable = omni_md_h_duel_of_wills
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = iron_resolve } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_iron_resolve } }
+			set_variable = omni_md_h_iron_resolve
+		}
+	}
+}
+
+omni_md_draw_one = {
+	random_list = {
+		1 = {}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_rays } }
+			set_variable = omni_md_h_light_rays
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays_ii } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_light_rays_ii } }
+			set_variable = omni_md_h_light_rays_ii
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = fireball } omni_can_afford_spell = { BASE = 10 } NOT = { has_variable = omni_md_h_fireball } }
+			set_variable = omni_md_h_fireball
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = igniting_spark } omni_can_afford_spell = { BASE = 6 } NOT = { has_variable = omni_md_h_igniting_spark } }
+			set_variable = omni_md_h_igniting_spark
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = winds_of_pedentrutzu } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_winds_of_pedentrutzu } }
+			set_variable = omni_md_h_winds_of_pedentrutzu
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_volley } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_arcane_volley } }
+			set_variable = omni_md_h_arcane_volley
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = chain_lightning } omni_can_afford_spell = { BASE = 20 } NOT = { has_variable = omni_md_h_chain_lightning } }
+			set_variable = omni_md_h_chain_lightning
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = rock_slide } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_rock_slide } }
+			set_variable = omni_md_h_rock_slide
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = death_ray } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_death_ray } }
+			set_variable = omni_md_h_death_ray
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_warped_flesh } }
+			set_variable = omni_md_h_warped_flesh
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = meteor_strike } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_meteor_strike } }
+			set_variable = omni_md_h_meteor_strike
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = spirit_bomb } omni_can_afford_spell = { BASE = 60 } NOT = { has_variable = omni_md_h_spirit_bomb } }
+			set_variable = omni_md_h_spirit_bomb
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh_ii } omni_can_afford_spell = { BASE = 75 } NOT = { has_variable = omni_md_h_warped_flesh_ii } }
+			set_variable = omni_md_h_warped_flesh_ii
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = cataclysmic_eruption } omni_can_afford_spell = { BASE = 80 } NOT = { has_variable = omni_md_h_cataclysmic_eruption } }
+			set_variable = omni_md_h_cataclysmic_eruption
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = stinging_nettles } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_stinging_nettles } }
+			set_variable = omni_md_h_stinging_nettles
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = serpentine_swords } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_serpentine_swords } }
+			set_variable = omni_md_h_serpentine_swords
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = imperial_dragons_claw } omni_can_afford_spell = { BASE = 15 } NOT = { has_variable = omni_md_h_imperial_dragons_claw } }
+			set_variable = omni_md_h_imperial_dragons_claw
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = blade_storm } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_blade_storm } }
+			set_variable = omni_md_h_blade_storm
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = great_flare } omni_can_afford_spell = { BASE = 95 } NOT = { has_variable = omni_md_h_great_flare } }
+			set_variable = omni_md_h_great_flare
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = blinding_flash } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_blinding_flash } }
+			set_variable = omni_md_h_blinding_flash
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = frostbite_wind } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_frostbite_wind } }
+			set_variable = omni_md_h_frostbite_wind
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = mudbind } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_mudbind } }
+			set_variable = omni_md_h_mudbind
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = blighted_ground } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_blighted_ground } }
+			set_variable = omni_md_h_blighted_ground
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = fear_hex } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_fear_hex } }
+			set_variable = omni_md_h_fear_hex
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = curse } omni_can_afford_spell = { BASE = 30 } NOT = { has_variable = omni_md_h_curse } }
+			set_variable = omni_md_h_curse
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hypnosis } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_hypnosis } }
+			set_variable = omni_md_h_hypnosis
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = hex } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_hex } }
+			set_variable = omni_md_h_hex
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = mind_break } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_mind_break } }
+			set_variable = omni_md_h_mind_break
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = dark_visions } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_dark_visions } }
+			set_variable = omni_md_h_dark_visions
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = disrupt_magic } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_disrupt_magic } }
+			set_variable = omni_md_h_disrupt_magic
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = corrosive_rain } omni_can_afford_spell = { BASE = 20 } NOT = { has_variable = omni_md_h_corrosive_rain } }
+			set_variable = omni_md_h_corrosive_rain
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = curse_ii } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_curse_ii } }
+			set_variable = omni_md_h_curse_ii
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = seismic_tremor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_seismic_tremor } }
+			set_variable = omni_md_h_seismic_tremor
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = storm_wrack } omni_can_afford_spell = { BASE = 40 } NOT = { has_variable = omni_md_h_storm_wrack } }
+			set_variable = omni_md_h_storm_wrack
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = gravity_well } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_gravity_well } }
+			set_variable = omni_md_h_gravity_well
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = plague_miasma } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_plague_miasma } }
+			set_variable = omni_md_h_plague_miasma
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = glacial_tomb } omni_can_afford_spell = { BASE = 40 } NOT = { has_variable = omni_md_h_glacial_tomb } }
+			set_variable = omni_md_h_glacial_tomb
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = chronostasis_field } omni_can_afford_spell = { BASE = 85 } NOT = { has_variable = omni_md_h_chronostasis_field } }
+			set_variable = omni_md_h_chronostasis_field
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = word_of_annihilation } omni_can_afford_spell = { BASE = 70 } NOT = { has_variable = omni_md_h_word_of_annihilation } }
+			set_variable = omni_md_h_word_of_annihilation
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_shields } }
+			set_variable = omni_md_h_light_shields
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis } omni_can_afford_spell = { BASE = 15 } NOT = { has_variable = omni_md_h_arcane_aegis } }
+			set_variable = omni_md_h_arcane_aegis
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hearth_ward } omni_can_afford_spell = { BASE = 8 } NOT = { has_variable = omni_md_h_hearth_ward } }
+			set_variable = omni_md_h_hearth_ward
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_walls } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_light_walls } }
+			set_variable = omni_md_h_light_walls
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields_ii } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_light_shields_ii } }
+			set_variable = omni_md_h_light_shields_ii
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_personal_ward } }
+			set_variable = omni_md_h_personal_ward
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = soul_armor } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_soul_armor } }
+			set_variable = omni_md_h_soul_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = earthen_armor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_earthen_armor } }
+			set_variable = omni_md_h_earthen_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = arboreal_armor } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_arboreal_armor } }
+			set_variable = omni_md_h_arboreal_armor
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = illusion_walls } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_illusion_walls } }
+			set_variable = omni_md_h_illusion_walls
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward_ii } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_personal_ward_ii } }
+			set_variable = omni_md_h_personal_ward_ii
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis_ii } omni_can_afford_spell = { BASE = 35 } NOT = { has_variable = omni_md_h_arcane_aegis_ii } }
+			set_variable = omni_md_h_arcane_aegis_ii
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = hymn_of_frailty } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_hymn_of_frailty } }
+			set_variable = omni_md_h_hymn_of_frailty
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = dread_omen } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_dread_omen } }
+			set_variable = omni_md_h_dread_omen
+		}
+		30 = {
+			trigger = { omni_knows_spell = { SPELL = crushing_terror } omni_can_afford_spell = { BASE = 50 } NOT = { has_variable = omni_md_h_crushing_terror } }
+			set_variable = omni_md_h_crushing_terror
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = death_hex } omni_can_afford_spell = { BASE = 88 } NOT = { has_variable = omni_md_h_death_hex } }
+			set_variable = omni_md_h_death_hex
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = panic_rout } omni_can_afford_spell = { BASE = 30 } NOT = { has_variable = omni_md_h_panic_rout } }
+			set_variable = omni_md_h_panic_rout
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = duel_of_wills } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_duel_of_wills } }
+			set_variable = omni_md_h_duel_of_wills
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = command_confusion } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_command_confusion } }
+			set_variable = omni_md_h_command_confusion
+		}
+		25 = {
+			trigger = { omni_knows_spell = { SPELL = blood_price } omni_can_afford_spell = { BASE = 45 } NOT = { has_variable = omni_md_h_blood_price } }
+			set_variable = omni_md_h_blood_price
+		}
+		15 = {
+			trigger = { omni_knows_spell = { SPELL = turn_feet_to_mud } omni_can_afford_spell = { BASE = 12 } NOT = { has_variable = omni_md_h_turn_feet_to_mud } }
+			set_variable = omni_md_h_turn_feet_to_mud
+		}
+		20 = {
+			trigger = { omni_knows_spell = { SPELL = iron_resolve } omni_can_afford_spell = { BASE = 25 } NOT = { has_variable = omni_md_h_iron_resolve } }
+			set_variable = omni_md_h_iron_resolve
+		}
+	}
+}
+
+# CHARACTER scope: the other mage. Leans toward whatever beats the lead's last spell, and casts only
+# what they know and can pay for. With nothing left they stand there.
+omni_md_foe_choose = {
+	random_list = {
+		10 = {
+			trigger = { omni_md_card_strike = yes }
+			modifier = {
+				factor = 1.6
+				scope:omni_md_me = { has_variable = omni_md_type var:omni_md_type = 2 }
+			}
+			omni_md_foe_pick_strike = yes
+		}
+		10 = {
+			trigger = { omni_md_card_hex = yes }
+			modifier = {
+				factor = 1.6
+				scope:omni_md_me = { has_variable = omni_md_type var:omni_md_type = 3 }
+			}
+			omni_md_foe_pick_hex = yes
+		}
+		10 = {
+			trigger = { omni_md_card_ward = yes }
+			modifier = {
+				factor = 1.6
+				scope:omni_md_me = { has_variable = omni_md_type var:omni_md_type = 1 }
+			}
+			omni_md_foe_pick_ward = yes
+		}
+		10 = {
+			trigger = { omni_md_has_card = no }
+			omni_md_set = { ID = 104 TYPE = 4 TIER = 0 }
+		}
+	}
+}
+
+omni_md_foe_pick_strike = {
+	random_list = {
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 1 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = light_rays_ii } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 2 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = fireball } omni_can_afford_spell = { BASE = 10 } }
+			omni_md_set = { ID = 3 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 10 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = igniting_spark } omni_can_afford_spell = { BASE = 6 } }
+			omni_md_set = { ID = 4 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 6 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = winds_of_pedentrutzu } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 5 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_volley } omni_can_afford_spell = { BASE = 8 } }
+			omni_md_set = { ID = 6 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 8 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = chain_lightning } omni_can_afford_spell = { BASE = 20 } }
+			omni_md_set = { ID = 7 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 20 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = rock_slide } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 8 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = death_ray } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 9 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 10 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = meteor_strike } omni_can_afford_spell = { BASE = 45 } }
+			omni_md_set = { ID = 11 TYPE = 1 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 45 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = spirit_bomb } omni_can_afford_spell = { BASE = 60 } }
+			omni_md_set = { ID = 12 TYPE = 1 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 60 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = warped_flesh_ii } omni_can_afford_spell = { BASE = 75 } }
+			omni_md_set = { ID = 13 TYPE = 1 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 75 }
+		}
+		160 = {
+			trigger = { omni_knows_spell = { SPELL = cataclysmic_eruption } omni_can_afford_spell = { BASE = 80 } }
+			omni_md_set = { ID = 14 TYPE = 1 TIER = 4 }
+			omni_spell_mana_cost_effect = { BASE = 80 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = stinging_nettles } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 15 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = serpentine_swords } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 16 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = imperial_dragons_claw } omni_can_afford_spell = { BASE = 15 } }
+			omni_md_set = { ID = 17 TYPE = 1 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 15 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = blade_storm } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 18 TYPE = 1 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		160 = {
+			trigger = { omni_knows_spell = { SPELL = great_flare } omni_can_afford_spell = { BASE = 95 } }
+			omni_md_set = { ID = 19 TYPE = 1 TIER = 4 }
+			omni_spell_mana_cost_effect = { BASE = 95 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = death_hex } omni_can_afford_spell = { BASE = 88 } }
+			omni_md_set = { ID = 64 TYPE = 1 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 88 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = blood_price } omni_can_afford_spell = { BASE = 45 } }
+			omni_md_set = { ID = 68 TYPE = 1 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 45 }
+		}
+	}
+}
+
+omni_md_foe_pick_hex = {
+	random_list = {
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = blinding_flash } omni_can_afford_spell = { BASE = 8 } }
+			omni_md_set = { ID = 20 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 8 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = frostbite_wind } omni_can_afford_spell = { BASE = 8 } }
+			omni_md_set = { ID = 21 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 8 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = mudbind } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 22 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = blighted_ground } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 23 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = fear_hex } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 24 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = curse } omni_can_afford_spell = { BASE = 30 } }
+			omni_md_set = { ID = 25 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 30 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = hypnosis } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 26 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = hex } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 27 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = mind_break } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 28 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = dark_visions } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 29 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = disrupt_magic } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 30 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = corrosive_rain } omni_can_afford_spell = { BASE = 20 } }
+			omni_md_set = { ID = 31 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 20 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = curse_ii } omni_can_afford_spell = { BASE = 45 } }
+			omni_md_set = { ID = 32 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 45 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = seismic_tremor } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 33 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = storm_wrack } omni_can_afford_spell = { BASE = 40 } }
+			omni_md_set = { ID = 34 TYPE = 2 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 40 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = gravity_well } omni_can_afford_spell = { BASE = 45 } }
+			omni_md_set = { ID = 35 TYPE = 2 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 45 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = plague_miasma } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 36 TYPE = 2 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = glacial_tomb } omni_can_afford_spell = { BASE = 40 } }
+			omni_md_set = { ID = 37 TYPE = 2 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 40 }
+		}
+		160 = {
+			trigger = { omni_knows_spell = { SPELL = chronostasis_field } omni_can_afford_spell = { BASE = 85 } }
+			omni_md_set = { ID = 38 TYPE = 2 TIER = 4 }
+			omni_spell_mana_cost_effect = { BASE = 85 }
+		}
+		160 = {
+			trigger = { omni_knows_spell = { SPELL = word_of_annihilation } omni_can_afford_spell = { BASE = 70 } }
+			omni_md_set = { ID = 39 TYPE = 2 TIER = 4 }
+			omni_spell_mana_cost_effect = { BASE = 70 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = hymn_of_frailty } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 59 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = dread_omen } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 62 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		160 = {
+			trigger = { omni_knows_spell = { SPELL = crushing_terror } omni_can_afford_spell = { BASE = 50 } }
+			omni_md_set = { ID = 63 TYPE = 2 TIER = 4 }
+			omni_spell_mana_cost_effect = { BASE = 50 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = panic_rout } omni_can_afford_spell = { BASE = 30 } }
+			omni_md_set = { ID = 65 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 30 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = command_confusion } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 67 TYPE = 2 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = turn_feet_to_mud } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 69 TYPE = 2 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+	}
+}
+
+omni_md_foe_pick_ward = {
+	random_list = {
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 40 TYPE = 3 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis } omni_can_afford_spell = { BASE = 15 } }
+			omni_md_set = { ID = 41 TYPE = 3 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 15 }
+		}
+		10 = {
+			trigger = { omni_knows_spell = { SPELL = hearth_ward } omni_can_afford_spell = { BASE = 8 } }
+			omni_md_set = { ID = 42 TYPE = 3 TIER = 1 }
+			omni_spell_mana_cost_effect = { BASE = 8 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = light_walls } omni_can_afford_spell = { BASE = 12 } }
+			omni_md_set = { ID = 43 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 12 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = light_shields_ii } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 44 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 45 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = soul_armor } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 46 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = earthen_armor } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 47 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = arboreal_armor } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 48 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = illusion_walls } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 49 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = personal_ward_ii } omni_can_afford_spell = { BASE = 45 } }
+			omni_md_set = { ID = 50 TYPE = 3 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 45 }
+		}
+		90 = {
+			trigger = { omni_knows_spell = { SPELL = arcane_aegis_ii } omni_can_afford_spell = { BASE = 35 } }
+			omni_md_set = { ID = 51 TYPE = 3 TIER = 3 }
+			omni_spell_mana_cost_effect = { BASE = 35 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = duel_of_wills } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 66 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+		40 = {
+			trigger = { omni_knows_spell = { SPELL = iron_resolve } omni_can_afford_spell = { BASE = 25 } }
+			omni_md_set = { ID = 70 TYPE = 3 TIER = 2 }
+			omni_spell_mana_cost_effect = { BASE = 25 }
+		}
+	}
+}
+
+# CHARACTER scope: which ward answers a Tier I spell (omni_counterspell_weigh).
+omni_cs_pick_ward_t1 = {
+	set_variable = { name = omni_cs_answer value = 0 days = 30 }
+	if = { limit = { omni_knows_spell = { SPELL = personal_ward_ii } } set_variable = { name = omni_cs_answer value = 50 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arcane_aegis_ii } } set_variable = { name = omni_cs_answer value = 51 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = light_walls } } set_variable = { name = omni_cs_answer value = 43 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = light_shields_ii } } set_variable = { name = omni_cs_answer value = 44 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = personal_ward } } set_variable = { name = omni_cs_answer value = 45 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = soul_armor } } set_variable = { name = omni_cs_answer value = 46 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = earthen_armor } } set_variable = { name = omni_cs_answer value = 47 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arboreal_armor } } set_variable = { name = omni_cs_answer value = 48 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = illusion_walls } } set_variable = { name = omni_cs_answer value = 49 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = light_shields } } set_variable = { name = omni_cs_answer value = 40 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arcane_aegis } } set_variable = { name = omni_cs_answer value = 41 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = hearth_ward } } set_variable = { name = omni_cs_answer value = 42 days = 30 } }
+}
+
+# CHARACTER scope: which ward answers a Tier II spell (omni_counterspell_weigh).
+omni_cs_pick_ward_t2 = {
+	set_variable = { name = omni_cs_answer value = 0 days = 30 }
+	if = { limit = { omni_knows_spell = { SPELL = personal_ward_ii } } set_variable = { name = omni_cs_answer value = 50 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arcane_aegis_ii } } set_variable = { name = omni_cs_answer value = 51 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = light_walls } } set_variable = { name = omni_cs_answer value = 43 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = light_shields_ii } } set_variable = { name = omni_cs_answer value = 44 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = personal_ward } } set_variable = { name = omni_cs_answer value = 45 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = soul_armor } } set_variable = { name = omni_cs_answer value = 46 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = earthen_armor } } set_variable = { name = omni_cs_answer value = 47 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arboreal_armor } } set_variable = { name = omni_cs_answer value = 48 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = illusion_walls } } set_variable = { name = omni_cs_answer value = 49 days = 30 } }
+}
+
+# CHARACTER scope: which ward answers a Tier III spell (omni_counterspell_weigh).
+omni_cs_pick_ward_t3 = {
+	set_variable = { name = omni_cs_answer value = 0 days = 30 }
+	if = { limit = { omni_knows_spell = { SPELL = personal_ward_ii } } set_variable = { name = omni_cs_answer value = 50 days = 30 } }
+	else_if = { limit = { omni_knows_spell = { SPELL = arcane_aegis_ii } } set_variable = { name = omni_cs_answer value = 51 days = 30 } }
+}
+
+# CHARACTER scope: which ward answers a Tier IV spell (omni_counterspell_weigh).
+omni_cs_pick_ward_t4 = {
+	set_variable = { name = omni_cs_answer value = 0 days = 30 }
+}
+
+# The winner may carry off a Tier I or II spell the loser knows and they do not.
+omni_md_steal_spell = {
+	scope:duel_site = { remove_variable = omni_md_learned }
+	random = {
+		chance = 40
+		random_list = {
+			1 = {}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = light_rays } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = light_rays } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = light_rays }
+					set_variable = { name = omni_md_new_spell value = 1 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = light_rays_ii } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = light_rays_ii } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = light_rays_ii }
+					set_variable = { name = omni_md_new_spell value = 2 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = fireball } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = fireball } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = fireball }
+					set_variable = { name = omni_md_new_spell value = 3 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = igniting_spark } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = igniting_spark } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = igniting_spark }
+					set_variable = { name = omni_md_new_spell value = 4 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = winds_of_pedentrutzu } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = winds_of_pedentrutzu } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = winds_of_pedentrutzu }
+					set_variable = { name = omni_md_new_spell value = 5 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = arcane_volley } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = arcane_volley } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = arcane_volley }
+					set_variable = { name = omni_md_new_spell value = 6 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = chain_lightning } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = chain_lightning } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = chain_lightning }
+					set_variable = { name = omni_md_new_spell value = 7 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = rock_slide } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = rock_slide } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = rock_slide }
+					set_variable = { name = omni_md_new_spell value = 8 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = death_ray } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = death_ray } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = death_ray }
+					set_variable = { name = omni_md_new_spell value = 9 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = warped_flesh } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = warped_flesh } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = warped_flesh }
+					set_variable = { name = omni_md_new_spell value = 10 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = stinging_nettles } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = stinging_nettles } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = stinging_nettles }
+					set_variable = { name = omni_md_new_spell value = 15 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = serpentine_swords } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = serpentine_swords } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = serpentine_swords }
+					set_variable = { name = omni_md_new_spell value = 16 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = imperial_dragons_claw } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = imperial_dragons_claw } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = imperial_dragons_claw }
+					set_variable = { name = omni_md_new_spell value = 17 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = blade_storm } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = blade_storm } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = blade_storm }
+					set_variable = { name = omni_md_new_spell value = 18 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = blinding_flash } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = blinding_flash } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = blinding_flash }
+					set_variable = { name = omni_md_new_spell value = 20 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = frostbite_wind } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = frostbite_wind } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = frostbite_wind }
+					set_variable = { name = omni_md_new_spell value = 21 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = mudbind } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = mudbind } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = mudbind }
+					set_variable = { name = omni_md_new_spell value = 22 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = blighted_ground } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = blighted_ground } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = blighted_ground }
+					set_variable = { name = omni_md_new_spell value = 23 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = fear_hex } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = fear_hex } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = fear_hex }
+					set_variable = { name = omni_md_new_spell value = 24 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = curse } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = curse } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = curse }
+					set_variable = { name = omni_md_new_spell value = 25 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = hypnosis } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = hypnosis } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = hypnosis }
+					set_variable = { name = omni_md_new_spell value = 26 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = hex } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = hex } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = hex }
+					set_variable = { name = omni_md_new_spell value = 27 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = mind_break } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = mind_break } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = mind_break }
+					set_variable = { name = omni_md_new_spell value = 28 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = dark_visions } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = dark_visions } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = dark_visions }
+					set_variable = { name = omni_md_new_spell value = 29 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = disrupt_magic } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = disrupt_magic } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = disrupt_magic }
+					set_variable = { name = omni_md_new_spell value = 30 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = corrosive_rain } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = corrosive_rain } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = corrosive_rain }
+					set_variable = { name = omni_md_new_spell value = 31 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = curse_ii } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = curse_ii } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = curse_ii }
+					set_variable = { name = omni_md_new_spell value = 32 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = seismic_tremor } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = seismic_tremor } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = seismic_tremor }
+					set_variable = { name = omni_md_new_spell value = 33 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = light_shields } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = light_shields } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = light_shields }
+					set_variable = { name = omni_md_new_spell value = 40 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = arcane_aegis } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = arcane_aegis } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = arcane_aegis }
+					set_variable = { name = omni_md_new_spell value = 41 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = hearth_ward } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = hearth_ward } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = hearth_ward }
+					set_variable = { name = omni_md_new_spell value = 42 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = light_walls } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = light_walls } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = light_walls }
+					set_variable = { name = omni_md_new_spell value = 43 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = light_shields_ii } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = light_shields_ii } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = light_shields_ii }
+					set_variable = { name = omni_md_new_spell value = 44 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = personal_ward } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = personal_ward } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = personal_ward }
+					set_variable = { name = omni_md_new_spell value = 45 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = soul_armor } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = soul_armor } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = soul_armor }
+					set_variable = { name = omni_md_new_spell value = 46 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = earthen_armor } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = earthen_armor } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = earthen_armor }
+					set_variable = { name = omni_md_new_spell value = 47 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = arboreal_armor } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = arboreal_armor } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = arboreal_armor }
+					set_variable = { name = omni_md_new_spell value = 48 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = illusion_walls } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = illusion_walls } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = illusion_walls }
+					set_variable = { name = omni_md_new_spell value = 49 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = hymn_of_frailty } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = hymn_of_frailty } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = hymn_of_frailty }
+					set_variable = { name = omni_md_new_spell value = 59 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = dread_omen } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = dread_omen } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = dread_omen }
+					set_variable = { name = omni_md_new_spell value = 62 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = panic_rout } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = panic_rout } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = panic_rout }
+					set_variable = { name = omni_md_new_spell value = 65 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = duel_of_wills } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = duel_of_wills } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = duel_of_wills }
+					set_variable = { name = omni_md_new_spell value = 66 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = command_confusion } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = command_confusion } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = command_confusion }
+					set_variable = { name = omni_md_new_spell value = 67 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = turn_feet_to_mud } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = turn_feet_to_mud } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = turn_feet_to_mud }
+					set_variable = { name = omni_md_new_spell value = 69 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+			10 = {
+				trigger = {
+					scope:omni_md_loser = { omni_knows_spell = { SPELL = iron_resolve } }
+					scope:omni_md_winner = { NOT = { omni_knows_spell = { SPELL = iron_resolve } } }
+				}
+				scope:omni_md_winner = {
+					omni_learn_spell = { SPELL = iron_resolve }
+					set_variable = { name = omni_md_new_spell value = 70 days = 30 }
+				}
+				scope:duel_site = { set_variable = { name = omni_md_learned days = 30 } }
+			}
+		}
+	}
+}
