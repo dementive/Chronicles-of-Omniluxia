@@ -188,9 +188,24 @@ omni_arena.24 = {
 	}
 
 	immediate = {
-		death = {
-			killer = scope:omni_arena_killer
-			death_reason = death_omni_arena
+		if = {
+			limit = {
+				exists = scope:omni_arena_country
+				scope:omni_arena_country = {
+					has_variable = omni_arena_mode
+					trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 1 }
+				}
+			}
+			death = {
+				killer = scope:omni_arena_killer
+				death_reason = death_tribal_duel
+			}
+		}
+		else = {
+			death = {
+				killer = scope:omni_arena_killer
+				death_reason = death_omni_arena
+			}
 		}
 	}
 }
@@ -217,6 +232,60 @@ omni_arena.25 = {
 		else_if = {
 			limit = { scope:omni_arena_country = { var:omni_arena_opinion = 1 } }
 			add_opinion = { target = scope:omni_arena_country modifier = omni_arena_guest_opinion }
+		}
+	}
+}
+
+# Hidden, on a fighter who is healing. Gives back 5 Health every 15 days, 3 more with a physician at court and 3 more
+# within a year of a Vitality spell. Stops by itself once nothing is owed.
+omni_arena.30 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		has_variable = omni_arena_owed
+	}
+
+	immediate = {
+		set_variable = { name = omni_arena_mend value = 5 }
+		if = {
+			limit = {
+				exists = employer
+				employer = {
+					any_character = {
+						OR = {
+							has_office = office_physician
+							has_office = office_republic_physician
+						}
+					}
+				}
+			}
+			change_variable = { name = omni_arena_mend add = 3 }
+		}
+		if = {
+			limit = { has_variable = omni_cd_vitality_received }
+			change_variable = { name = omni_arena_mend add = 3 }
+		}
+		set_local_variable = { name = omni_arena_mend_diff value = var:omni_arena_mend }
+		change_local_variable = { name = omni_arena_mend_diff subtract = var:omni_arena_owed }
+		if = {
+			limit = { local_var:omni_arena_mend_diff > 0 }
+			set_variable = { name = omni_arena_mend value = var:omni_arena_owed }
+		}
+		add_health = { value = var:omni_arena_mend }
+		change_variable = { name = omni_arena_owed subtract = var:omni_arena_mend }
+		remove_variable = omni_arena_mend
+		if = {
+			limit = {
+				var:omni_arena_owed > 0
+				health < 100
+			}
+			trigger_event = { id = omni_arena.30 days = 15 }
+		}
+		else = {
+			remove_variable = omni_arena_owed
+			remove_character_modifier = omni_arena_recovering
 		}
 	}
 }
@@ -264,4 +333,11 @@ omni_arena.92 = {
 		}
 		omni_arena_open = yes
 	}
+}
+
+# Console: event omni_arena.93. The ruler may fight again at once. Lost health is left alone.
+omni_arena.93 = {
+	type = country_event
+	hidden = yes
+	immediate = { current_ruler = { remove_variable = omni_arena_rest } }
 }

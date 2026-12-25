@@ -32,16 +32,11 @@ omni_arena_might = {
 	min = 15
 }
 
-# Character scope. Fraction of omni_arena_hp_max a fighter starts a bout with, based on health and illness.
+# Character scope. Fraction of omni_arena_hp_max a fighter starts a bout with. 36 Health is 36 of 100, less any illness.
 omni_arena_hp_scale = {
-	value = 0.30
-	if = { limit = { health >= 90 } value = 1.00 }
-	else_if = { limit = { health >= 80 } value = 0.90 }
-	else_if = { limit = { health >= 70 } value = 0.80 }
-	else_if = { limit = { health >= 60 } value = 0.70 }
-	else_if = { limit = { health >= 50 } value = 0.60 }
-	else_if = { limit = { health >= 40 } value = 0.50 }
-	else_if = { limit = { health >= 30 } value = 0.40 }
+	value = 0
+	add = this.health
+	divide = 100
 	if = {
 		limit = { omni_arena_has_severe_illness = yes }
 		subtract = 0.10
@@ -58,6 +53,29 @@ omni_arena_hp_scale = {
 omni_arena_hp_a_fraction = {
 	value = var:omni_arena_hp_a
 	divide = var:omni_arena_hp_max
+}
+# Real health lost to a bout. Half the damage taken, and the fighter is always left with at least 10.
+omni_arena_health_cost = {
+	value = var:omni_arena_hp_start
+	subtract = var:omni_arena_hp_a
+	multiply = 0.5
+	round = yes
+	min = 0
+	max = omni_arena_health_spare
+}
+omni_arena_health_spare = {
+	value = 0
+	add = scope:omni_arena_a.health
+	subtract = 10
+	floor = yes
+	min = 0
+}
+# Days until everything owed has healed without any help: 5 Health every 15 days.
+omni_arena_mend_time = {
+	value = scope:omni_arena_a.var:omni_arena_owed
+	divide = 5
+	ceiling = yes
+	multiply = 15
 }
 omni_arena_hp_b_fraction = {
 	value = var:omni_arena_hp_b

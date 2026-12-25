@@ -1,0 +1,1121 @@
+﻿# 3D Character Armory Window. Opened by clicking omni_items_button on characterwindow.gui.
+# Instanced in gui/ingame_topbar.gui. Powered by common/scripted_effects/omni_armory.txt,
+# common/scripted_effects/omni_armory_visuals.txt, and common/scripted_guis/omni_armory.txt.
+
+types OmniArmory {
+	type omni_armory_eq_card = widget {
+		size = { 272 64 }
+		block "slot_tt" {}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/omniluxia/armory_card_bg.dds"
+			alwaystransparent = yes
+		}
+		icon = {
+			position = { 10 10 }
+			size = { 44 44 }
+			block "slot_icon" { texture = "gfx/interface/omniluxia/arena/ic_sword.dds" }
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 62 6 }
+			size = { 168 18 }
+			using = BaseFontM fontsize = 12 fontsize_min = 10
+			fontcolor = { 0.96 0.79 0.42 1 }
+			align = left|vcenter
+			block "slot_label" { text = "omni_armory_slot_weapon" }
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 62 24 }
+			size = { 168 34 }
+			maximumsize = { 168 34 }
+			multiline = yes
+			elide = right
+			using = BaseFontM fontsize = 12 fontsize_min = 10
+			fontcolor = { 0.95 0.91 0.82 1 }
+			align = left|vcenter
+			block "slot_item_text" { text = "omni_armory_empty" }
+			alwaystransparent = yes
+		}
+		button = {
+			position = { 236 16 }
+			size = { 28 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds"
+			spriteType = Corneredtiled
+			spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+			block "unequip_btn" {}
+			textbox = {
+				size = { 100% 100% }
+				using = HeaderFont fontsize = 15
+				fontcolor = { 1.00 0.45 0.35 1 }
+				align = center
+				text = "omni_armory_x"
+				alwaystransparent = yes
+			}
+		}
+	}
+
+	type omni_armory_bag_card = button {
+		size = { 232 80 }
+		texture = "gfx/interface/omniluxia/armory_card_bg.dds"
+		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+		block "bag_btn" {}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/omniluxia/arena/ui_hit.dds"
+			spriteType = Corneredtiled
+			spriteborder = { 6 6 }
+			alwaystransparent = yes
+			visible = "[And( Not( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ) ), EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_discard_mode').GetValue, '(CFixedPoint)1' ) )]"
+		}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/omniluxia/arena/ui_selected.dds"
+			spriteType = Corneredtiled
+			spriteborder = { 6 6 }
+			alpha = 0.75
+			alwaystransparent = yes
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' )]"
+		}
+		block "bag_selected" {}
+		block "bag_icon_set" {
+			icon = {
+				position = { 8 17 }
+				size = { 44 44 }
+				alwaystransparent = yes
+				texture = "gfx/interface/omniluxia/arena/ic_sword.dds"
+			}
+		}
+		textbox = {
+			position = { 60 8 }
+			size = { 164 46 }
+			maximumsize = { 164 46 }
+			multiline = yes
+			elide = right
+			using = BaseFontM fontsize = 13 fontsize_min = 10
+			fontcolor = { 0.95 0.91 0.82 1 }
+			align = left|vcenter
+			block "bag_name" { text = "" }
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 60 56 }
+			size = { 164 18 }
+			using = BaseFontM fontsize = 11 fontsize_min = 10
+			fontcolor = { 0.82 0.74 0.56 1 }
+			align = left|vcenter
+			block "bag_hint" { text = "omni_armory_click_equip" }
+			alwaystransparent = yes
+		}
+	}
+
+	type omni_armory_window = base_window {
+		name = "omni_armory_window"
+		size = { 1020 760 }
+		movable = yes
+		allow_outside = yes
+		visible = "[And( Player.Exists, Player.MakeScope.Var('omni_armory_open').IsSet )]"
+		state = { name = _show start_sound = { soundeffect = "event:/SFX/UI/Generic/2.0/sfx_ui_window_queued_events_open" } }
+
+		top_window_header_for_layout_centered = {
+			position = { 0 0 } size = { 100% 40 }
+			parentanchor = top|left widgetanchor = top|left
+			blockoverride "Title_text" { text = "omni_armory_title" }
+			blockoverride "White_buttons" {
+				button_close = {
+					tooltip = "CLOSE"
+					shortcut = "close_window"
+					onclick = "[GetScriptedGui('omni_armory_close').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				}
+			}
+		}
+		textbox = {
+			position = { 20 8 } size = { 220 24 }
+			using = BaseFontM fontsize = 14 fontsize_min = 11
+			fontcolor = { 0.95 0.91 0.82 1 }
+			align = left|vcenter
+			text = "omni_armory_treasury_line"
+			visible = "[Player.MakeScope.Var('omni_armory_shop_host').IsSet]"
+			alwaystransparent = yes
+		}
+		button = {
+			position = { 982 6 } size = { 30 28 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds"
+			spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_close"
+			shortcut = "close_window"
+			tooltip = "CLOSE"
+			onclick = "[GetScriptedGui('omni_armory_close').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = {
+				size = { 100% 100% }
+				using = HeaderFont fontsize = 18
+				fontcolor = { 0.96 0.85 0.65 1 }
+				align = center
+				text = "omni_armory_x"
+				alwaystransparent = yes
+			}
+		}
+
+		icon = { position = { 6 44 } size = { 1008 710 } texture = "gfx/interface/base_parts/background_black_texture.dds" spriteType = Corneredtiled spriteborder = { 12 12 } alwaystransparent = yes }
+		icon = { position = { 0 10 } size = { 756 137 } texture = "gfx/interface/ornamental/event_top_red.dds" parentanchor = top|hcenter widgetanchor = bottom|hcenter alwaystransparent = yes }
+
+		# Center 3D Stage Backdrop + Legendary Relic Glow Frame
+		icon = {
+			position = { 300 58 } size = { 420 340 }
+			texture = "gfx/interface/omniluxia/armory_stage_bg.dds"
+			alwaystransparent = yes
+		}
+		icon = {
+			position = { 300 58 } size = { 420 340 }
+			texture = "gfx/interface/omniluxia/arena/ui_selected.dds"
+			spriteType = Corneredtiled spriteborder = { 10 10 }
+			alwaystransparent = yes
+			visible = "[Or( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_aura').GetValue, '(CFixedPoint)1' ), EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_aura').GetValue, '(CFixedPoint)4' ) )]"
+		}
+		icon = {
+			position = { 300 58 } size = { 420 340 }
+			texture = "gfx/interface/omniluxia/armory_aura_red.dds"
+			alwaystransparent = yes
+			visible = "[Or( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_aura').GetValue, '(CFixedPoint)2' ), EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_aura').GetValue, '(CFixedPoint)3' ) )]"
+		}
+
+		# BEGIN_OMNI_ARMORY_3D_STAGE (generated by tools/build_armory_models.py)
+		widget = {
+			name = "omni_armory_3d_stage"
+			position = { 300 92 }
+			size = { 420 268 }
+			alwaystransparent = yes
+			visible = "[Player.MakeScope.Var('omni_armory_open').IsSet]"
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)0' )]"
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)0' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_unarmed_a0_s0_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_unarmed_a0_s0_h0" }
+				}
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)1' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_unarmed_a0_s1_h0" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_unarmed_a0_s1_h0" }
+				}
+			}
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)1' )]"
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)0' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_sword_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_sword_a1_s0_h1" }
+				}
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)1' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_sword_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_sword_a1_s1_h1" }
+				}
+			}
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)2' )]"
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)0' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_axe_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_axe_a1_s0_h1" }
+				}
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)1' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_axe_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_axe_a1_s1_h1" }
+				}
+			}
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)3' )]"
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)0' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_spear_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_spear_a1_s0_h1" }
+				}
+				widget = { size = { 420 282 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_shield').GetValue, '(CFixedPoint)1' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_spear_a1_s1_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_spear_a1_s1_h1" }
+				}
+			}
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)4' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_bow_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_bow_a1_s0_h1" }
+			}
+			widget = { size = { 420 340 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_weapon').GetValue, '(CFixedPoint)5' )]"
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)1' )]" entity_instance = "omni_armory_aralan_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)2' )]" entity_instance = "omni_armory_celtic_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)3' )]" entity_instance = "omni_armory_common_dwarf_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)4' )]" entity_instance = "omni_armory_dissolved_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)5' )]" entity_instance = "omni_armory_dragkhanic_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)6' )]" entity_instance = "omni_armory_drow_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)7' )]" entity_instance = "omni_armory_eastern_golems_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)8' )]" entity_instance = "omni_armory_egyptian_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)9' )]" entity_instance = "omni_armory_eptelon_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)10' )]" entity_instance = "omni_armory_forest_elf_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)11' )]" entity_instance = "omni_armory_goblin_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)12' )]" entity_instance = "omni_armory_golden_dwarf_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)13' )]" entity_instance = "omni_armory_high_elf_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)14' )]" entity_instance = "omni_armory_mycelar_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)15' )]" entity_instance = "omni_armory_navshodia_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)16' )]" entity_instance = "omni_armory_norrfalie_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)17' )]" entity_instance = "omni_armory_orc_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)18' )]" entity_instance = "omni_armory_persian_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)19' )]" entity_instance = "omni_armory_roman_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)20' )]" entity_instance = "omni_armory_ular_pria_gfx_staff_a1_s0_h1" }
+					banner_widget = { size = { 420 282 } alwaystransparent = yes color = { 0.72 0.22 0.16 1 } entity_enable_sound = no realtime = yes camera_fov_y_degrees = 24 camera_near_far = { 0.1 300.0 } camera_position = { 0 12 -46 } camera_look_at = { 0 9.5 0 } visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_model_id').GetValue, '(CFixedPoint)21' )]" entity_instance = "omni_armory_werhen_gfx_staff_a1_s0_h1" }
+			}
+		}
+		# END_OMNI_ARMORY_3D_STAGE
+
+		# Character 2D Portrait + Header Overlay inside Center Stage
+		icon = {
+			position = { 308 122 } size = { 76 112 }
+			texture = "gfx/interface/base_parts/background_black_texture.dds"
+			spriteType = Corneredtiled spriteborder = { 6 6 }
+			alpha = 0.92
+			alwaystransparent = yes
+		}
+		icon = {
+			position = { 308 122 } size = { 76 112 }
+			texture = "gfx/interface/omniluxia/arena/ui_selected.dds"
+			spriteType = Corneredtiled spriteborder = { 6 6 }
+			alpha = 0.50
+			alwaystransparent = yes
+		}
+		portrait_button = {
+			position = { 310 124 }
+			using = pt_button_large
+			blockoverride "PortraitSize" { size = { 72 108 } }
+			pop_out = yes
+			datacontext = "[Player.MakeScope.GetVariable('omni_armory_char').GetCharacter]"
+			portrait_texture = "[Character.GetPortrait('default', 'looking_right')]"
+		}
+		textbox = {
+			position = { 312 64 } size = { 396 24 }
+			using = HeaderFont fontsize = 18 fontsize_min = 13
+			fontcolor = { 0.96 0.79 0.42 1 }
+			align = center|vcenter
+			text = "omni_armory_char_name"
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 312 88 } size = { 396 20 }
+			using = BaseFontM fontsize = 12 fontsize_min = 10
+			fontcolor = { 0.74 0.68 0.58 1 }
+			align = center|vcenter
+			text = "omni_armory_inspect_badge"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_can_edit').GetValue, '(CFixedPoint)0' )]"
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 312 88 } size = { 396 20 }
+			using = BaseFontM fontsize = 12 fontsize_min = 10
+			fontcolor = { 0.55 0.90 0.55 1 }
+			align = center|vcenter
+			text = "omni_armory_edit_badge"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_can_edit').GetValue, '(CFixedPoint)1' )]"
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 308 240 } size = { 110 38 }
+			maximumsize = { 110 38 }
+			multiline = yes
+			using = BaseFontM fontsize = 11 fontsize_min = 10
+			fontcolor = { 0.96 0.79 0.42 1 }
+			align = left|top
+			text = "omni_armory_aura_line"
+			visible = "[GreaterThan_CFixedPoint( Player.MakeScope.Var('omni_armory_vis_aura').GetValue, '(CFixedPoint)0' )]"
+			alwaystransparent = yes
+		}
+
+		# Bottom Stage Action Buttons (Melee/Ranged Preview, Artifacts, Classic Menu, Refresh)
+		button = {
+			position = { 308 360 } size = { 130 30 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_toggle_ranged_preview')]"
+			visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_ranged_preview_tt"
+			textbox = {
+				size = { 100% 100% }
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.96 0.79 0.42 1 }
+				align = center
+				text = "omni_armory_ranged_preview_btn"
+				alwaystransparent = yes
+			}
+		}
+		button = {
+			position = { 446 360 } size = { 90 30 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_open_artifacts')]"
+			visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_artifacts_tt"
+			textbox = {
+				size = { 100% 100% }
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.96 0.79 0.42 1 }
+				align = center
+				text = "omni_armory_artifacts_btn"
+				alwaystransparent = yes
+			}
+		}
+		button = {
+			position = { 542 360 } size = { 90 30 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_open_classic')]"
+			visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_classic_tt"
+			textbox = {
+				size = { 100% 100% }
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.95 0.91 0.82 1 }
+				align = center
+				text = "omni_armory_classic_btn"
+				alwaystransparent = yes
+			}
+		}
+		button = {
+			position = { 638 360 } size = { 74 30 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_refresh')]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_refresh_tt"
+			textbox = {
+				size = { 100% 100% }
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.95 0.91 0.82 1 }
+				align = center
+				text = "omni_armory_refresh_btn"
+				alwaystransparent = yes
+			}
+		}
+
+		# LEFT COLUMN — Combat Gear Paper-Doll Slots (Weapon, Ranged, Shield, Helmet, Armour)
+		omni_armory_eq_card = {
+			position = { 18 58 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_weapon_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/omniluxia/arena/ic_sword.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_weapon" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_weapon_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_weapon')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_weapon').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 18 127 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_ranged_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/omniluxia/arena/ic_spear.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_ranged" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_ranged_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_ranged')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_ranged').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 18 196 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_shield_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/chineseshield1.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_shield" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_shield_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_shield')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_shield').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 18 265 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_helmet_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_helmet" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_helmet_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_helmet')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_helmet').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 18 334 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_armour_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/treasure_armor.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_armour" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_armour_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_armour')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_armour').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+
+		# RIGHT COLUMN — Accessories & Relics Paper-Doll Slots (Ring, Emblem, Trinket, Special)
+		omni_armory_eq_card = {
+			position = { 730 58 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_ring_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/omniluxia/armory_ic_ring.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_ring" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_ring_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_ring')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_ring').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 730 127 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_emblem_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_emblem" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_emblem_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_emblem')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_emblem').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 730 196 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_trinket_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_trinket" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_trinket_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_trinket')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_trinket').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		omni_armory_eq_card = {
+			position = { 730 265 }
+			blockoverride "slot_tt" { tooltip = "omni_armory_eq_special_tt" }
+			blockoverride "slot_icon" { texture = "gfx/interface/icons/treasures/jadeartifact1.dds" }
+			blockoverride "slot_label" { text = "omni_armory_slot_special" }
+			blockoverride "slot_item_text" { text = "omni_armory_eq_special_line" }
+			blockoverride "unequip_btn" {
+				datacontext = "[GetScriptedGui('omni_armory_unequip_special')]"
+				visible = "[Player.MakeScope.Var('omni_armory_eq_special').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_unequip_tt"
+			}
+		}
+		widget = {
+			position = { 730 334 } size = { 272 64 }
+			visible = "[Not( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ) )]"
+			icon = { size = { 100% 100% } texture = "gfx/interface/base_parts/background_black_texture.dds" spriteType = Corneredtiled spriteborder = { 8 8 } alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alpha = 0.45 alwaystransparent = yes }
+			textbox = {
+				position = { 10 8 } size = { 252 48 }
+				maximumsize = { 252 48 }
+				multiline = yes
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.85 0.80 0.70 1 }
+				align = center
+				text = "omni_armory_autoswap_hint"
+				alwaystransparent = yes
+			}
+		}
+
+		# MARKET MODE: Try-Before-You-Buy Purchase & Haggle Panel
+		widget = {
+			position = { 730 334 } size = { 272 64 }
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' )]"
+			icon = { size = { 100% 100% } texture = "gfx/interface/base_parts/background_black_texture.dds" spriteType = Corneredtiled spriteborder = { 8 8 } alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alpha = 0.55 alwaystransparent = yes }
+			textbox = {
+				position = { 8 6 } size = { 256 52 }
+				maximumsize = { 256 52 }
+				multiline = yes
+				using = BaseFontM fontsize = 13 fontsize_min = 10
+				fontcolor = { 0.96 0.79 0.42 1 }
+				align = center
+				text = "omni_armory_buy_pick_prompt"
+				visible = "[Not( Player.MakeScope.Var('omni_armory_shop_pick_item').IsSet )]"
+				alwaystransparent = yes
+			}
+			textbox = {
+				position = { 8 4 } size = { 256 22 }
+				elide = right
+				using = BaseFontM fontsize = 12 fontsize_min = 10
+				fontcolor = { 0.95 0.91 0.82 1 }
+				align = center
+				text = "omni_armory_buy_pick_name"
+				visible = "[Player.MakeScope.Var('omni_armory_shop_pick_item').IsSet]"
+				alwaystransparent = yes
+			}
+			button = {
+				position = { 8 30 } size = { 114 28 }
+				texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+				gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+				datacontext = "[GetScriptedGui('omni_armory_shop_confirm_buy')]"
+				visible = "[Player.MakeScope.Var('omni_armory_shop_pick_item').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_buy_confirm_tt"
+				textbox = { size = { 100% 100% } using = HeaderFont fontsize = 13 fontcolor = { 0.55 0.95 0.55 1 } align = center text = "omni_armory_buy_confirm_btn" alwaystransparent = yes }
+			}
+			button = {
+				position = { 126 30 } size = { 76 28 }
+				texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+				gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+				datacontext = "[GetScriptedGui('omni_armory_shop_haggle')]"
+				visible = "[Player.MakeScope.Var('omni_armory_shop_pick_item').IsSet]"
+				enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_haggle_tt"
+				textbox = { size = { 100% 100% } using = BaseFontM fontsize = 12 fontcolor = { 0.96 0.79 0.42 1 } align = center text = "omni_armory_haggle_btn_dyn" alwaystransparent = yes }
+			}
+			button = {
+				position = { 206 30 } size = { 58 28 }
+				texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+				gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+				datacontext = "[GetScriptedGui('omni_armory_shop_clear_pick')]"
+				visible = "[Player.MakeScope.Var('omni_armory_shop_pick_item').IsSet]"
+				onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				tooltip = "omni_armory_clear_preview_tt"
+				textbox = { size = { 100% 100% } using = BaseFontM fontsize = 12 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_clear_preview_btn" alwaystransparent = yes }
+			}
+		}
+
+		# BOTTOM DRAWER — Recessed Obsidian Vault / Market Stall Backdrop
+		icon = {
+			position = { 18 408 } size = { 984 338 }
+			texture = "gfx/interface/omniluxia/armory_drawer_bg.dds"
+			alwaystransparent = yes
+		}
+
+		# BOTTOM DRAWER — Category Tabs, Discard Toggle, Pagination & 12-Card Inventory Grid
+		button = {
+			position = { 18 416 } size = { 100 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			onclick = "[GetScriptedGui('omni_armory_tab_1').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_tab_all" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_tab').GetValue, '(CFixedPoint)1' )]" }
+		}
+		button = {
+			position = { 124 416 } size = { 114 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			onclick = "[GetScriptedGui('omni_armory_tab_2').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_tab_weapons" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_tab').GetValue, '(CFixedPoint)2' )]" }
+		}
+		button = {
+			position = { 244 416 } size = { 130 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			onclick = "[GetScriptedGui('omni_armory_tab_3').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_tab_armour" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_tab').GetValue, '(CFixedPoint)3' )]" }
+		}
+		button = {
+			position = { 380 416 } size = { 100 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			onclick = "[GetScriptedGui('omni_armory_tab_4').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_tab_shields" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_tab').GetValue, '(CFixedPoint)4' )]" }
+		}
+		button = {
+			position = { 486 416 } size = { 120 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			onclick = "[GetScriptedGui('omni_armory_tab_5').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_tab_accessories" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_tab').GetValue, '(CFixedPoint)5' )]" }
+		}
+
+		# Discard Mode Toggle (Armory Mode) OR Shop/Bag + Sell Controls (Market Mode)
+		button = {
+			position = { 690 416 } size = { 130 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_toggle_discard')]"
+			visible = "[And( Not( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ) ), ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End ) )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_discard_tt"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 12 fontcolor = { 1.00 0.55 0.45 1 } align = center text = "omni_armory_discard_btn" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_hit.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_discard_mode').GetValue, '(CFixedPoint)1' )]" }
+		}
+		button = {
+			position = { 614 416 } size = { 110 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_toggle_mode')]"
+			visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_toggle_mode_tt"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 12 fontcolor = { 0.96 0.79 0.42 1 } align = center text = "omni_armory_toggle_mode_btn" alwaystransparent = yes }
+		}
+		button = {
+			position = { 730 416 } size = { 92 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_shop_sell')]"
+			visible = "[ScriptedGui.IsShown( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			tooltip = "omni_armory_sell_tt"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 12 fontcolor = { 0.96 0.79 0.42 1 } align = center text = "omni_armory_sell_btn" alwaystransparent = yes }
+			icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' )]" }
+		}
+
+		# Pagination Controls
+		button = {
+			position = { 834 416 } size = { 76 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_page_prev')]"
+			enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_prev" alwaystransparent = yes }
+		}
+		button = {
+			position = { 918 416 } size = { 84 32 }
+			texture = "gfx/interface/omniluxia/arena/ui_button.dds" spriteType = Corneredtiled spriteborder = { 4 4 }
+			gfxtype = framedbuttongfx framesize = { 200 200 } upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+			datacontext = "[GetScriptedGui('omni_armory_page_next')]"
+			enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			textbox = { size = { 100% 100% } using = BaseFontM fontsize = 13 fontcolor = { 0.95 0.91 0.82 1 } align = center text = "omni_armory_next" alwaystransparent = yes }
+		}
+
+		# Empty Bag Message
+		textbox = {
+			position = { 210 560 } size = { 600 40 }
+			using = HeaderFont fontsize = 18
+			fontcolor = { 0.65 0.60 0.52 1 }
+			align = center
+			text = "omni_armory_bag_empty"
+			visible = "[Not( Player.MakeScope.Var('omni_armory_bag_1').IsSet )]"
+			alwaystransparent = yes
+		}
+
+		# Row 1 (Bag 1..4)
+		omni_armory_bag_card = {
+			position = { 28 466 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_1').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_1')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_1_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_1_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)1' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_1').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_1_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_1_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 270 466 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_2').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_2')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_2_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_2_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)2' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_2').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_2_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_2_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 512 466 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_3').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_3')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_3_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_3_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)3' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_3').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_3_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_3_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 754 466 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_4').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_4')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_4_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_4_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)4' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_4').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_4_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_4_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+
+		# Row 2 (Bag 5..8)
+		omni_armory_bag_card = {
+			position = { 28 558 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_5').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_5')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_5_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_5_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)5' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_5').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_5_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_5_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 270 558 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_6').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_6')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_6_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_6_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)6' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_6').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_6_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_6_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 512 558 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_7').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_7')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_7_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_7_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)7' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_7').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_7_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_7_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 754 558 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_8').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_8')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_8_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_8_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)8' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_8').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_8_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_8_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+
+		# Row 3 (Bag 9..12)
+		omni_armory_bag_card = {
+			position = { 28 650 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_9').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_9')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_9_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_9_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)9' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_9').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_9_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_9_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 270 650 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_10').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_10')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_10_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_10_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)10' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_10').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_10_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_10_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 512 650 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_11').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_11')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_11_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_11_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)11' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_11').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_11_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_11_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+		omni_armory_bag_card = {
+			position = { 754 650 }
+			visible = "[Player.MakeScope.Var('omni_armory_bag_12').IsSet]"
+			blockoverride "bag_btn" { datacontext = "[GetScriptedGui('omni_armory_bag_12')]" enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]" onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" tooltip = "omni_armory_bag_12_tt" }
+			blockoverride "bag_name" { text = "omni_armory_bag_12_name" }
+			blockoverride "bag_selected" { icon = { size = { 100% 100% } texture = "gfx/interface/omniluxia/arena/ui_selected.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_shop_pick').GetValue, '(CFixedPoint)12' )]" } }
+			blockoverride "bag_icon_set" {
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_sword.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)1' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/arena/ic_spear.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)2' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/chineseshield1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)3' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_alexander_helmet.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)4' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_armor.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)5' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/omniluxia/armory_ic_ring.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)6' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/cr_treasure_crown_of_amisos_01.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)7' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/treasure_dali_chalice.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)8' )]" }
+				icon = { position = { 8 17 } size = { 44 44 } alwaystransparent = yes texture = "gfx/interface/icons/treasures/jadeartifact1.dds" visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_bag_cat_12').GetValue, '(CFixedPoint)9' )]" }
+			}
+			blockoverride "bag_hint" { text = "[SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_12_price', SelectLocalization( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_armory_sell_mode').GetValue, '(CFixedPoint)1' ), 'omni_armory_bag_12_sell_price', 'omni_armory_click_equip' ) )]" }
+		}
+	}
+}

@@ -1,0 +1,936 @@
+﻿# Armory GUI backend (COUNTRY scope unless noted).
+# Powers gui/omni_armory.gui + common/scripted_guis/omni_armory.txt.
+
+# Open the Armory window for scope:omni_armory_char.
+omni_armory_open = {
+	save_scope_as = omni_armory_country
+	omni_ensure_item_registry = yes
+	omni_build_armory_visual_lists = yes
+	if = {
+		limit = { exists = scope:omni_armory_char }
+		scope:omni_armory_char = {
+			omni_migrate_character_carried_gear = yes
+			if = {
+				limit = { is_ruler = yes }
+				country = { omni_army_sync_ruler_layers = yes }
+			}
+		}
+		set_variable = { name = omni_armory_open value = 1 }
+		set_variable = { name = omni_armory_mode value = 0 }
+		set_variable = { name = omni_armory_char value = scope:omni_armory_char }
+		remove_variable = omni_armory_shop_host
+		remove_variable = omni_armory_shop_pick
+		remove_variable = omni_armory_shop_pick_item
+		remove_variable = omni_armory_shop_pick_src
+		remove_variable = omni_armory_shop_pick_price
+		remove_variable = omni_armory_shop_haggled
+		remove_variable = omni_armory_shop_haggle_delta
+		set_variable = { name = omni_armory_tab value = 1 }
+		set_variable = { name = omni_armory_page value = 0 }
+		set_variable = { name = omni_armory_discard_mode value = 0 }
+		set_variable = { name = omni_armory_sell_mode value = 0 }
+		set_variable = { name = omni_armory_ranged_preview value = 0 }
+		if = {
+			limit = {
+				scope:omni_armory_char = {
+					OR = {
+						is_ruler = yes
+						this = scope:omni_armory_country.current_ruler
+						AND = {
+							OR = { is_general = yes is_admiral = yes }
+							is_mercenary = no
+							exists = employer
+							employer = scope:omni_armory_country
+						}
+					}
+				}
+			}
+			set_variable = { name = omni_armory_can_edit value = 1 }
+		}
+		else = {
+			set_variable = { name = omni_armory_can_edit value = 0 }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+# Close the Armory window and clear transient UI variables.
+omni_armory_close = {
+	if = {
+		limit = { has_variable = omni_armory_shop_host }
+		var:omni_armory_shop_host = {
+			clear_variable_list = omni_item_shop_stock
+			clear_variable_list = omni_item_shop_stock_gen
+			remove_variable = omni_item_shop_open
+			remove_variable = omni_market_quality
+		}
+	}
+	remove_variable = omni_armory_open
+	remove_variable = omni_armory_mode
+	remove_variable = omni_armory_shop_host
+	remove_variable = omni_armory_shop_pick
+	remove_variable = omni_armory_shop_pick_item
+	remove_variable = omni_armory_shop_pick_src
+	remove_variable = omni_armory_shop_pick_price
+	remove_variable = omni_armory_shop_haggled
+	remove_variable = omni_armory_shop_haggle_delta
+	remove_variable = omni_armory_char
+	remove_variable = omni_armory_tab
+	remove_variable = omni_armory_page
+	remove_variable = omni_armory_discard_mode
+	remove_variable = omni_armory_sell_mode
+	remove_variable = omni_armory_ranged_preview
+	remove_variable = omni_armory_can_edit
+	remove_variable = omni_armory_model_id
+	remove_variable = omni_armory_vis_weapon
+	remove_variable = omni_armory_vis_armor
+	remove_variable = omni_armory_vis_shield
+	remove_variable = omni_armory_vis_helm
+	remove_variable = omni_armory_vis_aura
+	remove_variable = omni_armory_vis_prop
+	remove_variable = omni_armory_foreign_armor_id
+	remove_variable = omni_armory_melee_vis
+	remove_variable = omni_armory_has_ranged
+	omni_armory_clear_slot_vars = yes
+	omni_armory_clear_bag_vars = yes
+}
+
+omni_armory_clear_slot_vars = {
+	remove_variable = omni_armory_eq_weapon
+	remove_variable = omni_armory_eq_ranged
+	remove_variable = omni_armory_eq_shield
+	remove_variable = omni_armory_eq_helmet
+	remove_variable = omni_armory_eq_armour
+	remove_variable = omni_armory_eq_ring
+	remove_variable = omni_armory_eq_emblem
+	remove_variable = omni_armory_eq_trinket
+	remove_variable = omni_armory_eq_special
+	remove_variable = omni_armory_eq_weapon_realm
+	remove_variable = omni_armory_eq_ranged_realm
+	remove_variable = omni_armory_eq_shield_realm
+	remove_variable = omni_armory_eq_armour_realm
+	remove_variable = omni_armory_eq_emblem_realm
+	remove_variable = omni_armory_eq_trinket_realm
+	remove_variable = omni_armory_eq_weapon_desc
+	remove_variable = omni_armory_eq_ranged_desc
+	remove_variable = omni_armory_eq_shield_desc
+	remove_variable = omni_armory_eq_helmet_desc
+	remove_variable = omni_armory_eq_armour_desc
+	remove_variable = omni_armory_eq_ring_desc
+	remove_variable = omni_armory_eq_emblem_desc
+	remove_variable = omni_armory_eq_trinket_desc
+	remove_variable = omni_armory_eq_special_desc
+}
+
+omni_armory_clear_bag_vars = {
+	remove_variable = omni_armory_bag_1
+	remove_variable = omni_armory_bag_2
+	remove_variable = omni_armory_bag_3
+	remove_variable = omni_armory_bag_4
+	remove_variable = omni_armory_bag_5
+	remove_variable = omni_armory_bag_6
+	remove_variable = omni_armory_bag_7
+	remove_variable = omni_armory_bag_8
+	remove_variable = omni_armory_bag_9
+	remove_variable = omni_armory_bag_10
+	remove_variable = omni_armory_bag_11
+	remove_variable = omni_armory_bag_12
+	remove_variable = omni_armory_bag_src_1
+	remove_variable = omni_armory_bag_src_2
+	remove_variable = omni_armory_bag_src_3
+	remove_variable = omni_armory_bag_src_4
+	remove_variable = omni_armory_bag_src_5
+	remove_variable = omni_armory_bag_src_6
+	remove_variable = omni_armory_bag_src_7
+	remove_variable = omni_armory_bag_src_8
+	remove_variable = omni_armory_bag_src_9
+	remove_variable = omni_armory_bag_src_10
+	remove_variable = omni_armory_bag_src_11
+	remove_variable = omni_armory_bag_src_12
+	remove_variable = omni_armory_bag_cat_1
+	remove_variable = omni_armory_bag_cat_2
+	remove_variable = omni_armory_bag_cat_3
+	remove_variable = omni_armory_bag_cat_4
+	remove_variable = omni_armory_bag_cat_5
+	remove_variable = omni_armory_bag_cat_6
+	remove_variable = omni_armory_bag_cat_7
+	remove_variable = omni_armory_bag_cat_8
+	remove_variable = omni_armory_bag_cat_9
+	remove_variable = omni_armory_bag_cat_10
+	remove_variable = omni_armory_bag_cat_11
+	remove_variable = omni_armory_bag_cat_12
+	remove_variable = omni_armory_bag_price_1
+	remove_variable = omni_armory_bag_price_2
+	remove_variable = omni_armory_bag_price_3
+	remove_variable = omni_armory_bag_price_4
+	remove_variable = omni_armory_bag_price_5
+	remove_variable = omni_armory_bag_price_6
+	remove_variable = omni_armory_bag_price_7
+	remove_variable = omni_armory_bag_price_8
+	remove_variable = omni_armory_bag_price_9
+	remove_variable = omni_armory_bag_price_10
+	remove_variable = omni_armory_bag_price_11
+	remove_variable = omni_armory_bag_price_12
+	remove_variable = omni_armory_bag_total
+	remove_variable = omni_armory_bag_has_next
+	remove_variable = omni_armory_bag_1_desc
+	remove_variable = omni_armory_bag_2_desc
+	remove_variable = omni_armory_bag_3_desc
+	remove_variable = omni_armory_bag_4_desc
+	remove_variable = omni_armory_bag_5_desc
+	remove_variable = omni_armory_bag_6_desc
+	remove_variable = omni_armory_bag_7_desc
+	remove_variable = omni_armory_bag_8_desc
+	remove_variable = omni_armory_bag_9_desc
+	remove_variable = omni_armory_bag_10_desc
+	remove_variable = omni_armory_bag_11_desc
+	remove_variable = omni_armory_bag_12_desc
+}
+
+# Open the Armory in 3D Try-Before-You-Buy Market Mode (COUNTRY scope).
+# Expects scope:omni_shop_host (event root) and scope:omni_armory_char (buyer/visitor).
+omni_armory_open_market = {
+	save_scope_as = omni_armory_country
+	omni_ensure_item_registry = yes
+	omni_build_armory_visual_lists = yes
+	if = {
+		limit = { exists = scope:omni_shop_host exists = scope:omni_armory_char }
+		scope:omni_shop_host = {
+			clear_variable_list = omni_item_shop_stock
+			clear_variable_list = omni_item_shop_stock_gen
+			remove_variable = omni_item_shop_open
+			remove_variable = omni_market_quality
+			if = {
+				limit = { exists = scope:omni_city_visitor }
+				scope:omni_city_visitor = { location = { save_scope_as = omni_item_market_province } }
+			}
+			else = { scope:omni_armory_char = { location = { save_scope_as = omni_item_market_province } } }
+			omni_build_item_shop_stock = yes
+			# Tutorial (Darinfur): ensure an affordable axe is always in stock
+			if = {
+				limit = {
+					exists = employer
+					employer = { tag = ROM is_tutorial_active = yes }
+					NOT = { has_item = { item_ID = item_axe } }
+				}
+				add_to_variable_list = { name = omni_item_shop_stock target = flag:item_axe }
+			}
+			set_variable = { name = omni_item_shop_open value = 1 }
+		}
+		set_variable = { name = omni_armory_open value = 1 }
+		set_variable = { name = omni_armory_mode value = 1 }
+		set_variable = { name = omni_armory_char value = scope:omni_armory_char }
+		set_variable = { name = omni_armory_shop_host value = scope:omni_shop_host }
+		set_variable = { name = omni_armory_can_edit value = 1 }
+		set_variable = { name = omni_armory_tab value = 1 }
+		set_variable = { name = omni_armory_page value = 0 }
+		set_variable = { name = omni_armory_discard_mode value = 0 }
+		set_variable = { name = omni_armory_sell_mode value = 0 }
+		set_variable = { name = omni_armory_ranged_preview value = 0 }
+		remove_variable = omni_armory_shop_pick
+		remove_variable = omni_armory_shop_pick_item
+		remove_variable = omni_armory_shop_pick_src
+		remove_variable = omni_armory_shop_pick_price
+		remove_variable = omni_armory_shop_haggled
+		remove_variable = omni_armory_shop_haggle_delta
+		omni_armory_refresh_all = yes
+	}
+}
+
+# Full UI refresh: equipped slots + bag page + live 3D showcase variables.
+omni_armory_refresh_all = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		omni_armory_scan_slots = yes
+		omni_armory_resolve_eq_descs = yes
+		omni_armory_scan_bag = yes
+		omni_armory_resolve_bag_descs = yes
+		omni_armory_refresh_visuals = yes
+	}
+}
+
+# Populates the 9 paper-doll equipped slot variables from personal equiped_item_list
+# and (for the ruler) realm loadout slots.
+omni_armory_scan_slots = {
+	save_scope_as = omni_armory_country
+	omni_armory_clear_slot_vars = yes
+	if = {
+		limit = { exists = scope:omni_armory_char }
+		scope:omni_armory_char = {
+			if = {
+				limit = { has_variable_list = equiped_item_list }
+				every_in_list = {
+					variable = equiped_item_list
+					prev = {
+						set_variable = { name = omni_char_scan_tmp value = prev }
+						if = {
+							limit = { has_variable = omni_char_scan_tmp }
+							scope:omni_armory_country = {
+								set_variable = { name = omni_scan_item value = scope:omni_armory_char.var:omni_char_scan_tmp }
+								if = {
+									limit = { has_variable = omni_scan_item }
+									if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_weapon value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_ranged value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_shield value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_helmet target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_helmet value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_armour value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_ring target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_ring value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_emblem value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_trinket value = var:omni_scan_item } }
+									else_if = { limit = { is_target_in_global_variable_list = { name = item_special target = var:omni_scan_item } } set_variable = { name = omni_armory_eq_special value = var:omni_scan_item } }
+								}
+								remove_variable = omni_scan_item
+							}
+						}
+						remove_variable = omni_char_scan_tmp
+					}
+				}
+			}
+		}
+		if = {
+			limit = { scope:omni_armory_char = { is_ruler = yes } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_weapon } has_variable = omni_army_slot_weapon } set_variable = { name = omni_armory_eq_weapon value = var:omni_army_slot_weapon } set_variable = { name = omni_armory_eq_weapon_realm value = 1 } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_ranged } has_variable = omni_army_slot_ranged } set_variable = { name = omni_armory_eq_ranged value = var:omni_army_slot_ranged } set_variable = { name = omni_armory_eq_ranged_realm value = 1 } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_shield } has_variable = omni_army_slot_shield } set_variable = { name = omni_armory_eq_shield value = var:omni_army_slot_shield } set_variable = { name = omni_armory_eq_shield_realm value = 1 } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_armour } has_variable = omni_army_slot_armour } set_variable = { name = omni_armory_eq_armour value = var:omni_army_slot_armour } set_variable = { name = omni_armory_eq_armour_realm value = 1 } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_emblem } has_variable = omni_personal_slot_emblem } set_variable = { name = omni_armory_eq_emblem value = var:omni_personal_slot_emblem } set_variable = { name = omni_armory_eq_emblem_realm value = 1 } }
+			if = { limit = { NOT = { has_variable = omni_armory_eq_trinket } has_variable = omni_personal_slot_trinket } set_variable = { name = omni_armory_eq_trinket value = var:omni_personal_slot_trinket } set_variable = { name = omni_armory_eq_trinket_realm value = 1 } }
+		}
+	}
+}
+
+# Helper: evaluates var:omni_bag_probe (with local_var:omni_bag_src = 1..4)
+# against current tab filter & pagination, and writes into omni_armory_bag_1..12.
+# Category IDs: 1=weapon, 2=ranged, 3=shield, 4=helmet, 5=armour, 6=ring, 7=emblem, 8=trinket, 9=special
+omni_armory_try_add_bag_item = {
+	if = {
+		limit = {
+			has_variable = omni_bag_probe
+			has_variable = omni_armory_tab
+			has_local_variable = omni_bag_count
+			has_local_variable = omni_bag_offset
+			has_local_variable = omni_bag_src
+		}
+		set_local_variable = { name = omni_bag_cat value = 0 }
+		if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 1 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 2 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 3 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_helmet target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 4 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 5 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_ring target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 6 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 7 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 8 } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_special target = var:omni_bag_probe } } set_local_variable = { name = omni_bag_cat value = 9 } }
+
+		if = {
+			limit = {
+				has_local_variable = omni_bag_cat
+				trigger_if = {
+					limit = { has_local_variable = omni_bag_cat }
+					local_var:omni_bag_cat > 0
+					OR = {
+						var:omni_armory_tab = 1
+						AND = { var:omni_armory_tab = 2 OR = { local_var:omni_bag_cat = 1 local_var:omni_bag_cat = 2 } }
+						AND = { var:omni_armory_tab = 3 OR = { local_var:omni_bag_cat = 4 local_var:omni_bag_cat = 5 } }
+						AND = { var:omni_armory_tab = 4 local_var:omni_bag_cat = 3 }
+						AND = { var:omni_armory_tab = 5 local_var:omni_bag_cat >= 6 }
+					}
+				}
+			}
+			change_local_variable = { name = omni_bag_count add = 1 }
+			set_local_variable = { name = omni_bag_pos value = local_var:omni_bag_count }
+			change_local_variable = { name = omni_bag_pos subtract = local_var:omni_bag_offset }
+			if = {
+				limit = {
+					has_local_variable = omni_bag_pos
+					trigger_if = {
+						limit = { has_local_variable = omni_bag_pos }
+						local_var:omni_bag_pos >= 1
+						local_var:omni_bag_pos <= 12
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							AND = { has_variable = omni_armory_mode trigger_if = { limit = { has_variable = omni_armory_mode } var:omni_armory_mode = 1 } }
+							AND = { has_variable = omni_armory_sell_mode trigger_if = { limit = { has_variable = omni_armory_sell_mode } var:omni_armory_sell_mode = 1 } }
+						}
+					}
+					set_variable = { name = omni_price_probe value = var:omni_bag_probe }
+					omni_armory_resolve_shop_price = yes
+					remove_variable = omni_price_probe
+					if = {
+						limit = {
+							has_variable = omni_price_out
+							has_variable = omni_armory_sell_mode
+							trigger_if = { limit = { has_variable = omni_armory_sell_mode } var:omni_armory_sell_mode = 1 }
+						}
+						change_variable = { name = omni_price_out multiply = 0.5 }
+						if = { limit = { var:omni_price_out < 10 } set_variable = { name = omni_price_out value = 10 } }
+					}
+				}
+				if = { limit = { local_var:omni_bag_pos = 1 } set_variable = { name = omni_armory_bag_1 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_1 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_1 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_1 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 2 } set_variable = { name = omni_armory_bag_2 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_2 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_2 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_2 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 3 } set_variable = { name = omni_armory_bag_3 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_3 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_3 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_3 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 4 } set_variable = { name = omni_armory_bag_4 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_4 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_4 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_4 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 5 } set_variable = { name = omni_armory_bag_5 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_5 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_5 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_5 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 6 } set_variable = { name = omni_armory_bag_6 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_6 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_6 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_6 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 7 } set_variable = { name = omni_armory_bag_7 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_7 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_7 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_7 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 8 } set_variable = { name = omni_armory_bag_8 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_8 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_8 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_8 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 9 } set_variable = { name = omni_armory_bag_9 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_9 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_9 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_9 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 10 } set_variable = { name = omni_armory_bag_10 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_10 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_10 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_10 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 11 } set_variable = { name = omni_armory_bag_11 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_11 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_11 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_11 value = var:omni_price_out } } }
+				else_if = { limit = { local_var:omni_bag_pos = 12 } set_variable = { name = omni_armory_bag_12 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_12 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_12 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_12 value = var:omni_price_out } } }
+				remove_variable = omni_price_out
+			}
+		}
+	}
+}
+
+# Populates the 12 bag slots for the current tab & page.
+omni_armory_scan_bag = {
+	save_scope_as = omni_armory_country
+	omni_armory_clear_bag_vars = yes
+	if = {
+		limit = { exists = scope:omni_armory_char }
+		if = { limit = { NOT = { has_variable = omni_armory_tab } } set_variable = { name = omni_armory_tab value = 1 } }
+		if = { limit = { NOT = { has_variable = omni_armory_page } } set_variable = { name = omni_armory_page value = 0 } }
+		set_local_variable = { name = omni_bag_count value = 0 }
+		if = {
+			limit = { has_variable = omni_armory_page }
+			set_local_variable = { name = omni_bag_offset value = var:omni_armory_page }
+		}
+		else = {
+			set_local_variable = { name = omni_bag_offset value = 0 }
+		}
+		change_local_variable = { name = omni_bag_offset multiply = 12 }
+		set_local_variable = { name = omni_bag_start value = local_var:omni_bag_offset }
+		change_local_variable = { name = omni_bag_start add = 1 }
+		set_local_variable = { name = omni_bag_end value = local_var:omni_bag_offset }
+		change_local_variable = { name = omni_bag_end add = 12 }
+
+		if = {
+			limit = {
+				has_variable = omni_armory_mode
+				trigger_if = { limit = { has_variable = omni_armory_mode } var:omni_armory_mode = 1 }
+				has_variable = omni_armory_shop_host
+			}
+			# MARKET MODE: scan merchant stock (fixed = src 3, generated = src 4)
+			var:omni_armory_shop_host = {
+				save_scope_as = omni_armory_shop_host_cur
+				if = {
+					limit = { has_variable_list = omni_item_shop_stock }
+					set_local_variable = { name = omni_bag_src value = 3 }
+					every_in_list = {
+						variable = omni_item_shop_stock
+						prev = {
+							set_variable = { name = omni_host_bag_tmp value = prev }
+							if = {
+								limit = {
+									has_variable = omni_host_bag_tmp
+									trigger_if = {
+										limit = { has_variable = omni_host_bag_tmp }
+										NOT = { is_target_in_variable_list = { name = omni_item_shop_stock_gen target = var:omni_host_bag_tmp } }
+										scope:omni_armory_char = { NOT = { is_target_in_variable_list = { name = item_list target = scope:omni_armory_shop_host_cur.var:omni_host_bag_tmp } } }
+									}
+								}
+								scope:omni_armory_country = {
+									set_variable = { name = omni_bag_probe value = scope:omni_armory_shop_host_cur.var:omni_host_bag_tmp }
+									omni_armory_try_add_bag_item = yes
+								}
+							}
+							remove_variable = omni_host_bag_tmp
+						}
+					}
+				}
+				if = {
+					limit = { has_variable_list = omni_item_shop_stock_gen }
+					set_local_variable = { name = omni_bag_src value = 4 }
+					every_in_list = {
+						variable = omni_item_shop_stock_gen
+						prev = {
+							set_variable = { name = omni_host_bag_tmp value = prev }
+							if = {
+								limit = {
+									has_variable = omni_host_bag_tmp
+									trigger_if = {
+										limit = { has_variable = omni_host_bag_tmp }
+										scope:omni_armory_char = { NOT = { is_target_in_variable_list = { name = item_list target = scope:omni_armory_shop_host_cur.var:omni_host_bag_tmp } } }
+									}
+								}
+								scope:omni_armory_country = {
+									set_variable = { name = omni_bag_probe value = scope:omni_armory_shop_host_cur.var:omni_host_bag_tmp }
+									omni_armory_try_add_bag_item = yes
+								}
+							}
+							remove_variable = omni_host_bag_tmp
+						}
+					}
+				}
+			}
+		}
+		else = {
+			# ARMORY MODE: scan ruler carried slots (src 2) + character personal item_list (src 1)
+			if = {
+				limit = { scope:omni_armory_char = { is_ruler = yes } }
+				set_local_variable = { name = omni_bag_src value = 2 }
+				if = { limit = { has_variable = omni_carried_slot_weapon } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_weapon } omni_armory_try_add_bag_item = yes }
+				if = { limit = { has_variable = omni_carried_slot_ranged } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_ranged } omni_armory_try_add_bag_item = yes }
+				if = { limit = { has_variable = omni_carried_slot_armour } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_armour } omni_armory_try_add_bag_item = yes }
+				if = { limit = { has_variable = omni_carried_slot_shield } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_shield } omni_armory_try_add_bag_item = yes }
+				if = { limit = { has_variable = omni_carried_slot_emblem } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_emblem } omni_armory_try_add_bag_item = yes }
+				if = { limit = { has_variable = omni_carried_slot_trinket } set_variable = { name = omni_bag_probe value = var:omni_carried_slot_trinket } omni_armory_try_add_bag_item = yes }
+			}
+
+			set_local_variable = { name = omni_bag_src value = 1 }
+			scope:omni_armory_char = {
+				if = {
+					limit = { has_variable_list = item_list }
+					every_in_list = {
+						variable = item_list
+						prev = {
+							set_variable = { name = omni_char_bag_tmp value = prev }
+							if = {
+								limit = {
+									has_variable = omni_char_bag_tmp
+									trigger_if = {
+										limit = { has_variable = omni_char_bag_tmp }
+										NOT = { is_target_in_variable_list = { name = equiped_item_list target = var:omni_char_bag_tmp } }
+									}
+								}
+								scope:omni_armory_country = {
+									set_variable = { name = omni_bag_probe value = scope:omni_armory_char.var:omni_char_bag_tmp }
+									omni_armory_try_add_bag_item = yes
+								}
+							}
+							remove_variable = omni_char_bag_tmp
+						}
+					}
+				}
+			}
+		}
+		remove_variable = omni_bag_probe
+		if = {
+			limit = { has_local_variable = omni_bag_count has_local_variable = omni_bag_end }
+			set_variable = { name = omni_armory_bag_total value = local_var:omni_bag_count }
+			set_local_variable = { name = omni_bag_rem value = local_var:omni_bag_count }
+			change_local_variable = { name = omni_bag_rem subtract = local_var:omni_bag_end }
+			if = {
+				limit = { has_local_variable = omni_bag_rem trigger_if = { limit = { has_local_variable = omni_bag_rem } local_var:omni_bag_rem >= 1 } }
+				set_variable = { name = omni_armory_bag_has_next value = 1 }
+			}
+			else = {
+				set_variable = { name = omni_armory_bag_has_next value = 0 }
+			}
+		}
+	}
+}
+
+# Unequips a paper-doll slot cleanly (handles realm loadout slots, fixed items,
+# generated items, and returns worn artifacts to the reliquary).
+omni_armory_unequip_weapon = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_weapon_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_army_slot_weapon NOT = { has_variable = omni_carried_slot_weapon } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_weapon_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_ranged = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_ranged_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_army_slot_ranged NOT = { has_variable = omni_carried_slot_ranged } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_weapon_ranged_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_shield = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_shield_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_army_slot_shield NOT = { has_variable = omni_carried_slot_shield } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_shield_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_helmet = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		scope:omni_armory_char = { omni_swap_worn_helmet_for_artifact = yes }
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_armour = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_armour_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_army_slot_armour NOT = { has_variable = omni_carried_slot_armour } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_armour_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_ring = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		scope:omni_armory_char = { omni_swap_worn_ring_for_artifact = yes }
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_emblem = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_emblem_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_personal_slot_emblem NOT = { has_variable = omni_carried_slot_emblem } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_emblem_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_trinket = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_eq_trinket_realm scope:omni_armory_char = { is_ruler = yes } has_variable = omni_personal_slot_trinket NOT = { has_variable = omni_carried_slot_trinket } }
+			scope:omni_armory_char = { omni_character_unequip_army_slot = { SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket } }
+		}
+		else = {
+			scope:omni_armory_char = { omni_swap_worn_trinket_for_artifact = yes }
+		}
+		omni_armory_refresh_all = yes
+	}
+}
+
+omni_armory_unequip_special = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = { has_variable = omni_armory_char }
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		scope:omni_armory_char = { omni_unequip_worn_category = { CAT = special } }
+		omni_armory_refresh_all = yes
+	}
+}
+
+# Click handler for bag/shop slot $IDX$ (1..12):
+# - In Market Mode: selects item to TRY ON in 3D before confirming purchase!
+# - In Armory Discard Mode: discards this item.
+# - In Armory Normal Mode: auto-swaps and equips this item.
+omni_armory_click_bag_slot = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = {
+			has_variable = omni_armory_char
+			has_variable = omni_armory_bag_$IDX$
+			has_variable = omni_armory_bag_src_$IDX$
+			has_variable = omni_armory_bag_cat_$IDX$
+		}
+		var:omni_armory_char = { save_scope_as = omni_armory_char }
+		if = {
+			limit = { has_variable = omni_armory_mode trigger_if = { limit = { has_variable = omni_armory_mode } var:omni_armory_mode = 1 } }
+			set_variable = { name = omni_armory_shop_pick value = $IDX$ }
+			set_variable = { name = omni_armory_shop_pick_item value = var:omni_armory_bag_$IDX$ }
+			set_variable = { name = omni_armory_shop_pick_src value = var:omni_armory_bag_src_$IDX$ }
+			set_variable = { name = omni_armory_shop_haggled value = 0 }
+			set_variable = { name = omni_armory_shop_haggle_delta value = 0 }
+			if = {
+				limit = { has_variable = omni_armory_bag_price_$IDX$ }
+				set_variable = { name = omni_armory_shop_pick_price value = var:omni_armory_bag_price_$IDX$ }
+			}
+			else = {
+				set_variable = { name = omni_armory_shop_pick_price value = 100 }
+			}
+			omni_armory_refresh_visuals = yes
+		}
+		else_if = {
+			limit = { has_variable = omni_armory_sell_mode trigger_if = { limit = { has_variable = omni_armory_sell_mode } var:omni_armory_sell_mode = 1 } }
+			# In-GUI Sell Mode: pay gold and remove item immediately
+			if = {
+				limit = { has_variable = omni_armory_bag_price_$IDX$ }
+				if = {
+					limit = { scope:omni_armory_char = { is_ruler = yes } }
+					add_treasury = var:omni_armory_bag_price_$IDX$
+				}
+				else = {
+					scope:omni_armory_char = { add_gold = scope:omni_armory_country.var:omni_armory_bag_price_$IDX$ }
+				}
+			}
+			if = {
+				limit = { var:omni_armory_bag_src_$IDX$ = 2 }
+				if = { limit = { var:omni_armory_bag_cat_$IDX$ = 1 } remove_variable = omni_carried_slot_weapon remove_variable = omni_carried_price_weapon }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 2 } remove_variable = omni_carried_slot_ranged remove_variable = omni_carried_price_ranged }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 3 } remove_variable = omni_carried_slot_shield remove_variable = omni_carried_price_shield }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 5 } remove_variable = omni_carried_slot_armour remove_variable = omni_carried_price_armour }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 7 } remove_variable = omni_carried_slot_emblem remove_variable = omni_carried_price_emblem }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 8 } remove_variable = omni_carried_slot_trinket remove_variable = omni_carried_price_trinket }
+			}
+			else = {
+				scope:omni_armory_char = {
+					remove_list_variable = { name = item_list target = scope:omni_armory_country.var:omni_armory_bag_$IDX$ }
+				}
+			}
+			omni_armory_refresh_all = yes
+		}
+		else_if = {
+			limit = { has_variable = omni_armory_discard_mode trigger_if = { limit = { has_variable = omni_armory_discard_mode } var:omni_armory_discard_mode = 1 } }
+			# Discard mode
+			if = {
+				limit = { var:omni_armory_bag_src_$IDX$ = 2 }
+				if = { limit = { var:omni_armory_bag_cat_$IDX$ = 1 } remove_variable = omni_carried_slot_weapon remove_variable = omni_carried_price_weapon }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 2 } remove_variable = omni_carried_slot_ranged remove_variable = omni_carried_price_ranged }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 3 } remove_variable = omni_carried_slot_shield remove_variable = omni_carried_price_shield }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 5 } remove_variable = omni_carried_slot_armour remove_variable = omni_carried_price_armour }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 7 } remove_variable = omni_carried_slot_emblem remove_variable = omni_carried_price_emblem }
+				else_if = { limit = { var:omni_armory_bag_cat_$IDX$ = 8 } remove_variable = omni_carried_slot_trinket remove_variable = omni_carried_price_trinket }
+			}
+			else = {
+				scope:omni_armory_char = {
+					remove_list_variable = { name = item_list target = scope:omni_armory_country.var:omni_armory_bag_$IDX$ }
+				}
+			}
+			omni_armory_refresh_all = yes
+		}
+		else = {
+			# Equip / Auto-Swap mode
+			if = {
+				limit = { var:omni_armory_bag_src_$IDX$ = 2 }
+				scope:omni_armory_char = {
+					if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 1 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon } }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 2 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged } }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 3 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield } }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 5 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour } }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 7 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem } }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 8 } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket } }
+				}
+			}
+			else = {
+				# Personal item_list item: vacate current category first (auto-swap)
+				scope:omni_armory_char = {
+					if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 1 } omni_swap_worn_weapon_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 2 } omni_swap_worn_weapon_ranged_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 3 } omni_swap_worn_shield_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 4 } omni_swap_worn_helmet_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 5 } omni_swap_worn_armour_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 6 } omni_swap_worn_ring_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 7 } omni_swap_worn_emblem_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 8 } omni_swap_worn_trinket_for_artifact = yes }
+					else_if = { limit = { scope:omni_armory_country.var:omni_armory_bag_cat_$IDX$ = 9 } omni_unequip_worn_category = { CAT = special } }
+
+					set_variable = { name = omni_armory_pick value = scope:omni_armory_country.var:omni_armory_bag_$IDX$ }
+					if = {
+						limit = { has_variable = omni_armory_pick }
+						if = {
+							limit = { omni_is_generated_item = { ITEM = var:omni_armory_pick } }
+							set_variable = { name = omni_shop_slot_armory value = var:omni_armory_pick }
+							omni_equip_var_gen_item = { SLOT = armory }
+							remove_variable = omni_shop_slot_armory
+						}
+						else = {
+							omni_armory_equip_fixed_by_var = yes
+						}
+					}
+					remove_variable = omni_armory_pick
+				}
+			}
+			omni_armory_refresh_all = yes
+		}
+	}
+}
+
+# Confirms purchase of the currently tried-on Market Mode item (var:omni_armory_shop_pick_item).
+omni_armory_shop_confirm_buy = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = {
+			has_variable = omni_armory_mode
+			trigger_if = { limit = { has_variable = omni_armory_mode } var:omni_armory_mode = 1 }
+			has_variable = omni_armory_shop_host
+			has_variable = omni_armory_char
+			has_variable = omni_armory_shop_pick_item
+			has_variable = omni_armory_shop_pick_src
+		}
+		var:omni_armory_char = { save_scope_as = omni_city_visitor save_scope_as = omni_armory_char }
+		if = {
+			limit = { var:omni_armory_shop_pick_src = 3 }
+			# Fixed shop item
+			var:omni_armory_shop_host = {
+				set_variable = { name = omni_armory_buy_item value = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+				omni_armory_buy_fixed_by_var = yes
+				if = {
+					limit = { has_variable = omni_armory_buy_item }
+					remove_list_variable = { name = omni_item_shop_stock target = var:omni_armory_buy_item }
+				}
+				remove_variable = omni_armory_buy_item
+			}
+		}
+		else_if = {
+			limit = { var:omni_armory_shop_pick_src = 4 }
+			# Generated shop item: copy to omni_shop_slot_1 on host and run exact omni_army_buy_slot_item
+			var:omni_armory_shop_host = {
+				set_variable = { name = omni_shop_slot_1 value = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+				omni_army_buy_slot_item = { SLOT = 1 }
+				remove_list_variable = { name = omni_item_shop_stock target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+				remove_list_variable = { name = omni_item_shop_stock_gen target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+				remove_variable = omni_shop_slot_1
+			}
+		}
+		if = {
+			limit = { has_variable = omni_armory_shop_haggle_delta }
+			if = {
+				limit = { var:omni_armory_char = { is_ruler = yes } }
+				add_treasury = var:omni_armory_shop_haggle_delta
+			}
+			else = {
+				var:omni_armory_char = { add_gold = scope:omni_armory_country.var:omni_armory_shop_haggle_delta }
+			}
+		}
+		remove_variable = omni_armory_shop_pick
+		remove_variable = omni_armory_shop_pick_item
+		remove_variable = omni_armory_shop_pick_src
+		remove_variable = omni_armory_shop_pick_price
+		remove_variable = omni_armory_shop_haggled
+		remove_variable = omni_armory_shop_haggle_delta
+		omni_armory_refresh_all = yes
+	}
+}
+
+# Resolves tooltip description flags for all 9 equipped paper-doll slots.
+omni_armory_resolve_eq_descs = {
+	if = { limit = { has_variable = omni_armory_eq_weapon } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_weapon } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_weapon_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_ranged } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_ranged } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_ranged_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_shield } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_shield } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_shield_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_helmet } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_helmet } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_helmet_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_armour } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_armour } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_armour_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_ring } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_ring } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_ring_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_emblem } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_emblem } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_emblem_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_trinket } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_trinket } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_trinket_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_eq_special } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_eq_special } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_eq_special_desc value = var:omni_armory_desc_out } } }
+	remove_variable = omni_armory_desc_probe
+	remove_variable = omni_armory_desc_out
+}
+
+# Resolves tooltip description flags for all 12 visible bag/shop cards.
+omni_armory_resolve_bag_descs = {
+	if = { limit = { has_variable = omni_armory_bag_1 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_1 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_1_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_2 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_2 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_2_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_3 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_3 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_3_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_4 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_4 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_4_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_5 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_5 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_5_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_6 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_6 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_6_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_7 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_7 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_7_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_8 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_8 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_8_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_9 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_9 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_9_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_10 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_10 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_10_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_11 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_11 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_11_desc value = var:omni_armory_desc_out } } }
+	if = { limit = { has_variable = omni_armory_bag_12 } set_variable = { name = omni_armory_desc_probe value = var:omni_armory_bag_12 } omni_armory_resolve_item_desc = yes if = { limit = { has_variable = omni_armory_desc_out } set_variable = { name = omni_armory_bag_12_desc value = var:omni_armory_desc_out } } }
+	remove_variable = omni_armory_desc_probe
+	remove_variable = omni_armory_desc_out
+}
+
+# Market Haggle: evaluates Charisma, Finesse, Personality Traits, and Realm Standing.
+# Sets omni_armory_shop_haggled = 1 (Great -25%), 2 (Success -15%), or 3 (Insulted +10%).
+omni_armory_shop_haggle = {
+	save_scope_as = omni_armory_country
+	if = {
+		limit = {
+			has_variable = omni_armory_char
+			has_variable = omni_armory_shop_pick_price
+			OR = {
+				NOT = { has_variable = omni_armory_shop_haggled }
+				trigger_if = { limit = { has_variable = omni_armory_shop_haggled } var:omni_armory_shop_haggled = 0 }
+			}
+		}
+		set_local_variable = { name = haggle_base value = var:omni_armory_shop_pick_price }
+		var:omni_armory_char = { save_scope_as = omni_haggler }
+		random_list = {
+			# Great Bargain (-25%)
+			20 = {
+				modifier = { add = 18 scope:omni_haggler = { has_trait = silver_tongued } }
+				modifier = { add = 14 scope:omni_haggler = { has_trait = shrewd } }
+				modifier = { add = 12 scope:omni_haggler = { has_trait = crafty } }
+				modifier = { add = 10 scope:omni_haggler = { has_trait = orator } }
+				modifier = { add = 8 scope:omni_haggler = { has_trait = miserly } }
+				modifier = { add = 6 scope:omni_haggler = { has_trait = deceitful } }
+				modifier = { add = 12 scope:omni_haggler = { charisma >= 10 } }
+				modifier = { add = 8 scope:omni_haggler = { charisma >= 7 } }
+				modifier = { add = 8 scope:omni_haggler = { finesse >= 9 } }
+				modifier = { add = 10 scope:omni_haggler = { exists = location location = { owner = scope:omni_armory_country } } }
+				modifier = { add = -12 scope:omni_haggler = { has_trait = blunt } }
+				modifier = { add = -12 scope:omni_haggler = { has_trait = guileless } }
+				modifier = { add = -10 scope:omni_haggler = { has_trait = generous } }
+				set_variable = { name = omni_armory_shop_haggled value = 1 }
+				change_variable = { name = omni_armory_shop_pick_price multiply = 0.75 }
+			}
+			# Standard Discount (-15%)
+			45 = {
+				modifier = { add = 10 scope:omni_haggler = { charisma >= 6 } }
+				modifier = { add = 8 scope:omni_haggler = { finesse >= 6 } }
+				modifier = { add = 8 scope:omni_haggler = { has_trait = shrewd } }
+				modifier = { add = 8 scope:omni_haggler = { has_trait = silver_tongued } }
+				modifier = { add = 6 scope:omni_haggler = { exists = location location = { owner = scope:omni_armory_country } } }
+				set_variable = { name = omni_armory_shop_haggled value = 2 }
+				change_variable = { name = omni_armory_shop_pick_price multiply = 0.85 }
+			}
+			# Merchant Insulted (+10%)
+			35 = {
+				modifier = { add = 15 scope:omni_haggler = { has_trait = blunt } }
+				modifier = { add = 12 scope:omni_haggler = { has_trait = guileless } }
+				modifier = { add = 10 scope:omni_haggler = { has_trait = generous } }
+				modifier = { add = 8 scope:omni_haggler = { has_trait = honest } }
+				modifier = { add = 12 scope:omni_haggler = { charisma < 5 } }
+				modifier = { add = -10 scope:omni_haggler = { charisma >= 9 } }
+				modifier = { add = -10 scope:omni_haggler = { has_trait = silver_tongued } }
+				modifier = { add = -8 scope:omni_haggler = { has_trait = crafty } }
+				set_variable = { name = omni_armory_shop_haggled value = 3 }
+				change_variable = { name = omni_armory_shop_pick_price multiply = 1.10 }
+			}
+		}
+		# Save delta = base - new_price (positive = refund on purchase, negative = extra charge)
+		set_variable = { name = omni_armory_shop_haggle_delta value = local_var:haggle_base }
+		change_variable = { name = omni_armory_shop_haggle_delta subtract = var:omni_armory_shop_pick_price }
+	}
+}

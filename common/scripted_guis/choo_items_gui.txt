@@ -3309,9 +3309,8 @@ omni_character_items_button = {
 		player
 	}
 
-	# Shown on the player's own characters (court members, rulers, generals,
-	# governors). Always visible even with an empty inventory so you can hover
-	# non-rulers and inspect their gear, but only the ruler can click it.
+	# Shown on ANY living character (including foreign rulers/generals in MP!)
+	# Player's ruler/commanders open in Edit Mode; all other characters open in 3D Inspect Mode.
 	is_shown = {
 		exists = scope:player
 		exists = scope:omni_gui_character
@@ -3319,48 +3318,12 @@ omni_character_items_button = {
 			limit = { exists = scope:omni_gui_character }
 			scope:omni_gui_character = {
 				is_alive = yes
-				OR = {
-					AND = {
-						exists = country
-						trigger_if = {
-							limit = { exists = country exists = scope:player }
-							country = scope:player
-						}
-					}
-					AND = {
-						exists = employer
-						trigger_if = {
-							limit = { exists = employer exists = scope:player }
-							employer = scope:player
-						}
-					}
-				}
-
 			}
 		}
 	}
 
 	is_valid = {
 		exists = scope:omni_gui_character
-		trigger_if = {
-			limit = { exists = scope:omni_gui_character }
-			scope:omni_gui_character = {
-				custom_tooltip = {
-					text = omni_items_button_commander_only_tt
-					OR = {
-						is_ruler = yes
-						this = scope:player.current_ruler
-						# Commanders carry siege supplies.
-						AND = {
-							OR = { is_general = yes is_admiral = yes }
-							is_mercenary = no
-							exists = employer
-							employer = scope:player
-						}
-					}
-				}
-			}
-		}
 	}
 
 	effect = {
@@ -3368,17 +3331,8 @@ omni_character_items_button = {
 			limit = { exists = scope:omni_gui_character }
 			scope:omni_gui_character = {
 				hidden_effect = {
-					if = {
-						limit = { OR = { is_ruler = yes this = scope:player.current_ruler } }
-						# Ruler: full equipment menu (equip, unequip, discard, artifacts, reliquary).
-						trigger_event = { id = omni_items.1 }
-					}
-					else = {
-						# Commander: siege supplies. Non-ruler events auto-resolve, so the menu shows on the ruler.
-						save_scope_as = omni_gear_holder
-						scope:player = { save_scope_as = omni_gear_country }
-						scope:player.current_ruler = { trigger_event = { id = omni_cmd_gear.1 } }
-					}
+					save_scope_as = omni_armory_char
+					scope:player = { trigger_event = { id = omni_armory.1 } }
 				}
 					# --- Currently Equipped: army loadout + character items ---
 					if = {
