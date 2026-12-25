@@ -79,7 +79,7 @@ omni_arena_mend_time = {
 }
 omni_arena_hp_b_fraction = {
 	value = var:omni_arena_hp_b
-	divide = var:omni_arena_hp_max
+	divide = omni_arena_hp_b_full
 }
 omni_arena_hp_diff = {
 	value = var:omni_arena_hp_a
@@ -160,6 +160,7 @@ omni_arena_doom = {
 	else_if = { limit = { var:omni_arena_bout = 2 } multiply = 0.1 }
 	else_if = { limit = { var:omni_arena_bout = 3 } multiply = 0.36 }
 	else = { multiply = 0.24 }
+	if = { limit = { has_variable = omni_arena_mode var:omni_arena_mode = 3 } multiply = 0 add = omni_monster_doom }
 	round = yes
 	min = 0
 }
@@ -207,4 +208,73 @@ omni_arena_distance_multiplier = {
 	min = 0
 	max = 1
 	add = 1
+}
+
+# Spectator mode (omni_arena_mode = 2). Country scope.
+omni_arena_spectate_max_stake = {
+	value = 0
+	if = {
+		limit = { has_variable = omni_arena_spectator var:omni_arena_spectator = { is_alive = yes } }
+		add = var:omni_arena_spectator.wealth
+	}
+	floor = yes
+	min = 0
+	max = 1000
+}
+
+omni_arena_spectate_stake_fraction = {
+	value = 0
+	if = {
+		limit = { omni_arena_spectate_max_stake > 0 }
+		add = var:omni_arena_stake
+		divide = omni_arena_spectate_max_stake
+	}
+	min = 0
+	max = 1
+}
+
+# A small edge in each exchange becomes a large one over a whole bout, so the odds follow the eighth power of the ratio.
+# Fitted to simulated bouts between martial 1 and 16. The bookmaker keeps about a twentieth whichever side is backed.
+omni_arena_spectate_ratio_a = {
+	value = scope:omni_arena_b.var:omni_arena_weight
+	add = 60
+	divide = { value = scope:omni_arena_a.var:omni_arena_weight add = 60 }
+}
+omni_arena_spectate_ratio_a2 = { value = omni_arena_spectate_ratio_a multiply = omni_arena_spectate_ratio_a }
+omni_arena_spectate_ratio_a4 = { value = omni_arena_spectate_ratio_a2 multiply = omni_arena_spectate_ratio_a2 }
+omni_arena_spectate_odds_a = {
+	value = omni_arena_spectate_ratio_a4
+	multiply = omni_arena_spectate_ratio_a4
+	add = 1
+	multiply = 0.95
+	min = 1.02
+	max = 10
+}
+
+omni_arena_spectate_ratio_b = {
+	value = scope:omni_arena_a.var:omni_arena_weight
+	add = 60
+	divide = { value = scope:omni_arena_b.var:omni_arena_weight add = 60 }
+}
+omni_arena_spectate_ratio_b2 = { value = omni_arena_spectate_ratio_b multiply = omni_arena_spectate_ratio_b }
+omni_arena_spectate_ratio_b4 = { value = omni_arena_spectate_ratio_b2 multiply = omni_arena_spectate_ratio_b2 }
+omni_arena_spectate_odds_b = {
+	value = omni_arena_spectate_ratio_b4
+	multiply = omni_arena_spectate_ratio_b4
+	add = 1
+	multiply = 0.95
+	min = 1.02
+	max = 10
+}
+
+omni_arena_spectate_potential_payout = {
+	value = var:omni_arena_stake
+	if = {
+		limit = { var:omni_arena_dive = 0 }
+		multiply = var:omni_arena_odds_a
+	}
+	else = {
+		multiply = var:omni_arena_odds_b
+	}
+	round = yes
 }

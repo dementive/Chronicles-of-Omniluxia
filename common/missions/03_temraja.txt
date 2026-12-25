@@ -1,0 +1,354 @@
+﻿03_temraja = {
+    header = "lotr_tribal_reform_mission_headers"
+    icon = "egypt_3"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = Q29
+    }
+
+    abort = {}
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+    on_abort = {
+        custom_tooltip = general_mission_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    # Row 1 (2 openers): Black-Water Charter (claims settled X10 Cozcoz in nw_r001_area_04, 0 uncol!) & Silent Boats
+    03_temraja_task_1 = {
+        icon = "task_political"
+        duration = 30
+        ai_chance = { factor = 10 }
+
+        allow = {
+            political_influence >= 15
+        }
+
+        on_completion = {
+            add_political_influence = -15
+            area:nw_r001_area_04 = {
+                add_provincial_claim_effect = yes
+            }
+            area:nw_r002_area_04 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_temraja.1
+        }
+    }
+
+    03_temraja_task_2 = {
+        icon = "task_battle"
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        allow = {
+            manpower >= 4
+            treasury >= 100
+        }
+
+        on_completion = {
+            add_treasury = -100
+            add_manpower = -2
+            create_unit = {
+                navy = no
+                name = "Dusk-Water Guard"
+                location = capital_scope
+                hidden_effect = {
+                    add_subunit = heavy_infantry
+                    add_subunit = heavy_infantry
+                    add_subunit = light_cavalry
+                    add_subunit = light_cavalry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_temraja.2
+        }
+    }
+
+    # Row 2 (3 tasks): Take settled X10 Cozcoz holding in reg_001 (nw_r001_area_04, 0 uncol!), Counting-Houses, Twilight Liturgies
+    03_temraja_task_3 = {
+        icon = "task_conquest"
+        requires = { 03_temraja_task_1 03_temraja_task_2 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = nw_r001_area_04
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = nw_r001_area_04
+        }
+
+        on_completion = {
+            add_military_experience = 12
+            trigger_event = me_temraja.3
+        }
+    }
+
+    03_temraja_task_4 = {
+        icon = "task_economical"
+        requires = { 03_temraja_task_1 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 6724
+            }
+        }
+
+        allow = {
+            capital_scope = {
+                OR = {
+                    has_building = commerce_building
+                    has_building = workshop_building
+                }
+                has_no_ongoing_construction = yes
+            }
+        }
+
+        on_completion = {
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = temraja_counting_houses_mod
+                    duration = -1
+                }
+            }
+            trigger_event = me_temraja.4
+        }
+    }
+
+    03_temraja_task_5 = {
+        icon = "task_religion"
+        requires = { 03_temraja_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        allow = {
+            political_influence >= 25
+            stability >= 40
+        }
+
+        on_completion = {
+            add_political_influence = -25
+            current_ruler = {
+                force_add_trait = crafty
+            }
+            trigger_event = me_temraja.5
+        }
+    }
+
+    # Row 3 (4 tasks): Break Cozcoz (1834) & claim Q17 Tenmari (nw_r002_area_01), Black-Water Factors, Eclipse Astrolabe, Twilight Exchange
+    03_temraja_task_6 = {
+        icon = "task_conquest"
+        requires = { 03_temraja_task_3 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 1834
+            }
+        }
+
+        allow = {
+            OR = {
+                owns_or_subject_owns = 1834
+                c:X10 = { has_land = no }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            custom_tooltip = temraja_reg002_claims_tt
+            hidden_effect = {
+                region:new_world_region_002 = {
+                    every_region_province = { add_claim = root }
+                }
+            }
+            trigger_event = me_temraja.6
+        }
+    }
+
+    03_temraja_task_7 = {
+        icon = "task_atlas"
+        requires = { 03_temraja_task_4 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        allow = {
+            war = no
+            treasury >= 200
+            capital_scope = {
+                num_of_commerce_building >= 2
+            }
+        }
+
+        on_completion = {
+            add_treasury = -200
+            add_2_free_province_investments = yes
+            trigger_event = me_temraja.7
+        }
+    }
+
+    03_temraja_task_8 = {
+        icon = "task_apollo"
+        requires = { 03_temraja_task_5 }
+        duration = 180
+        ai_chance = { factor = 10 }
+
+        allow = {
+            treasury >= 250
+            capital_scope = {
+                civilization_value >= 40
+            }
+        }
+
+        on_completion = {
+            add_treasury = -250
+            create_country_treasure = {
+                key = "treasure_temraja_eclipse_astrolabe"
+                icon = "treasure_architecture"
+                modifier = {
+                    commerce_value = 0.1
+                    local_research_points_modifier = 0.05
+                }
+            }
+            trigger_event = me_temraja.8
+        }
+    }
+
+    03_temraja_task_9 = {
+        icon = "task_happiness"
+        requires = { 03_temraja_task_4 03_temraja_task_5 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 6724
+            }
+        }
+
+        allow = {
+            capital_scope = {
+                civilization_value >= 45
+                has_building = forum_building
+                has_building = commerce_building
+                has_no_ongoing_construction = yes
+            }
+        }
+
+        on_completion = {
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = temraja_twilight_exchange_mod
+                    duration = -1
+                }
+                add_building_level = commerce_building
+            }
+            trigger_event = me_temraja.9
+        }
+    }
+
+    # Row 4 (2 tasks): Shatter Tenmari (50), Velvet Ledger
+    03_temraja_task_10 = {
+        icon = "task_expansion"
+        requires = { 03_temraja_task_6 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 50
+            }
+        }
+
+        allow = {
+            OR = {
+                owns_or_subject_owns = 50
+                c:Q17 = { has_land = no }
+            }
+        }
+
+        on_completion = {
+            add_military_experience = 20
+            current_ruler = { add_popularity = 10 }
+            trigger_event = me_temraja.10
+        }
+    }
+
+    03_temraja_task_11 = {
+        icon = "task_diplomatic"
+        requires = { 03_temraja_task_7 03_temraja_task_8 03_temraja_task_9 }
+        duration = 120
+        ai_chance = { factor = 10 }
+
+        allow = {
+            political_influence >= 40
+            treasury >= 250
+            stability >= 50
+        }
+
+        on_completion = {
+            add_political_influence = -40
+            add_treasury = -250
+            add_innovation = 2
+            trigger_event = me_temraja.11
+        }
+    }
+
+    # Row 5: Capstone -> Owns settled Tenmari & Cozcoz cores (0 uncol!) and guides straight into nw_jade_kingdom!
+    03_temraja_task_12 = {
+        icon = "task_heracles"
+        requires = { 03_temraja_task_10 03_temraja_task_11 }
+        final = yes
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = nw_r001_area_04
+                    is_in_area = nw_r002_area_01
+                    province_id = 1834
+                }
+            }
+        }
+
+        allow = {
+            war = no
+            stability >= 50
+            owns_or_subject_owns_area = nw_r001_area_04
+            owns_or_subject_owns_area = nw_r002_area_01
+            owns_or_subject_owns = 1834
+        }
+
+        on_completion = {
+            add_country_modifier = {
+                name = temraja_eternal_dusk_mod
+                duration = -1
+            }
+            custom_tooltip = temraja_reg001_claims_tt
+            hidden_effect = {
+                region:new_world_region_001 = {
+                    every_region_province = { add_claim = root }
+                }
+            }
+            trigger_event = me_temraja.12
+        }
+    }
+}

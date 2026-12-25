@@ -1,0 +1,550 @@
+﻿# Monster battles: fights the ruler has on an Adventurer's Guild expedition.
+# They are played in the arena window (gui/omni_arena.gui) as omni_arena_mode = 3, and share its exchanges, stances and
+# health rules. This file holds what is different: who the foe is, what a win or a loss means, and how the trip goes on.
+#
+#   event option -> omni_monster_challenge -> omni_monster.1 -> omni_monster_open (the window)
+#   the window ends in omni_monster_win or omni_monster_lose
+#   closing it runs omni_arena_clear -> omni_monster_leave -> omni_monster.10 -> adventure.6 (the next encounter)
+#
+# Kinds:  1 goblin, 2 drow, 3 dragon, 4 orc, 5 undead, 6 lich, 7 the beast of a hunting contract, 8 dracolich.
+# Places: 1 forest, 2 halls and caves, 3 a dark wood, 4 water and marsh.
+# Weapons 6 (dragon), 7 (beast) and 8 (dracolich) are natural ones. A spear beats 6 and 7, and an axe beats 8.
+# Traits may only be added from an event and never from a scripted_gui, so foes are made in an event's immediate.
+
+# ------------------------------------------------------------------------------
+# The foe. Character scope (the ruler), in an event. Saves scope:omni_monster_foe.
+# ------------------------------------------------------------------------------
+
+omni_monster_create_goblin = {
+	employer = {
+		random_list = {
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = taata religion = the_old_pantheon save_scope_as = omni_monster_foe } }
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = tiawana religion = the_old_pantheon save_scope_as = omni_monster_foe } }
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = kana religion = the_old_pantheon save_scope_as = omni_monster_foe } }
+		}
+	}
+	omni_monster_arm_foe = { KIND = 1 PLACE = $PLACE$ LOW = 4 HIGH = 7 HEALTH = 60 WINS_LOW = 1 WINS_HIGH = 6 }
+}
+
+omni_monster_create_drow = {
+	employer = {
+		random_list = {
+			1 = { create_character = { age = { 25 45 } no_traits = yes culture = xanvr religion = blood_tainted_pantheon save_scope_as = omni_monster_foe } }
+			1 = { create_character = { age = { 25 45 } no_traits = yes culture = arzc religion = blood_tainted_pantheon save_scope_as = omni_monster_foe } }
+		}
+	}
+	omni_monster_arm_foe = { KIND = 2 PLACE = $PLACE$ LOW = 8 HIGH = 11 HEALTH = 90 WINS_LOW = 4 WINS_HIGH = 15 }
+}
+
+# The name is one of the mod's own dragon names. The variable gives the character its dragon portrait
+# (common/scripted_triggers/omni_dragon_lineage.txt), and keeps it after death (common/on_action/omni_dead_dragons.txt).
+omni_monster_create_dragon = {
+	employer = {
+		random_list = {
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_vauldrath } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_kharvoss } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_serethra } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_drausk } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_maelgorath } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_grauveth } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_othrak } }
+			1 = { omni_monster_hatch_dragon = { NAME = omni_wyrm_varkhess } }
+		}
+	}
+	scope:omni_monster_foe = { set_variable = omni_wild_dragon_self }
+	omni_monster_arm_foe = { KIND = 3 PLACE = $PLACE$ LOW = 17 HIGH = 19 HEALTH = 110 WINS_LOW = 30 WINS_HIGH = 90 }
+	scope:omni_monster_foe = { set_variable = { name = omni_arena_weapon value = 6 } }
+}
+
+omni_monster_create_orc = {
+	employer = {
+		random_list = {
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = pililuocu religion = orcish_new_faith save_scope_as = omni_monster_foe } }
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = elidugor religion = orcish_new_faith save_scope_as = omni_monster_foe } }
+			1 = { create_character = { age = { 18 40 } no_traits = yes culture = galgaolun religion = orcish_ancestral_faith save_scope_as = omni_monster_foe } }
+		}
+	}
+	omni_monster_arm_foe = { KIND = 4 PLACE = $PLACE$ LOW = 7 HIGH = 10 HEALTH = 100 WINS_LOW = 3 WINS_HIGH = 12 }
+}
+
+omni_monster_create_undead = {
+	employer = {
+		create_character = { age = { 25 45 } no_traits = yes culture = undead religion = blood_tainted_pantheon save_scope_as = omni_monster_foe }
+	}
+	omni_monster_arm_foe = { KIND = 5 PLACE = $PLACE$ LOW = 6 HIGH = 9 HEALTH = 80 WINS_LOW = 2 WINS_HIGH = 20 }
+}
+
+# The lich trait gives the lich its face (gfx/portraits/portrait_modifiers/zz_omni_lich.txt).
+omni_monster_create_lich = {
+	employer = {
+		random_list = {
+			1 = { omni_monster_raise = { NAME = omni_monster_lich_1 } }
+			1 = { omni_monster_raise = { NAME = omni_monster_lich_2 } }
+			1 = { omni_monster_raise = { NAME = omni_monster_lich_3 } }
+			1 = { omni_monster_raise = { NAME = omni_monster_lich_4 } }
+		}
+	}
+	scope:omni_monster_foe = { force_add_trait = lich_trait }
+	omni_monster_arm_foe = { KIND = 6 PLACE = $PLACE$ LOW = 14 HIGH = 16 HEALTH = 100 WINS_LOW = 20 WINS_HIGH = 60 }
+}
+
+omni_monster_create_dracolich = {
+	employer = {
+		random_list = {
+			1 = { omni_monster_raise = { NAME = omni_monster_dracolich_1 } }
+			1 = { omni_monster_raise = { NAME = omni_monster_dracolich_2 } }
+		}
+	}
+	scope:omni_monster_foe = { set_variable = omni_dracolich }
+	omni_monster_arm_foe = { KIND = 8 PLACE = $PLACE$ LOW = 18 HIGH = 20 HEALTH = 125 WINS_LOW = 60 WINS_HIGH = 200 }
+	scope:omni_monster_foe = { set_variable = { name = omni_arena_weapon value = 8 } }
+}
+
+# A great bear. There is no such thing as a bear's portrait, so the window covers this one with a picture.
+omni_monster_create_beast = {
+	employer = { omni_monster_raise = { NAME = omni_monster_beast } }
+	omni_monster_arm_foe = { KIND = 7 PLACE = 4 LOW = $LOW$ HIGH = $HIGH$ HEALTH = $HEALTH$ WINS_LOW = 3 WINS_HIGH = 9 }
+	scope:omni_monster_foe = { set_variable = { name = omni_arena_weapon value = 7 } }
+}
+
+# Country scope.
+omni_monster_raise = {
+	create_character = {
+		first_name = $NAME$
+		age = 45
+		no_traits = yes
+		culture = undead
+		religion = blood_tainted_pantheon
+		save_scope_as = omni_monster_foe
+	}
+}
+
+# Country scope.
+omni_monster_hatch_dragon = {
+	create_character = {
+		first_name = $NAME$
+		age = 40
+		no_traits = yes
+		culture = astheos
+		religion = dragkhan_pantheon
+		save_scope_as = omni_monster_foe
+	}
+}
+
+omni_monster_arm_foe = {
+	scope:omni_monster_foe = {
+		set_variable = { name = omni_monster_kind value = $KIND$ }
+		set_variable = { name = omni_monster_place value = $PLACE$ }
+		set_variable = { name = omni_monster_health value = $HEALTH$ }
+		# Temper decides which stance they lean on. None of the four changes the color of a dragon that will meet us.
+		# It comes before the skill is set, because these traits move martial.
+		random_list = {
+			1 = { add_trait = cautious }
+			1 = { add_trait = arrogant }
+			1 = { add_trait = stubborn }
+		}
+		set_variable = { name = omni_monster_target value = { integer_range = { min = $LOW$ max = $HIGH$ } } }
+		while = {
+			limit = { martial < var:omni_monster_target }
+			add_martial = 1
+		}
+		while = {
+			limit = { martial > var:omni_monster_target }
+			add_martial = -1
+		}
+		remove_variable = omni_monster_target
+		set_variable = { name = omni_arena_wins value = { integer_range = { min = $WINS_LOW$ max = $WINS_HIGH$ } } }
+		set_variable = { name = omni_fights_survived value = var:omni_arena_wins }
+		set_variable = { name = omni_arena_kills value = 0 }
+		set_variable = { name = omni_arena_weapon value = { integer_range = { min = 1 max = 4 } } }
+		# Not one of ours: no honors, and no letters home about them.
+		set_variable = omni_arena_resident
+		# Nobody is left standing about at court if the expedition ends some other way.
+		trigger_event = { id = omni_monster.3 days = 365 }
+	}
+}
+
+# Character scope (the ruler), in an event option. The foe goes away without a fight in the window.
+omni_monster_dismiss = {
+	hidden_effect = {
+		if = {
+			limit = { exists = scope:omni_monster_foe scope:omni_monster_foe = { is_alive = yes } }
+			scope:omni_monster_foe = { trigger_event = { id = omni_monster.3 days = 1 } }
+		}
+	}
+}
+
+# Character scope (the ruler), in an event option of a hunting contract. The scene that follows is the arrival
+# (adventure.500), and not the next encounter. The foe is made here, because the event itself does not show it.
+omni_monster_hunt = {
+	custom_tooltip = omni_monster_challenge_beast_tt
+	set_variable = adventure_battle_met
+	hidden_effect = {
+		set_variable = { name = omni_monster_next value = 500 }
+		omni_monster_create_beast = { LOW = $LOW$ HIGH = $HIGH$ HEALTH = $HEALTH$ }
+		save_scope_as = omni_monster_fighter
+		employer = { trigger_event = { id = omni_monster.1 } }
+	}
+}
+
+# Character scope (the ruler), in an event option. The encounter does not trigger adventure.6 itself: omni_monster.10 does.
+omni_monster_challenge = {
+	custom_tooltip = omni_monster_challenge_$KIND$_tt
+	hidden_effect = {
+		save_scope_as = omni_monster_fighter
+		employer = { trigger_event = { id = omni_monster.1 } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Meeting one on the road
+# ------------------------------------------------------------------------------
+
+# Character scope (the ruler). At most one of these in an expedition, never the same one twice running, and nobody is
+# ambushed by their own people. There are always several left to choose. A lich only takes an interest in a realm that
+# has made a name for itself, and the dracolich waits for one that has won four of these. It dies once in a game.
+omni_monster_roll_encounter_effect = {
+	set_variable = adventure_battle_met
+	random_list = {
+		10 = {
+			trigger = { omni_monster_may_meet_goblins = yes omni_monster_was_not_last = { EVENT = 1 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = yes }
+			employer = { set_variable = { name = omni_monster_last value = 1 } }
+			trigger_event = adventure.6130
+		}
+		10 = {
+			trigger = { omni_monster_may_meet_goblins = yes omni_monster_was_not_last = { EVENT = 2 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = no }
+			employer = { set_variable = { name = omni_monster_last value = 2 } }
+			trigger_event = adventure.6131
+		}
+		8 = {
+			trigger = { omni_monster_may_meet_drow = yes omni_monster_was_not_last = { EVENT = 3 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = no }
+			employer = { set_variable = { name = omni_monster_last value = 3 } }
+			trigger_event = adventure.6132
+		}
+		8 = {
+			trigger = { omni_monster_may_meet_drow = yes omni_monster_was_not_last = { EVENT = 4 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = yes }
+			employer = { set_variable = { name = omni_monster_last value = 4 } }
+			trigger_event = adventure.6133
+		}
+		9 = {
+			trigger = { NOT = { has_trait = orc_trait } omni_monster_was_not_last = { EVENT = 5 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = yes }
+			employer = { set_variable = { name = omni_monster_last value = 5 } }
+			trigger_event = adventure.6134
+		}
+		9 = {
+			trigger = { omni_adventure_race_undead_trigger = no omni_monster_was_not_last = { EVENT = 6 } }
+			modifier = { factor = 0.2 omni_monster_is_underground = no }
+			employer = { set_variable = { name = omni_monster_last value = 6 } }
+			trigger_event = adventure.6135
+		}
+		6 = {
+			trigger = { omni_monster_is_underground = yes omni_monster_has_won = { WINS = 2 } omni_monster_was_not_last = { EVENT = 7 } }
+			employer = { set_variable = { name = omni_monster_last value = 7 } }
+			trigger_event = adventure.6136
+		}
+		6 = {
+			trigger = {
+				omni_monster_is_underground = yes
+				omni_monster_has_won = { WINS = 4 }
+				omni_monster_was_not_last = { EVENT = 8 }
+				NOT = { has_global_variable = omni_monster_dracolich_slain }
+			}
+			employer = { set_variable = { name = omni_monster_last value = 8 } }
+			trigger_event = adventure.6137
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# The window
+# ------------------------------------------------------------------------------
+
+# Country scope. scope:omni_monster_fighter is the ruler and scope:omni_monster_foe the foe.
+omni_monster_open = {
+	omni_arena_clear = yes
+	save_scope_as = omni_arena_country
+	scope:omni_monster_fighter = { save_scope_as = omni_arena_a }
+	scope:omni_monster_foe = { save_scope_as = omni_arena_b }
+	if = {
+		limit = { scope:omni_arena_a = { has_variable = adventure_province } }
+		scope:omni_arena_a.var:adventure_province = { save_scope_as = omni_arena_ground }
+	}
+	else_if = {
+		limit = { scope:omni_arena_a = { exists = location } }
+		scope:omni_arena_a.location = { save_scope_as = omni_arena_ground }
+	}
+	else = { capital_scope = { save_scope_as = omni_arena_ground } }
+	set_variable = { name = omni_arena_mode value = 3 }
+	set_variable = { name = omni_monster_kind value = scope:omni_arena_b.var:omni_monster_kind }
+	set_variable = { name = omni_monster_place value = scope:omni_arena_b.var:omni_monster_place }
+	set_variable = { name = omni_arena_hp_max_b value = scope:omni_arena_b.var:omni_monster_health }
+	set_variable = { name = omni_arena_site value = scope:omni_arena_ground }
+	set_variable = { name = omni_arena_fighter value = scope:omni_arena_a }
+	set_variable = { name = omni_arena_foe value = scope:omni_arena_b }
+	set_variable = { name = omni_arena_tier value = 1 }
+	set_variable = { name = omni_arena_bout value = 2 }
+	set_variable = { name = omni_arena_far value = 1 }
+	set_variable = { name = omni_arena_renown value = 1 }
+	set_variable = { name = omni_arena_favor value = 40 }
+	omni_arena_zero = { VAR = omni_monster_trip }
+	omni_arena_zero = { VAR = omni_arena_stake }
+	omni_arena_zero = { VAR = omni_arena_dive }
+	omni_arena_zero = { VAR = omni_arena_round }
+	omni_arena_zero = { VAR = omni_arena_last_side }
+	omni_arena_zero = { VAR = omni_arena_last_damage }
+	omni_arena_zero = { VAR = omni_arena_stance_a }
+	omni_arena_zero = { VAR = omni_arena_stance_b }
+	omni_arena_zero = { VAR = omni_arena_next_b }
+	omni_arena_zero = { VAR = omni_arena_tell }
+	omni_arena_zero = { VAR = omni_arena_scene }
+	omni_arena_zero = { VAR = omni_arena_spell_used }
+	omni_arena_zero = { VAR = omni_arena_wind_used }
+	omni_arena_zero = { VAR = omni_arena_mood }
+	omni_arena_zero = { VAR = omni_arena_outcome }
+	omni_arena_zero = { VAR = omni_arena_purse }
+	omni_arena_zero = { VAR = omni_arena_payout }
+	omni_arena_zero = { VAR = omni_arena_loot }
+	omni_arena_zero = { VAR = omni_arena_wound }
+	omni_arena_zero = { VAR = omni_arena_hurt }
+	omni_arena_zero = { VAR = omni_arena_mend_days }
+	omni_arena_zero = { VAR = omni_arena_grew }
+	omni_arena_zero = { VAR = omni_arena_crown }
+	omni_arena_zero = { VAR = omni_arena_caught }
+	omni_arena_zero = { VAR = omni_arena_unmasked }
+	omni_arena_zero = { VAR = omni_arena_prestige }
+	omni_arena_zero = { VAR = omni_arena_opinion }
+	set_variable = { name = omni_arena_hp_max value = 100 }
+	set_variable = { name = omni_arena_hp_a value = 100 }
+	set_variable = { name = omni_arena_hp_b value = var:omni_arena_hp_max_b }
+	scope:omni_arena_a = {
+		if = {
+			limit = { NOT = { has_variable = omni_arena_weapon } }
+			set_variable = { name = omni_arena_weapon value = 4 }
+		}
+		omni_arena_start_record = yes
+		# What the trip loses if the ruler turns back at the lobby. A win or a loss overwrites it.
+		set_variable = omni_monster_pending
+		set_variable = { name = omni_monster_points value = omni_monster_points_fled }
+	}
+	# What the company is good for. An empty seat is filled by the ruler, here as in the rest of the expedition.
+	omni_monster_note_role = { ROLE = warrior }
+	omni_monster_note_role = { ROLE = scout }
+	omni_monster_note_role = { ROLE = scholar }
+	omni_monster_note_role = { ROLE = diplomat }
+	if = {
+		# One spell to a fight, and one more.
+		limit = { has_variable = omni_monster_scholar }
+		set_variable = { name = omni_arena_spell_used value = -1 }
+	}
+	if = {
+		limit = { has_variable = omni_monster_diplomat }
+		set_variable = { name = omni_arena_favor value = 50 }
+	}
+	if = {
+		limit = { omni_monster_has_company = yes }
+		set_variable = omni_monster_company
+	}
+	omni_arena_weigh_fighters = yes
+	set_variable = { name = omni_arena_stage value = 1 }
+}
+
+# Country scope.
+omni_monster_note_role = {
+	if = {
+		limit = { scope:omni_arena_a = { has_variable = adventure_party_$ROLE$ } }
+		set_variable = omni_monster_$ROLE$
+	}
+}
+
+# Country scope, from omni_arena_clear. However the window goes away, the expedition goes on.
+omni_monster_leave = {
+	if = {
+		limit = { has_variable = omni_arena_fighter }
+		var:omni_arena_fighter = {
+			if = {
+				limit = { is_alive = yes has_variable = omni_monster_pending }
+				trigger_event = { id = omni_monster.10 }
+			}
+		}
+	}
+	if = {
+		limit = { has_variable = omni_arena_foe }
+		var:omni_arena_foe = {
+			if = {
+				limit = { is_alive = yes }
+				trigger_event = { id = omni_monster.3 days = 1 }
+			}
+		}
+	}
+	omni_arena_forget = { VAR = omni_monster_kind }
+	omni_arena_forget = { VAR = omni_monster_place }
+	omni_arena_forget = { VAR = omni_monster_trip }
+	omni_arena_forget = { VAR = omni_arena_hp_max_b }
+	omni_arena_forget = { VAR = omni_monster_warrior }
+	omni_arena_forget = { VAR = omni_monster_scout }
+	omni_arena_forget = { VAR = omni_monster_scholar }
+	omni_arena_forget = { VAR = omni_monster_diplomat }
+	omni_arena_forget = { VAR = omni_monster_company }
+}
+
+# ------------------------------------------------------------------------------
+# How it ends
+# ------------------------------------------------------------------------------
+
+# Country scope. The foe is down. Goblins, drow and orcs ask for terms. Beasts, dragons and the dead do not.
+omni_monster_foe_down = {
+	if = {
+		limit = { omni_monster_asks_for_terms = yes }
+		set_variable = { name = omni_arena_mood value = 1 }
+		set_variable = { name = omni_arena_stage value = 3 }
+	}
+	else = { omni_monster_kill = yes }
+}
+
+omni_monster_spare = {
+	set_variable = { name = omni_arena_outcome value = 5 }
+	omni_monster_win = yes
+}
+
+omni_monster_kill = {
+	set_variable = { name = omni_arena_outcome value = 6 }
+	omni_monster_win = yes
+}
+
+# Country scope. Outcomes: 3 the foe gave ground and left, 5 the foe was let go, 6 the foe is dead.
+omni_monster_win = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_arena_purse value = omni_monster_purse }
+	add_treasury = omni_monster_purse
+	set_variable = { name = omni_monster_trip value = omni_monster_points_won }
+	scope:omni_arena_a = {
+		set_variable = { name = omni_monster_points value = scope:omni_arena_country.var:omni_monster_trip }
+		change_variable = { name = omni_arena_wins add = 1 }
+		add_popularity = { value = scope:omni_arena_country.omni_monster_fame }
+	}
+	# Word gets around (omni_monster_has_won).
+	if = {
+		limit = { has_variable = omni_monster_wins }
+		change_variable = { name = omni_monster_wins add = 1 }
+	}
+	else = { set_variable = { name = omni_monster_wins value = 1 } }
+	if = {
+		limit = { var:omni_arena_outcome = 6 }
+		scope:omni_arena_a = { change_variable = { name = omni_arena_kills add = 1 } }
+		if = {
+			limit = { var:omni_monster_kind = 1 }
+			omni_monster_roll_loot = { CHANCE = 30 COMMON = 70 UNCOMMON = 25 RARE = 5 }
+		}
+		else_if = {
+			limit = { var:omni_monster_kind = 2 }
+			omni_monster_roll_loot = { CHANCE = 45 COMMON = 45 UNCOMMON = 40 RARE = 15 }
+		}
+		else_if = {
+			limit = { OR = { var:omni_monster_kind = 4 var:omni_monster_kind = 5 } }
+			omni_monster_roll_loot = { CHANCE = 35 COMMON = 60 UNCOMMON = 30 RARE = 10 }
+		}
+		else_if = {
+			# A pelt, and the end of the contract.
+			limit = { var:omni_monster_kind = 7 }
+			scope:omni_arena_a = { set_variable = adventure_beast_slain }
+		}
+		else = {
+			set_variable = { name = omni_arena_loot value = 3 }
+			scope:omni_arena_a = { trigger_event = { id = omni_monster.2 } }
+			if = {
+				limit = { OR = { var:omni_monster_kind = 3 var:omni_monster_kind = 8 } }
+				set_variable = { name = omni_arena_grew value = 1 }
+			}
+			if = {
+				limit = { var:omni_monster_kind = 8 }
+				set_global_variable = omni_monster_dracolich_slain
+			}
+		}
+		scope:omni_arena_b = {
+			scope:omni_arena_a = { save_scope_as = omni_arena_killer }
+			trigger_event = { id = omni_arena.24 }
+		}
+	}
+	omni_arena_take_hurt = yes
+	if = {
+		limit = { var:omni_arena_hp_a < 30 }
+		omni_arena_roll_wound = { WOUNDED = 12 MAIMED = 0 EYE = 0 }
+	}
+	scope:omni_arena_a = { omni_record_fight = yes }
+	set_variable = { name = omni_arena_stage value = 4 }
+}
+
+# Country scope. The dead carry their own people's gear, and it is handed over in a hidden event as guild loot is.
+omni_monster_roll_loot = {
+	random = {
+		chance = $CHANCE$
+		random_list = {
+			$COMMON$ = { set_variable = { name = omni_arena_loot value = 1 } }
+			$UNCOMMON$ = { set_variable = { name = omni_arena_loot value = 2 } }
+			$RARE$ = { set_variable = { name = omni_arena_loot value = 3 } }
+		}
+		scope:omni_arena_a = { trigger_event = { id = omni_monster.2 } }
+	}
+}
+
+# Character scope (the ruler), in omni_monster.2. PEOPLE is a pool of generated gear.
+omni_monster_give_gear = {
+	if = {
+		limit = { scope:omni_arena_country = { var:omni_arena_loot = 3 } }
+		omni_adventure_pick_gen_item = { POOL = omni_gen_pool_$PEOPLE$_rare }
+	}
+	else_if = {
+		limit = { scope:omni_arena_country = { var:omni_arena_loot = 2 } }
+		omni_adventure_pick_gen_item = { POOL = omni_gen_pool_$PEOPLE$_uncommon }
+	}
+	else = { omni_adventure_pick_gen_item = { POOL = omni_gen_pool_$PEOPLE$_common } }
+}
+
+# Country scope, from omni_arena_lose, which has already decided whether the ruler lives.
+# Outcomes: 2 beaten down, 4 driven off, 7 killed, 8 fell back.
+omni_monster_lose = {
+	omni_arena_scopes = yes
+	set_variable = { name = omni_monster_trip value = omni_monster_points_lost }
+	scope:omni_arena_b = { change_variable = { name = omni_arena_wins add = 1 } }
+	if = {
+		limit = { var:omni_arena_outcome = 7 }
+		if = {
+			# The realm is told as it is after any other death on the road.
+			limit = { scope:omni_arena_a = { is_ruler = yes has_variable = adventure_province } }
+			set_variable = { name = adventure_fallen_ruler value = scope:omni_arena_a }
+			trigger_event = { id = adventure.75 days = 1 }
+		}
+		scope:omni_arena_a = {
+			if = {
+				limit = { OR = { is_general = yes is_admiral = yes } }
+				remove_command = yes
+			}
+			scope:omni_arena_b = { save_scope_as = omni_arena_killer }
+			trigger_event = { id = omni_arena.24 }
+		}
+	}
+	else = {
+		if = {
+			limit = { var:omni_arena_outcome = 8 }
+			set_variable = { name = omni_monster_trip value = omni_monster_points_fled }
+		}
+		scope:omni_arena_a = {
+			set_variable = { name = omni_monster_points value = scope:omni_arena_country.var:omni_monster_trip }
+			add_popularity = -2
+		}
+		omni_arena_take_hurt = yes
+		if = {
+			limit = { always = $FELL$ }
+			omni_arena_roll_wound = { WOUNDED = 40 MAIMED = 5 EYE = 3 }
+			# Somebody had to go back in (omni_monster.10).
+			scope:omni_arena_a = { set_variable = omni_monster_fell }
+		}
+		scope:omni_arena_a = { omni_record_fight = yes }
+	}
+	set_variable = { name = omni_arena_stage value = 4 }
+}

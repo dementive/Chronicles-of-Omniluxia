@@ -1,0 +1,442 @@
+﻿# The tavern (gui/omni_tavern.gui). Everything runs on a player's click, so it costs nothing while nobody is in one.
+# Every coin comes out of the visitor's own purse, ruler or not. The treasury never pays.
+# The player's country holds the visit: omni_tavern_guest, omni_tavern_site, omni_tavern_tab (1 rooms, 2 dice, 3 cards, 4 the seer).
+# omni_tavern_game is the card game on the table: 1 War, 2 Liar's Table, 3 Siege, 4 The Long Road. The last three and the seer have files of their own.
+# omni_tavern_keeper on the province is whoever keeps that tavern. One is made the first time somebody visits, and stays until death.
+
+# Country scope, with scope:omni_city_visitor saved.
+omni_tavern_open = {
+	omni_tavern_clear = yes
+	if = {
+		# The console test names a city (omni_tavern.90).
+		limit = { exists = scope:omni_tavern_test_city }
+		scope:omni_tavern_test_city = { save_scope_as = omni_tavern_site }
+	}
+	else = {
+		scope:omni_city_visitor = { omni_save_visited_city = { BUILDING = brewery_building AS = omni_tavern_site } }
+	}
+	if = {
+		limit = { exists = scope:omni_tavern_site }
+		set_variable = { name = omni_tavern_guest value = scope:omni_city_visitor }
+		set_variable = { name = omni_tavern_site value = scope:omni_tavern_site }
+		set_variable = { name = omni_tavern_price value = scope:omni_tavern_site.omni_tavern_room_price }
+		set_variable = { name = omni_tavern_stake value = 25 }
+		set_variable = { name = omni_tavern_throw value = 0 }
+		set_variable = { name = omni_tavern_parity value = 0 }
+		set_variable = { name = omni_tavern_net value = 0 }
+		set_variable = { name = omni_tavern_cheer value = 0 }
+		set_variable = { name = omni_tavern_cheer_side value = 0 }
+		set_variable = { name = omni_tavern_cheer_table value = 0 }
+		set_variable = { name = omni_tavern_moved value = 0 }
+		set_variable = { name = omni_tavern_streak value = 0 }
+		set_variable = { name = omni_tavern_run value = 0 }
+		set_variable = { name = omni_tavern_die_1 value = 6 }
+		set_variable = { name = omni_tavern_die_2 value = 1 }
+		set_variable = { name = omni_tavern_die_3 value = 3 }
+		set_variable = { name = omni_tavern_die_4 value = 4 }
+		set_variable = { name = omni_tavern_cards value = 0 }
+		set_variable = { name = omni_tavern_war value = 0 }
+		omni_tavern_find_keeper = yes
+		set_variable = { name = omni_tavern_game value = 1 }
+		omni_tavern_liar_open = yes
+		omni_tavern_siege_open = yes
+		omni_tavern_road_open = yes
+		omni_tavern_seer_open = yes
+		set_variable = { name = omni_tavern_scene value = 1 }
+		if = {
+			limit = {
+				scope:omni_tavern_site = {
+					OR = {
+						culture.culture_group = culture_group:common_dwarves
+						culture.culture_group = culture_group:gold_dwarves
+						culture.culture_group = culture_group:silver_dwarves
+						culture.culture_group = culture_group:castaway_dwarves
+					}
+				}
+			}
+			set_variable = { name = omni_tavern_scene value = 2 }
+		}
+		else_if = {
+			limit = {
+				scope:omni_tavern_site = {
+					OR = {
+						culture.culture_group = culture_group:high_elves
+						culture.culture_group = culture_group:forest_elves
+						culture.culture_group = culture_group:southern_forest_elves
+						culture.culture_group = culture_group:morrigon_forest_elves
+						culture.culture_group = culture_group:sea_elves
+						culture.culture_group = culture_group:angel_elves
+						culture.culture_group = culture_group:sunset_elves
+						culture.culture_group = culture_group:high_half_elves
+						culture.culture_group = culture_group:western_half_elves
+					}
+				}
+			}
+			set_variable = { name = omni_tavern_scene value = 3 }
+		}
+		# Last, because this is what shows the window.
+		set_variable = { name = omni_tavern_tab value = 1 }
+	}
+}
+
+# Country scope, with scope:omni_tavern_site saved. Gives a character traits, so it may only be reached from an event.
+omni_tavern_find_keeper = {
+	if = {
+		limit = {
+			scope:omni_tavern_site = {
+				has_variable = omni_tavern_keeper
+				trigger_if = {
+					limit = { has_variable = omni_tavern_keeper }
+					OR = {
+						NOT = { exists = var:omni_tavern_keeper }
+						var:omni_tavern_keeper = { is_alive = no }
+					}
+				}
+			}
+		}
+		scope:omni_tavern_site = { remove_variable = omni_tavern_keeper }
+	}
+	if = {
+		limit = {
+			scope:omni_tavern_site = {
+				has_owner = yes
+				NOT = { has_variable = omni_tavern_keeper }
+			}
+		}
+		scope:omni_tavern_site.owner = {
+			random_list = {
+				50 = { omni_tavern_create_keeper = { FEMALE = no } }
+				50 = { omni_tavern_create_keeper = { FEMALE = yes } }
+			}
+		}
+		scope:omni_tavern_site = { set_variable = { name = omni_tavern_keeper value = scope:omni_tavern_new_keeper } }
+	}
+	if = {
+		limit = { scope:omni_tavern_site = { has_variable = omni_tavern_keeper } }
+		set_variable = { name = omni_tavern_keeper value = scope:omni_tavern_site.var:omni_tavern_keeper }
+	}
+}
+
+# Country scope, the city's owner.
+omni_tavern_create_keeper = {
+	create_character = {
+		culture = scope:omni_tavern_site.culture
+		religion = scope:omni_tavern_site.religion
+		age = { 30 58 }
+		female = $FEMALE$
+		no_traits = yes
+		no_stats = yes
+		add_martial = 2
+		add_finesse = 5
+		add_charisma = 6
+		add_zeal = 2
+		save_scope_as = omni_tavern_new_keeper
+	}
+	scope:omni_tavern_new_keeper = {
+		set_racial_trait_effect = yes
+		set_variable = omni_tavern_is_keeper
+		set_can_marry = no
+		set_can_inherit = no
+		# Decides how the keeper talks (omni_tavern_remark).
+		random_list = {
+			1 = { force_add_trait = generous }
+			1 = { force_add_trait = miserly }
+			1 = { force_add_trait = shrewd }
+			1 = { force_add_trait = suspicious }
+			1 = { force_add_trait = honest }
+			1 = { force_add_trait = deceitful }
+		}
+	}
+}
+
+omni_tavern_forget = {
+	if = {
+		limit = { has_variable = $VAR$ }
+		remove_variable = $VAR$
+	}
+}
+
+omni_tavern_clear = {
+	# Each table settles what is on it first, while the guest is still known.
+	omni_tavern_liar_clear = yes
+	omni_tavern_siege_clear = yes
+	omni_tavern_road_clear = yes
+	omni_tavern_seer_clear = yes
+	omni_tavern_forget = { VAR = omni_tavern_game }
+	# Nobody has won a matched hand yet, so whoever walks away takes the stake back.
+	if = {
+		limit = {
+			has_variable = omni_tavern_cards
+			has_variable = omni_tavern_guest
+			has_variable = omni_tavern_played
+			trigger_if = {
+				limit = { has_variable = omni_tavern_cards has_variable = omni_tavern_guest }
+				var:omni_tavern_cards = 3
+				exists = var:omni_tavern_guest
+				var:omni_tavern_guest = { is_alive = yes }
+			}
+		}
+		save_scope_as = omni_tavern_country
+		var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_played }
+	}
+	omni_tavern_forget = { VAR = omni_tavern_cards }
+	omni_tavern_forget = { VAR = omni_tavern_war }
+	omni_tavern_forget = { VAR = omni_tavern_redraw }
+	omni_tavern_forget = { VAR = omni_tavern_keeper }
+	omni_tavern_forget_card = { SLOT = 1 }
+	omni_tavern_forget_card = { SLOT = 2 }
+	omni_tavern_forget_card = { SLOT = 3 }
+	omni_tavern_forget_card = { SLOT = 4 }
+	omni_tavern_forget = { VAR = omni_tavern_tab }
+	omni_tavern_forget = { VAR = omni_tavern_guest }
+	omni_tavern_forget = { VAR = omni_tavern_site }
+	omni_tavern_forget = { VAR = omni_tavern_price }
+	omni_tavern_forget = { VAR = omni_tavern_scene }
+	omni_tavern_forget = { VAR = omni_tavern_stake }
+	omni_tavern_forget = { VAR = omni_tavern_throw }
+	omni_tavern_forget = { VAR = omni_tavern_parity }
+	omni_tavern_forget = { VAR = omni_tavern_net }
+	omni_tavern_forget = { VAR = omni_tavern_cheer }
+	omni_tavern_forget = { VAR = omni_tavern_cheer_side }
+	omni_tavern_forget = { VAR = omni_tavern_cheer_table }
+	omni_tavern_forget = { VAR = omni_tavern_moved }
+	omni_tavern_forget = { VAR = omni_tavern_streak }
+	omni_tavern_forget = { VAR = omni_tavern_run }
+	omni_tavern_forget = { VAR = omni_tavern_won }
+	omni_tavern_forget = { VAR = omni_tavern_played }
+	omni_tavern_forget = { VAR = omni_tavern_thrown_for }
+	omni_tavern_forget = { VAR = omni_tavern_die_1 }
+	omni_tavern_forget = { VAR = omni_tavern_die_2 }
+	omni_tavern_forget = { VAR = omni_tavern_die_3 }
+	omni_tavern_forget = { VAR = omni_tavern_die_4 }
+}
+
+# Country scope. Pays now, goes up to bed, and wakes tomorrow (omni_tavern.3).
+omni_tavern_take_room = {
+	save_scope_as = omni_tavern_country
+	var:omni_tavern_site = { save_scope_as = omni_tavern_site }
+	var:omni_tavern_guest = {
+		save_scope_as = omni_city_visitor
+		add_gold = { value = scope:omni_tavern_country.var:omni_tavern_price multiply = -1 }
+		set_variable = { name = omni_tavern_rested days = 2 }
+		trigger_event = { id = omni_tavern.3 days = 1 }
+	}
+	omni_tavern_clear = yes
+}
+
+# Character scope, the next morning.
+omni_tavern_wake = {
+	omni_tavern_forget = { VAR = omni_tavern_rested }
+	set_variable = { name = omni_tavern_healed value = omni_tavern_rest_heal }
+	add_health = { value = var:omni_tavern_healed }
+	# Health the arena still owes is paid off first, or it would be given back twice.
+	# omni_arena.30 clears the rest away when it finds nothing owed.
+	if = {
+		limit = { has_variable = omni_arena_owed }
+		change_variable = { name = omni_arena_owed subtract = var:omni_tavern_healed }
+		if = {
+			limit = { var:omni_arena_owed < 0 }
+			set_variable = { name = omni_arena_owed value = 0 }
+		}
+	}
+	save_scope_as = omni_city_visitor
+	if = {
+		limit = {
+			exists = employer
+			employer = { is_ai = no }
+		}
+		employer = { trigger_event = { id = omni_tavern.2 } }
+	}
+}
+
+# Country scope. Two dice each, and a tie is thrown again, so either side wins half the time.
+omni_tavern_throw_dice = {
+	save_scope_as = omni_tavern_country
+	set_variable = { name = omni_tavern_won value = 0 }
+	set_variable = { name = omni_tavern_thrown_for value = var:omni_tavern_stake }
+	while = {
+		limit = { var:omni_tavern_won = 0 }
+		count = 50
+		set_variable = { name = omni_tavern_die_1 value = { integer_range = { min = 1 max = 6 } } }
+		set_variable = { name = omni_tavern_die_2 value = { integer_range = { min = 1 max = 6 } } }
+		set_variable = { name = omni_tavern_die_3 value = { integer_range = { min = 1 max = 6 } } }
+		set_variable = { name = omni_tavern_die_4 value = { integer_range = { min = 1 max = 6 } } }
+		set_variable = { name = omni_tavern_won value = var:omni_tavern_die_1 }
+		change_variable = { name = omni_tavern_won add = var:omni_tavern_die_2 }
+		change_variable = { name = omni_tavern_won subtract = var:omni_tavern_die_3 }
+		change_variable = { name = omni_tavern_won subtract = var:omni_tavern_die_4 }
+	}
+	if = {
+		limit = { var:omni_tavern_won > 0 }
+		set_variable = { name = omni_tavern_throw value = 1 }
+		change_variable = { name = omni_tavern_net add = var:omni_tavern_stake }
+		omni_tavern_settle = { KIND = 1 AMOUNT = var:omni_tavern_stake TABLE = 1 }
+		var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_stake }
+	}
+	else_if = {
+		limit = { var:omni_tavern_won < 0 }
+		set_variable = { name = omni_tavern_throw value = 2 }
+		change_variable = { name = omni_tavern_net subtract = var:omni_tavern_stake }
+		omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_stake TABLE = 1 }
+		var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_stake multiply = -1 } }
+	}
+	omni_tavern_flip_parity = yes
+}
+
+# ------------------------------------------------------------------------------
+# Cards. The higher card wins and suits do not matter. On a match, three cards go down and the next pair decides.
+# Slots: 1 ours, 2 theirs, 3 and 4 the matched pair behind them. Ranks run from 2 to 14, the ace.
+# Suits: 1 Horses, 2 Ships, 3 Elephants, 4 Swords. omni_tavern_face picks the painting: the suit, plus 4 for a court card.
+# omni_tavern_cards: 0 nothing drawn, 1 won, 2 lost, 3 matched and waiting. The stake is on the table from the draw.
+# ------------------------------------------------------------------------------
+
+omni_tavern_forget_card = {
+	omni_tavern_forget = { VAR = omni_tavern_card_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_suit_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_face_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_id_$SLOT$ }
+}
+
+omni_tavern_zero_card = {
+	set_variable = { name = omni_tavern_card_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_suit_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_face_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_id_$SLOT$ value = 0 }
+}
+
+omni_tavern_move_card = {
+	set_variable = { name = omni_tavern_card_$TO$ value = var:omni_tavern_card_$FROM$ }
+	set_variable = { name = omni_tavern_suit_$TO$ value = var:omni_tavern_suit_$FROM$ }
+	set_variable = { name = omni_tavern_face_$TO$ value = var:omni_tavern_face_$FROM$ }
+	set_variable = { name = omni_tavern_id_$TO$ value = var:omni_tavern_id_$FROM$ }
+}
+
+# Country scope. Never deals a card that is already face up.
+omni_tavern_deal_card = {
+	omni_tavern_zero_card = { SLOT = $SLOT$ }
+	set_variable = { name = omni_tavern_redraw value = 1 }
+	while = {
+		limit = { var:omni_tavern_redraw = 1 }
+		count = 50
+		set_variable = { name = omni_tavern_redraw value = 0 }
+		set_variable = { name = omni_tavern_card_$SLOT$ value = { integer_range = { min = 2 max = 14 } } }
+		set_variable = { name = omni_tavern_suit_$SLOT$ value = { integer_range = { min = 1 max = 4 } } }
+		set_variable = { name = omni_tavern_id_$SLOT$ value = var:omni_tavern_card_$SLOT$ }
+		change_variable = { name = omni_tavern_id_$SLOT$ multiply = 10 }
+		change_variable = { name = omni_tavern_id_$SLOT$ add = var:omni_tavern_suit_$SLOT$ }
+		if = {
+			limit = {
+				OR = {
+					0 = { value = var:omni_tavern_id_$SLOT$ subtract = var:omni_tavern_id_$OTHER$ }
+					0 = { value = var:omni_tavern_id_$SLOT$ subtract = var:omni_tavern_id_3 }
+					0 = { value = var:omni_tavern_id_$SLOT$ subtract = var:omni_tavern_id_4 }
+				}
+			}
+			set_variable = { name = omni_tavern_redraw value = 1 }
+		}
+	}
+	set_variable = { name = omni_tavern_face_$SLOT$ value = var:omni_tavern_suit_$SLOT$ }
+	if = {
+		limit = { var:omni_tavern_card_$SLOT$ >= 11 }
+		change_variable = { name = omni_tavern_face_$SLOT$ add = 4 }
+	}
+}
+
+# Country scope. A new hand.
+omni_tavern_draw_cards = {
+	save_scope_as = omni_tavern_country
+	set_variable = { name = omni_tavern_played value = var:omni_tavern_stake }
+	var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_played multiply = -1 } }
+	set_variable = { name = omni_tavern_war value = 0 }
+	omni_tavern_zero_card = { SLOT = 2 }
+	omni_tavern_zero_card = { SLOT = 3 }
+	omni_tavern_zero_card = { SLOT = 4 }
+	omni_tavern_turn_cards = yes
+}
+
+# Country scope. Three down, then one up. RAISE = yes puts as much again on the table.
+omni_tavern_go_to_war = {
+	save_scope_as = omni_tavern_country
+	if = {
+		limit = { always = $RAISE$ }
+		var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_played multiply = -1 } }
+		change_variable = { name = omni_tavern_played multiply = 2 }
+	}
+	omni_tavern_move_card = { FROM = 1 TO = 3 }
+	omni_tavern_move_card = { FROM = 2 TO = 4 }
+	omni_tavern_zero_card = { SLOT = 2 }
+	set_variable = { name = omni_tavern_war value = 1 }
+	omni_tavern_turn_cards = yes
+}
+
+# Country scope, with scope:omni_tavern_country saved.
+omni_tavern_turn_cards = {
+	omni_tavern_deal_card = { SLOT = 1 OTHER = 2 }
+	omni_tavern_deal_card = { SLOT = 2 OTHER = 1 }
+	if = {
+		limit = { 0 < { value = var:omni_tavern_card_1 subtract = var:omni_tavern_card_2 } }
+		set_variable = { name = omni_tavern_cards value = 1 }
+		change_variable = { name = omni_tavern_net add = var:omni_tavern_played }
+		if = {
+			# A matched hand has the whole room watching.
+			limit = { var:omni_tavern_war = 1 }
+			omni_tavern_settle = { KIND = 3 AMOUNT = var:omni_tavern_played TABLE = 2 }
+		}
+		else = { omni_tavern_settle = { KIND = 1 AMOUNT = var:omni_tavern_played TABLE = 2 } }
+		var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_played multiply = 2 } }
+	}
+	else_if = {
+		limit = { 0 > { value = var:omni_tavern_card_1 subtract = var:omni_tavern_card_2 } }
+		set_variable = { name = omni_tavern_cards value = 2 }
+		change_variable = { name = omni_tavern_net subtract = var:omni_tavern_played }
+		omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_played TABLE = 2 }
+	}
+	else = { set_variable = { name = omni_tavern_cards value = 3 } }
+	omni_tavern_flip_parity = yes
+}
+
+# Flips on every throw and every draw, so the window plays its sound again.
+omni_tavern_flip_parity = {
+	if = {
+		limit = { var:omni_tavern_parity = 0 }
+		set_variable = { name = omni_tavern_parity value = 1 }
+	}
+	else = { set_variable = { name = omni_tavern_parity value = 0 } }
+}
+
+# Country scope. Every game calls this once when money changes hands. It pays nothing. It tells the window what to play:
+# coins to the winner, and the cheering for a big win or every third win running.
+# KIND: 1 a win, 2 a loss, 3 a big win. AMOUNT: the gold won or lost.
+# TABLE picks the line about the room (omni_tavern_cheer_text): 1 dice, 2 War, 3 Liar's Table, 4 Siege, 5 The Long Road, 6 three wins running.
+# omni_tavern_cheer is KIND, or KIND plus 3 every other time, so the same result twice running still plays twice.
+omni_tavern_settle = {
+	set_variable = { name = omni_tavern_moved value = $AMOUNT$ }
+	set_variable = { name = omni_tavern_cheer_table value = $TABLE$ }
+	if = {
+		limit = { var:omni_tavern_cheer_side = 0 }
+		set_variable = { name = omni_tavern_cheer_side value = 3 }
+	}
+	else = { set_variable = { name = omni_tavern_cheer_side value = 0 } }
+	set_variable = { name = omni_tavern_cheer_kind value = $KIND$ }
+	if = {
+		limit = { var:omni_tavern_cheer_kind = 2 }
+		set_variable = { name = omni_tavern_streak value = 0 }
+		set_variable = { name = omni_tavern_run value = 0 }
+	}
+	else = {
+		change_variable = { name = omni_tavern_streak add = 1 }
+		change_variable = { name = omni_tavern_run add = 1 }
+		if = {
+			limit = { var:omni_tavern_run >= 3 }
+			set_variable = { name = omni_tavern_run value = 0 }
+			if = {
+				limit = { var:omni_tavern_cheer_kind = 1 }
+				set_variable = { name = omni_tavern_cheer_kind value = 3 }
+				set_variable = { name = omni_tavern_cheer_table value = 6 }
+			}
+		}
+	}
+	change_variable = { name = omni_tavern_cheer_kind add = var:omni_tavern_cheer_side }
+	set_variable = { name = omni_tavern_cheer value = var:omni_tavern_cheer_kind }
+	omni_tavern_forget = { VAR = omni_tavern_cheer_kind }
+}

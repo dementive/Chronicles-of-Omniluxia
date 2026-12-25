@@ -1,0 +1,389 @@
+﻿# Liar's Table (Cards tab, omni_tavern_game = 2). Exact odds and proof: scratch/tavern_liar_sim.py. Keep the two in step.
+# Two cards each, and only the better one counts. The visitor claims a rank or better, truthfully or not.
+# The keeper calls it, gives way, or claims at least as high. Then the visitor calls or folds.
+# A call turns the card over for the whole stake. Giving way or folding pays half. The house keeps a tenth of every win. An equal claim goes to the keeper.
+#
+# Slots: 1 the visitor's better card, 2 the other, 3 the keeper's better card, 4 the other, 5 for swapping.
+# Claims: 1 Eight, 2 Ten, 3 Queen, 4 King, 5 Ace, always "or better". mine and theirs hold the best claim that would be true, 0 if none.
+# omni_tavern_liar_state: 0 no hand yet, 1 the visitor's claim, 2 the keeper's claim, 3 won, 4 lost.
+# omni_tavern_liar_why: 1 caught lying, 2 called but telling the truth, 3 the keeper gave way, 4 the keeper was caught lying, 5 the keeper was called and had it, 6 folded.
+
+# Country scope.
+omni_tavern_liar_open = {
+	set_variable = { name = omni_tavern_liar_state value = 0 }
+	set_variable = { name = omni_tavern_liar_why value = 0 }
+	set_variable = { name = omni_tavern_liar_pot value = 0 }
+	set_variable = { name = omni_tavern_liar_half value = 0 }
+	set_variable = { name = omni_tavern_liar_prize value = 0 }
+	set_variable = { name = omni_tavern_liar_prize_half value = 0 }
+	set_variable = { name = omni_tavern_liar_moved value = 0 }
+	set_variable = { name = omni_tavern_liar_claim value = 0 }
+	set_variable = { name = omni_tavern_liar_reply value = 0 }
+	set_variable = { name = omni_tavern_liar_mine value = 0 }
+	set_variable = { name = omni_tavern_liar_theirs value = 0 }
+	set_variable = { name = omni_tavern_liar_true_1 value = 0 }
+	set_variable = { name = omni_tavern_liar_true_2 value = 0 }
+	set_variable = { name = omni_tavern_liar_shaky value = 0 }
+	set_variable = { name = omni_tavern_liar_line value = 1 }
+	set_variable = { name = omni_tavern_liar_tell value = 50 }
+	omni_tavern_liar_zero_card = { SLOT = 1 }
+	omni_tavern_liar_zero_card = { SLOT = 2 }
+	omni_tavern_liar_zero_card = { SLOT = 3 }
+	omni_tavern_liar_zero_card = { SLOT = 4 }
+}
+
+# Country scope. The stake left the purse when the hand was dealt, so whoever walks away from a hand has already paid for it.
+omni_tavern_liar_clear = {
+	omni_tavern_forget = { VAR = omni_tavern_liar_state }
+	omni_tavern_forget = { VAR = omni_tavern_liar_why }
+	omni_tavern_forget = { VAR = omni_tavern_liar_pot }
+	omni_tavern_forget = { VAR = omni_tavern_liar_half }
+	omni_tavern_forget = { VAR = omni_tavern_liar_prize }
+	omni_tavern_forget = { VAR = omni_tavern_liar_prize_half }
+	omni_tavern_forget = { VAR = omni_tavern_liar_moved }
+	omni_tavern_forget = { VAR = omni_tavern_liar_claim }
+	omni_tavern_forget = { VAR = omni_tavern_liar_reply }
+	omni_tavern_forget = { VAR = omni_tavern_liar_mine }
+	omni_tavern_forget = { VAR = omni_tavern_liar_theirs }
+	omni_tavern_forget = { VAR = omni_tavern_liar_true_1 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_true_2 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_shaky }
+	omni_tavern_forget = { VAR = omni_tavern_liar_line }
+	omni_tavern_forget = { VAR = omni_tavern_liar_roll }
+	omni_tavern_forget = { VAR = omni_tavern_liar_odds }
+	omni_tavern_forget = { VAR = omni_tavern_liar_redraw }
+	omni_tavern_forget = { VAR = omni_tavern_liar_shift }
+	omni_tavern_forget = { VAR = omni_tavern_liar_big }
+	omni_tavern_forget = { VAR = omni_tavern_liar_lies }
+	omni_tavern_forget = { VAR = omni_tavern_liar_read }
+	omni_tavern_forget = { VAR = omni_tavern_liar_tell }
+	omni_tavern_forget = { VAR = omni_tavern_liar_card_1 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_suit_1 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_face_1 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_id_1 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_card_2 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_suit_2 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_face_2 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_id_2 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_card_3 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_suit_3 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_face_3 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_id_3 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_card_4 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_suit_4 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_face_4 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_id_4 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_card_5 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_suit_5 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_face_5 }
+	omni_tavern_forget = { VAR = omni_tavern_liar_id_5 }
+}
+
+omni_tavern_liar_zero_card = {
+	set_variable = { name = omni_tavern_liar_card_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_liar_suit_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_liar_face_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_liar_id_$SLOT$ value = 0 }
+}
+
+omni_tavern_liar_move_card = {
+	set_variable = { name = omni_tavern_liar_card_$TO$ value = var:omni_tavern_liar_card_$FROM$ }
+	set_variable = { name = omni_tavern_liar_suit_$TO$ value = var:omni_tavern_liar_suit_$FROM$ }
+	set_variable = { name = omni_tavern_liar_face_$TO$ value = var:omni_tavern_liar_face_$FROM$ }
+	set_variable = { name = omni_tavern_liar_id_$TO$ value = var:omni_tavern_liar_id_$FROM$ }
+}
+
+# Country scope. Never deals a card that is already on the table. The three others are named so that no slot is compared with itself.
+omni_tavern_liar_deal_card = {
+	set_variable = { name = omni_tavern_liar_redraw value = 1 }
+	while = {
+		limit = { var:omni_tavern_liar_redraw = 1 }
+		count = 50
+		set_variable = { name = omni_tavern_liar_redraw value = 0 }
+		set_variable = { name = omni_tavern_liar_card_$SLOT$ value = { integer_range = { min = 2 max = 14 } } }
+		set_variable = { name = omni_tavern_liar_suit_$SLOT$ value = { integer_range = { min = 1 max = 4 } } }
+		set_variable = { name = omni_tavern_liar_id_$SLOT$ value = var:omni_tavern_liar_card_$SLOT$ }
+		change_variable = { name = omni_tavern_liar_id_$SLOT$ multiply = 10 }
+		change_variable = { name = omni_tavern_liar_id_$SLOT$ add = var:omni_tavern_liar_suit_$SLOT$ }
+		if = {
+			limit = {
+				OR = {
+					0 = { value = var:omni_tavern_liar_id_$SLOT$ subtract = var:omni_tavern_liar_id_$A$ }
+					0 = { value = var:omni_tavern_liar_id_$SLOT$ subtract = var:omni_tavern_liar_id_$B$ }
+					0 = { value = var:omni_tavern_liar_id_$SLOT$ subtract = var:omni_tavern_liar_id_$C$ }
+				}
+			}
+			set_variable = { name = omni_tavern_liar_redraw value = 1 }
+		}
+	}
+	set_variable = { name = omni_tavern_liar_face_$SLOT$ value = var:omni_tavern_liar_suit_$SLOT$ }
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 11 }
+		change_variable = { name = omni_tavern_liar_face_$SLOT$ add = 4 }
+	}
+}
+
+# Country scope. The better card of a pair goes first.
+omni_tavern_liar_sort = {
+	if = {
+		limit = { 0 < { value = var:omni_tavern_liar_card_$LOW$ subtract = var:omni_tavern_liar_card_$HIGH$ } }
+		omni_tavern_liar_move_card = { FROM = $HIGH$ TO = 5 }
+		omni_tavern_liar_move_card = { FROM = $LOW$ TO = $HIGH$ }
+		omni_tavern_liar_move_card = { FROM = 5 TO = $LOW$ }
+	}
+}
+
+# Country scope. The highest claim this card makes true.
+omni_tavern_liar_weigh = {
+	set_variable = { name = omni_tavern_liar_$AS$ value = 0 }
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 8 }
+		set_variable = { name = omni_tavern_liar_$AS$ value = 1 }
+	}
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 10 }
+		set_variable = { name = omni_tavern_liar_$AS$ value = 2 }
+	}
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 12 }
+		set_variable = { name = omni_tavern_liar_$AS$ value = 3 }
+	}
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 13 }
+		set_variable = { name = omni_tavern_liar_$AS$ value = 4 }
+	}
+	if = {
+		limit = { var:omni_tavern_liar_card_$SLOT$ >= 14 }
+		set_variable = { name = omni_tavern_liar_$AS$ value = 5 }
+	}
+}
+
+# Country scope. How this keeper plays, in percent.
+# shift: added to the odds of calling. big: added again on a King or an Ace. lies: claims anyway with nothing to back it.
+# read: how much more often a lie is called than the truth. tell: how often the remark gives the keeper away.
+omni_tavern_liar_size_up = {
+	if = {
+		limit = { omni_tavern_liar_keeper_is = { TRAIT = generous } }
+		set_variable = { name = omni_tavern_liar_shift value = -18 }
+		set_variable = { name = omni_tavern_liar_big value = 0 }
+		set_variable = { name = omni_tavern_liar_lies value = 35 }
+		set_variable = { name = omni_tavern_liar_read value = 2 }
+		set_variable = { name = omni_tavern_liar_tell value = 62 }
+	}
+	else_if = {
+		limit = { omni_tavern_liar_keeper_is = { TRAIT = miserly } }
+		set_variable = { name = omni_tavern_liar_shift value = -4 }
+		set_variable = { name = omni_tavern_liar_big value = -14 }
+		set_variable = { name = omni_tavern_liar_lies value = 15 }
+		set_variable = { name = omni_tavern_liar_read value = 2 }
+		set_variable = { name = omni_tavern_liar_tell value = 60 }
+	}
+	else_if = {
+		limit = { omni_tavern_liar_keeper_is = { TRAIT = shrewd } }
+		set_variable = { name = omni_tavern_liar_shift value = 5 }
+		set_variable = { name = omni_tavern_liar_big value = 0 }
+		set_variable = { name = omni_tavern_liar_lies value = 18 }
+		set_variable = { name = omni_tavern_liar_read value = 8 }
+		set_variable = { name = omni_tavern_liar_tell value = 58 }
+	}
+	else_if = {
+		limit = { omni_tavern_liar_keeper_is = { TRAIT = suspicious } }
+		set_variable = { name = omni_tavern_liar_shift value = 20 }
+		set_variable = { name = omni_tavern_liar_big value = 0 }
+		set_variable = { name = omni_tavern_liar_lies value = 44 }
+		set_variable = { name = omni_tavern_liar_read value = 2 }
+		set_variable = { name = omni_tavern_liar_tell value = 62 }
+	}
+	else_if = {
+		limit = { omni_tavern_liar_keeper_is = { TRAIT = deceitful } }
+		set_variable = { name = omni_tavern_liar_shift value = -3 }
+		set_variable = { name = omni_tavern_liar_big value = 0 }
+		set_variable = { name = omni_tavern_liar_lies value = 92 }
+		set_variable = { name = omni_tavern_liar_read value = 2 }
+		set_variable = { name = omni_tavern_liar_tell value = 58 }
+	}
+	else = {
+		set_variable = { name = omni_tavern_liar_shift value = -17 }
+		set_variable = { name = omni_tavern_liar_big value = 0 }
+		set_variable = { name = omni_tavern_liar_lies value = 16 }
+		set_variable = { name = omni_tavern_liar_read value = 2 }
+		set_variable = { name = omni_tavern_liar_tell value = 68 }
+	}
+	set_variable = { name = omni_tavern_liar_read value = omni_tavern_liar_read_now }
+	set_variable = { name = omni_tavern_liar_tell value = omni_tavern_liar_tell_now }
+}
+
+# Country scope. A new hand.
+omni_tavern_liar_deal_hand = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_liar_open = yes
+	omni_tavern_liar_size_up = yes
+	set_variable = { name = omni_tavern_liar_pot value = var:omni_tavern_stake }
+	set_variable = { name = omni_tavern_liar_half value = omni_tavern_liar_half_now }
+	set_variable = { name = omni_tavern_liar_prize value = omni_tavern_liar_prize_now }
+	set_variable = { name = omni_tavern_liar_prize_half value = omni_tavern_liar_prize_half_now }
+	var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_liar_pot multiply = -1 } }
+	omni_tavern_liar_deal_card = { SLOT = 1 A = 2 B = 3 C = 4 }
+	omni_tavern_liar_deal_card = { SLOT = 2 A = 1 B = 3 C = 4 }
+	omni_tavern_liar_deal_card = { SLOT = 3 A = 1 B = 2 C = 4 }
+	omni_tavern_liar_deal_card = { SLOT = 4 A = 1 B = 2 C = 3 }
+	omni_tavern_liar_sort = { HIGH = 1 LOW = 2 }
+	omni_tavern_liar_sort = { HIGH = 3 LOW = 4 }
+	omni_tavern_liar_weigh = { SLOT = 1 AS = mine }
+	omni_tavern_liar_weigh = { SLOT = 3 AS = theirs }
+	set_variable = { name = omni_tavern_liar_state value = 1 }
+	omni_tavern_flip_parity = yes
+}
+
+omni_tavern_liar_roll_hundred = {
+	set_variable = { name = omni_tavern_liar_roll value = { integer_range = { min = 1 max = 100 } } }
+}
+
+# Country scope. The visitor claims, and the keeper answers.
+omni_tavern_liar_say = {
+	save_scope_as = omni_tavern_country
+	set_variable = { name = omni_tavern_liar_claim value = $CLAIM$ }
+	if = {
+		limit = { var:omni_tavern_liar_mine >= $CLAIM$ }
+		set_variable = { name = omni_tavern_liar_true_1 value = 1 }
+	}
+	# The odds of being called.
+	if = {
+		limit = { var:omni_tavern_liar_claim = 1 }
+		set_variable = { name = omni_tavern_liar_odds value = 8 }
+	}
+	else_if = {
+		limit = { var:omni_tavern_liar_claim = 2 }
+		set_variable = { name = omni_tavern_liar_odds value = 30 }
+	}
+	else_if = {
+		limit = { var:omni_tavern_liar_claim = 3 }
+		set_variable = { name = omni_tavern_liar_odds value = 50 }
+	}
+	else_if = {
+		limit = { var:omni_tavern_liar_claim = 4 }
+		set_variable = { name = omni_tavern_liar_odds value = 57 }
+	}
+	else = {
+		set_variable = { name = omni_tavern_liar_odds value = 63 }
+	}
+	change_variable = { name = omni_tavern_liar_odds add = var:omni_tavern_liar_shift }
+	if = {
+		limit = { var:omni_tavern_liar_claim >= 4 }
+		change_variable = { name = omni_tavern_liar_odds add = var:omni_tavern_liar_big }
+	}
+	if = {
+		limit = { var:omni_tavern_liar_true_1 = 1 }
+		change_variable = { name = omni_tavern_liar_odds subtract = var:omni_tavern_liar_read }
+	}
+	else = { change_variable = { name = omni_tavern_liar_odds add = var:omni_tavern_liar_read } }
+	if = {
+		limit = { var:omni_tavern_liar_odds < 3 }
+		set_variable = { name = omni_tavern_liar_odds value = 3 }
+	}
+	omni_tavern_liar_roll_hundred = yes
+	if = {
+		# The keeper really has it: claims what is there, or only as much as is needed.
+		limit = { 0 <= { value = var:omni_tavern_liar_theirs subtract = var:omni_tavern_liar_claim } }
+		set_variable = { name = omni_tavern_liar_true_2 value = 1 }
+		set_variable = { name = omni_tavern_liar_reply value = var:omni_tavern_liar_theirs }
+		if = {
+			limit = { var:omni_tavern_liar_roll <= 35 }
+			set_variable = { name = omni_tavern_liar_reply value = var:omni_tavern_liar_claim }
+		}
+		omni_tavern_liar_keeper_claims = yes
+	}
+	else_if = {
+		limit = { 0 >= { value = var:omni_tavern_liar_roll subtract = var:omni_tavern_liar_odds } }
+		if = {
+			limit = { var:omni_tavern_liar_true_1 = 1 }
+			omni_tavern_liar_win = { AMOUNT = omni_tavern_liar_prize WHY = 2 }
+		}
+		else = { omni_tavern_liar_lose = { AMOUNT = omni_tavern_liar_pot WHY = 1 } }
+	}
+	else = {
+		omni_tavern_liar_roll_hundred = yes
+		if = {
+			limit = { 0 >= { value = var:omni_tavern_liar_roll subtract = var:omni_tavern_liar_lies } }
+			omni_tavern_liar_roll_hundred = yes
+			if = {
+				limit = { var:omni_tavern_liar_roll <= 40 }
+				set_variable = { name = omni_tavern_liar_reply value = var:omni_tavern_liar_claim }
+			}
+			else = {
+				while = {
+					limit = { 0 > { value = var:omni_tavern_liar_reply subtract = var:omni_tavern_liar_claim } }
+					count = 200
+					set_variable = { name = omni_tavern_liar_reply value = { integer_range = { min = 1 max = 5 } } }
+				}
+			}
+			omni_tavern_liar_keeper_claims = yes
+		}
+		else = { omni_tavern_liar_win = { AMOUNT = omni_tavern_liar_prize_half WHY = 3 } }
+	}
+	omni_tavern_flip_parity = yes
+}
+
+# Country scope. Picks the line, shaky or steady. The remark is right as often as omni_tavern_liar_tell says.
+omni_tavern_liar_keeper_claims = {
+	set_variable = { name = omni_tavern_liar_state value = 2 }
+	set_variable = { name = omni_tavern_liar_line value = { integer_range = { min = 1 max = 2 } } }
+	omni_tavern_liar_roll_hundred = yes
+	set_variable = { name = omni_tavern_liar_shaky value = 0 }
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					var:omni_tavern_liar_true_2 = 0
+					0 >= { value = var:omni_tavern_liar_roll subtract = var:omni_tavern_liar_tell }
+				}
+				AND = {
+					var:omni_tavern_liar_true_2 = 1
+					0 < { value = var:omni_tavern_liar_roll subtract = var:omni_tavern_liar_tell }
+				}
+			}
+		}
+		set_variable = { name = omni_tavern_liar_shaky value = 1 }
+	}
+}
+
+# Country scope. The visitor answers the keeper's claim.
+omni_tavern_liar_call_keeper = {
+	save_scope_as = omni_tavern_country
+	if = {
+		limit = { var:omni_tavern_liar_true_2 = 0 }
+		omni_tavern_liar_win = { AMOUNT = omni_tavern_liar_prize WHY = 4 }
+	}
+	else = { omni_tavern_liar_lose = { AMOUNT = omni_tavern_liar_pot WHY = 5 } }
+	omni_tavern_flip_parity = yes
+}
+omni_tavern_liar_fold_hand = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_liar_lose = { AMOUNT = omni_tavern_liar_half WHY = 6 }
+	omni_tavern_flip_parity = yes
+}
+
+# Country scope, with scope:omni_tavern_country saved. The whole stake is on the table, so a win returns it and a fold gets some of it back.
+omni_tavern_liar_win = {
+	set_variable = { name = omni_tavern_liar_state value = 3 }
+	set_variable = { name = omni_tavern_liar_why value = $WHY$ }
+	set_variable = { name = omni_tavern_liar_moved value = var:$AMOUNT$ }
+	change_variable = { name = omni_tavern_net add = var:omni_tavern_liar_moved }
+	if = {
+		limit = { NOT = { var:omni_tavern_liar_why = 3 } }
+		omni_tavern_settle = { KIND = 3 AMOUNT = var:omni_tavern_liar_moved TABLE = 3 }
+	}
+	else = { omni_tavern_settle = { KIND = 1 AMOUNT = var:omni_tavern_liar_moved TABLE = 3 } }
+	var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_liar_pot add = scope:omni_tavern_country.var:omni_tavern_liar_moved } }
+}
+omni_tavern_liar_lose = {
+	set_variable = { name = omni_tavern_liar_state value = 4 }
+	set_variable = { name = omni_tavern_liar_why value = $WHY$ }
+	set_variable = { name = omni_tavern_liar_moved value = var:$AMOUNT$ }
+	change_variable = { name = omni_tavern_net subtract = var:omni_tavern_liar_moved }
+	omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_liar_moved TABLE = 3 }
+	if = {
+		limit = { 0 > { value = var:omni_tavern_liar_moved subtract = var:omni_tavern_liar_pot } }
+		var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_liar_pot subtract = scope:omni_tavern_country.var:omni_tavern_liar_moved } }
+	}
+}

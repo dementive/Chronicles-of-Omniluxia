@@ -1,0 +1,113 @@
+﻿namespace = omni_tavern
+
+# The tavern itself is played in gui/omni_tavern.gui.
+#   1 opens the window, 2 is the morning after a night upstairs, 3 is the hidden night itself
+#   90 is a console test
+
+omni_tavern.1 = {
+	type = country_event
+	hidden = yes
+
+	trigger = { exists = scope:omni_city_visitor }
+
+	immediate = { omni_tavern_open = yes }
+}
+
+# Shown to the country, so a commander's night is reported too.
+omni_tavern.2 = {
+	type = country_event
+	title = omni_tavern.2.t
+	desc = {
+		random_valid = {
+			desc = omni_tavern.2.desc_1
+			desc = omni_tavern.2.desc_2
+			desc = omni_tavern.2.desc_3
+		}
+	}
+	picture = event_mountain_village
+	left_portrait = scope:omni_city_visitor
+
+	trigger = {
+		exists = scope:omni_city_visitor
+		scope:omni_city_visitor = { is_alive = yes }
+	}
+
+	option = {
+		name = omni_tavern.2.back
+		trigger = {
+			scope:omni_city_visitor = { omni_tavern_is_at = { SITE = scope:omni_tavern_site } }
+			scope:omni_tavern_site = { num_of_brewery_building >= 2 }
+		}
+		custom_tooltip = omni_tavern.2.healed_tt
+		hidden_effect = { trigger_event = { id = omni_tavern.1 } }
+	}
+	option = {
+		name = omni_tavern.2.back_plain
+		trigger = {
+			scope:omni_city_visitor = { omni_tavern_is_at = { SITE = scope:omni_tavern_site } }
+			scope:omni_tavern_site = { num_of_brewery_building < 2 }
+		}
+		custom_tooltip = omni_tavern.2.healed_tt
+		hidden_effect = { trigger_event = { id = omni_tavern.1 } }
+	}
+	option = {
+		name = omni_tavern.2.leave
+		custom_tooltip = omni_tavern.2.healed_tt
+	}
+}
+
+# Hidden, on the sleeper, one day after paying for the room.
+omni_tavern.3 = {
+	type = character_event
+	hidden = yes
+
+	trigger = { is_alive = yes }
+
+	immediate = { omni_tavern_wake = yes }
+}
+
+# Console: event omni_tavern.90. Brings the capital's Tavern to level 3, costs the ruler 30 Health and hands over 500 gold.
+omni_tavern.90 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		capital_scope = {
+			while = {
+				limit = { num_of_brewery_building < 3 }
+				count = 3
+				add_building_level = brewery_building
+			}
+			save_scope_as = omni_tavern_test_city
+		}
+		current_ruler = {
+			if = {
+				limit = { health > 50 }
+				add_health = -30
+			}
+			add_gold = 500
+			save_scope_as = omni_city_visitor
+		}
+		omni_tavern_open = yes
+	}
+}
+
+# Console: event omni_tavern.91. Steps the capital's Tavern through levels 1, 2 and 3 and opens it, to see what each level offers.
+omni_tavern.91 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		capital_scope = {
+			if = {
+				limit = { num_of_brewery_building >= 3 }
+				remove_building_level = brewery_building
+				remove_building_level = brewery_building
+			}
+			else = { add_building_level = brewery_building }
+			save_scope_as = omni_tavern_test_city
+		}
+		current_ruler = { save_scope_as = omni_city_visitor }
+		omni_tavern_open = yes
+	}
+}

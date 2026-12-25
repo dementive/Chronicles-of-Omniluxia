@@ -2,6 +2,7 @@
 
 # The fight itself is played in gui/omni_arena.gui. These events mark a fighter's record.
 #   1 opens the arena, 2 opens the arena masked (avoids tooltip-preview evaluation of omni_arena_open)
+#   3 opens the arena to watch, 4 draws the next pair to watch (new fighters get traits, which a scripted_gui can't give)
 #   10 ten fights, 11 twenty-five fights, 12 fifty fights, 13 titles in five foreign countries
 #   20 rolls a prize, 21 clears away a fighter who has left the arena
 
@@ -21,6 +22,28 @@ omni_arena.2 = {
 		set_variable = omni_arena_masked
 		omni_arena_size_up = yes
 	}
+}
+
+omni_arena.3 = {
+	type = country_event
+	hidden = yes
+
+	immediate = { omni_arena_open_spectate = yes }
+}
+
+omni_arena.4 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = omni_arena_mode
+		var:omni_arena_mode = 2
+		has_variable = omni_arena_site
+		has_variable = omni_arena_spectator
+		var:omni_arena_spectator = { is_alive = yes }
+	}
+
+	immediate = { omni_arena_spectate_roll_pair = yes }
 }
 
 omni_arena.10 = {
@@ -201,6 +224,19 @@ omni_arena.24 = {
 				death_reason = death_tribal_duel
 			}
 		}
+		else_if = {
+			limit = {
+				exists = scope:omni_arena_country
+				scope:omni_arena_country = {
+					has_variable = omni_arena_mode
+					trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 3 }
+				}
+			}
+			death = {
+				killer = scope:omni_arena_killer
+				death_reason = death_battle
+			}
+		}
 		else = {
 			death = {
 				killer = scope:omni_arena_killer
@@ -340,4 +376,22 @@ omni_arena.93 = {
 	type = country_event
 	hidden = yes
 	immediate = { current_ruler = { remove_variable = omni_arena_rest } }
+}
+
+# Console: event omni_arena.94. Gives the capital three Arenas if it has fewer, and the ruler a seat to watch from.
+omni_arena.94 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		capital_scope = {
+			while = {
+				limit = { num_of_circus_building < 3 }
+				count = 3
+				add_building_level = circus_building
+			}
+			save_scope_as = omni_arena_test_city
+		}
+		current_ruler = { save_scope_as = omni_city_visitor }
+		omni_arena_open_spectate = yes
+	}
 }

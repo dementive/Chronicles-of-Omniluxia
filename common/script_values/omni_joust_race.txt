@@ -1,0 +1,140 @@
+﻿# The joust (gui/omni_joust.gui) and the race (gui/omni_race.gui). Country scope unless it says otherwise.
+
+# A bigger arena draws richer bookmakers.
+omni_joust_max_stake = {
+	value = 0
+	if = {
+		limit = { has_variable = omni_joust_visitor var:omni_joust_visitor = { is_alive = yes } }
+		add = var:omni_joust_visitor.wealth
+	}
+	floor = yes
+	min = 0
+	max = omni_joust_stake_cap
+}
+omni_joust_stake_cap = {
+	value = 250
+	if = { limit = { has_variable = omni_joust_tier var:omni_joust_tier >= 3 } add = 750 }
+	else_if = { limit = { has_variable = omni_joust_tier var:omni_joust_tier >= 2 } add = 250 }
+}
+omni_joust_stake_fraction = {
+	value = 0
+	if = {
+		limit = { omni_joust_max_stake > 0 }
+		add = var:omni_joust_stake
+		divide = omni_joust_max_stake
+	}
+	min = 0
+	max = 1
+}
+omni_joust_possible_payout = {
+	value = var:omni_joust_stake
+	if = { limit = { var:omni_joust_pick = 1 } multiply = var:omni_joust_odds_a }
+	else = { multiply = var:omni_joust_odds_b }
+	round = yes
+}
+omni_joust_seat_a_fraction = { value = var:omni_joust_seat_a divide = 100 }
+omni_joust_seat_b_fraction = { value = var:omni_joust_seat_b divide = 100 }
+omni_joust_favor_fraction = { value = var:omni_joust_favor divide = 100 }
+omni_joust_seat_diff = { value = var:omni_joust_seat_a subtract = var:omni_joust_seat_b }
+omni_joust_score_diff = { value = var:omni_joust_score_a subtract = var:omni_joust_score_b }
+
+# What a stake returns. Over five courses the better rider's chances go up with the square of the weights, so the odds do too.
+# The bookmakers keep eight parts in a hundred. omni_joust_a and omni_joust_b are saved first.
+omni_joust_square_a = { value = scope:omni_joust_a.var:omni_joust_weight multiply = scope:omni_joust_a.var:omni_joust_weight }
+omni_joust_square_b = { value = scope:omni_joust_b.var:omni_joust_weight multiply = scope:omni_joust_b.var:omni_joust_weight }
+omni_joust_fair_odds_a = {
+	value = omni_joust_square_a
+	add = omni_joust_square_b
+	divide = omni_joust_square_a
+	multiply = 0.92
+	# A rider who can read the other rider wins more often than the weights say, and the bookmakers have noticed.
+	if = { limit = { var:omni_joust_mode = 2 } multiply = 0.7 }
+	min = 1.1
+	max = 8
+}
+omni_joust_fair_odds_b = {
+	value = omni_joust_square_a
+	add = omni_joust_square_b
+	divide = omni_joust_square_b
+	multiply = 0.92
+	min = 1.1
+	max = 8
+}
+
+# Gold for a win in our own saddle, before the stands have their say.
+omni_joust_full_purse = {
+	value = 35
+	if = { limit = { var:omni_joust_tier >= 3 } add = 145 }
+	else_if = { limit = { var:omni_joust_tier >= 2 } add = 45 }
+	multiply = { value = var:omni_joust_favor divide = 125 add = 0.6 }
+	round = yes
+}
+
+# How much a rider can lose to a fall and still have 10 Health. omni_lists_rider is saved first.
+omni_lists_health_spare = {
+	value = 0
+	add = scope:omni_lists_rider.health
+	subtract = 10
+	floor = yes
+	min = 0
+}
+
+# ------------------------------------------------------------------------------
+# The race
+# ------------------------------------------------------------------------------
+omni_race_max_stake = {
+	value = 0
+	if = {
+		limit = { has_variable = omni_race_visitor var:omni_race_visitor = { is_alive = yes } }
+		add = var:omni_race_visitor.wealth
+	}
+	floor = yes
+	min = 0
+	max = omni_race_stake_cap
+}
+omni_race_stake_cap = {
+	value = 250
+	if = { limit = { has_variable = omni_race_kind var:omni_race_kind = 3 } add = 750 }
+	else_if = { limit = { has_variable = omni_race_kind var:omni_race_kind = 2 } add = 250 }
+}
+omni_race_stake_fraction = {
+	value = 0
+	if = {
+		limit = { omni_race_max_stake > 0 }
+		add = var:omni_race_stake
+		divide = omni_race_max_stake
+	}
+	min = 0
+	max = 1
+}
+omni_race_picked_odds = {
+	value = 0
+	if = { limit = { var:omni_race_pick = 1 } add = var:omni_race_odds_1 }
+	else_if = { limit = { var:omni_race_pick = 2 } add = var:omni_race_odds_2 }
+	else_if = { limit = { var:omni_race_pick = 3 } add = var:omni_race_odds_3 }
+	else_if = { limit = { var:omni_race_pick = 4 } add = var:omni_race_odds_4 }
+	else = { add = var:omni_race_odds_5 }
+}
+omni_race_possible_payout = { value = var:omni_race_stake multiply = omni_race_picked_odds round = yes }
+omni_race_purse_full = {
+	value = 40
+	if = { limit = { var:omni_race_kind = 3 } add = 180 }
+	else_if = { limit = { var:omni_race_kind = 2 } add = 50 }
+}
+omni_race_wind_fraction = { value = var:omni_race_wind divide = 100 }
+
+# Extra ground in each leg for a rider who knows what the hands are for.
+omni_race_skill = {
+	value = var:omni_race_visitor.finesse
+	multiply = 0.12
+	add = { value = var:omni_race_visitor.martial multiply = 0.04 }
+	min = 0
+	max = 2.2
+}
+
+# How far along the course each runner is, for the bars. The leader is always exactly where the leg says.
+omni_race_bar_1 = { value = 0 if = { limit = { var:omni_race_leg > 0 } add = var:omni_race_ground_1 divide = var:omni_race_best multiply = var:omni_race_leg divide = 6 } min = 0 max = 1 }
+omni_race_bar_2 = { value = 0 if = { limit = { var:omni_race_leg > 0 } add = var:omni_race_ground_2 divide = var:omni_race_best multiply = var:omni_race_leg divide = 6 } min = 0 max = 1 }
+omni_race_bar_3 = { value = 0 if = { limit = { var:omni_race_leg > 0 } add = var:omni_race_ground_3 divide = var:omni_race_best multiply = var:omni_race_leg divide = 6 } min = 0 max = 1 }
+omni_race_bar_4 = { value = 0 if = { limit = { var:omni_race_leg > 0 } add = var:omni_race_ground_4 divide = var:omni_race_best multiply = var:omni_race_leg divide = 6 } min = 0 max = 1 }
+omni_race_bar_5 = { value = 0 if = { limit = { var:omni_race_leg > 0 } add = var:omni_race_ground_5 divide = var:omni_race_best multiply = var:omni_race_leg divide = 6 } min = 0 max = 1 }

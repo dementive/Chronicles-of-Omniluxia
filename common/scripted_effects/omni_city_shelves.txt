@@ -1,0 +1,129 @@
+﻿# What a market or library has for sale belongs to its city. Stock is drawn when somebody visits after 90 days
+# (the Mage Tower works the same way), so closing and reopening a shop never rolls new goods. No pulse.
+
+# Character scope. Saves the city with BUILDING that this character is visiting, including a commander at a unit location.
+omni_save_visited_city = {
+	clear_saved_scope = $AS$
+	if = {
+		limit = {
+			exists = location
+			location = { has_building = $BUILDING$ }
+		}
+		location = { save_scope_as = $AS$ }
+	}
+	else_if = {
+		limit = {
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { has_building = $BUILDING$ }
+			}
+		}
+		random_character_unit = {
+			limit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { has_building = $BUILDING$ }
+			}
+			unit_location = { save_scope_as = $AS$ }
+		}
+	}
+	else_if = {
+		limit = { exists = location }
+		location = { save_scope_as = $AS$ }
+	}
+}
+
+# Any scope. Copies one variable list onto another holder.
+omni_copy_shelf = {
+	$FROM$ = {
+		if = {
+			limit = { has_variable_list = $LIST$ }
+			every_in_list = {
+				variable = $LIST$
+				$TO$ = { add_to_variable_list = { name = $NEWLIST$ target = prev } }
+			}
+		}
+	}
+}
+
+# Shop host scope (scope:omni_shop_host), with scope:omni_item_market_province saved.
+omni_open_market_shelf = {
+	if = {
+		limit = { scope:omni_item_market_province = { has_variable = omni_market_restock_timer } }
+		omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_market_shelf TO = scope:omni_shop_host NEWLIST = omni_item_shop_stock }
+		omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_market_shelf_gen TO = scope:omni_shop_host NEWLIST = omni_item_shop_stock_gen }
+	}
+	else = {
+		omni_build_item_shop_stock = yes
+		scope:omni_item_market_province = {
+			set_variable = { name = omni_market_restock_timer days = 90 }
+			clear_variable_list = omni_market_shelf
+			clear_variable_list = omni_market_shelf_gen
+			clear_variable_list = omni_market_haggled_1
+			clear_variable_list = omni_market_haggled_2
+			clear_variable_list = omni_market_haggled_3
+		}
+		omni_copy_shelf = { FROM = scope:omni_shop_host LIST = omni_item_shop_stock TO = scope:omni_item_market_province NEWLIST = omni_market_shelf }
+		omni_copy_shelf = { FROM = scope:omni_shop_host LIST = omni_item_shop_stock_gen TO = scope:omni_item_market_province NEWLIST = omni_market_shelf_gen }
+	}
+}
+
+# Country scope. The item just sold is gone until the next restock.
+omni_armory_shop_take_off_shelf = {
+	if = {
+		limit = { has_variable = omni_armory_market_site has_variable = omni_armory_shop_pick_item }
+		var:omni_armory_market_site = {
+			if = {
+				limit = { is_target_in_variable_list = { name = omni_market_shelf target = scope:omni_armory_country.var:omni_armory_shop_pick_item } }
+				remove_list_variable = { name = omni_market_shelf target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+			}
+			if = {
+				limit = { is_target_in_variable_list = { name = omni_market_shelf_gen target = scope:omni_armory_country.var:omni_armory_shop_pick_item } }
+				remove_list_variable = { name = omni_market_shelf_gen target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+			}
+		}
+	}
+}
+
+# Country scope. The market remembers a haggled price as long as it has the item.
+omni_armory_shop_load_haggles = {
+	omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_market_haggled_1 TO = scope:omni_armory_country NEWLIST = omni_armory_haggled_1 }
+	omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_market_haggled_2 TO = scope:omni_armory_country NEWLIST = omni_armory_haggled_2 }
+	omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_market_haggled_3 TO = scope:omni_armory_country NEWLIST = omni_armory_haggled_3 }
+}
+
+omni_armory_shop_store_haggle = {
+	if = {
+		limit = {
+			has_variable = omni_armory_market_site
+			has_variable = omni_armory_shop_pick_item
+			has_variable = omni_armory_shop_haggled
+			trigger_if = {
+				limit = { has_variable = omni_armory_shop_haggled }
+				var:omni_armory_shop_haggled = $RESULT$
+			}
+		}
+		var:omni_armory_market_site = {
+			add_to_variable_list = { name = omni_market_haggled_$RESULT$ target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
+		}
+	}
+}
+
+# Event-host scope (character), with scope:omni_item_market_province saved. Saves scope:omni_library_restocked on a fresh draw.
+omni_open_library_shelf = {
+	clear_saved_scope = omni_library_restocked
+	save_scope_as = omni_library_host
+	if = {
+		limit = { scope:omni_item_market_province = { has_variable = omni_library_restock_timer } }
+		clear_variable_list = omni_library_scroll_stock
+		omni_copy_shelf = { FROM = scope:omni_item_market_province LIST = omni_library_shelf TO = scope:omni_library_host NEWLIST = omni_library_scroll_stock }
+	}
+	else = {
+		omni_build_library_scroll_stock = yes
+		scope:omni_item_market_province = {
+			set_variable = { name = omni_library_restock_timer days = 90 }
+			clear_variable_list = omni_library_shelf
+		}
+		omni_copy_shelf = { FROM = scope:omni_library_host LIST = omni_library_scroll_stock TO = scope:omni_item_market_province NEWLIST = omni_library_shelf }
+		save_scope_as = omni_library_restocked
+	}
+}

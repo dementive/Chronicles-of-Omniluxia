@@ -1,0 +1,609 @@
+﻿# The joust. Everything here runs on a player's click, so the lists cost nothing while nobody is in them.
+# The player's country holds the state of the current visit. Text and pictures: gui/omni_joust.gui.
+# Saved scopes: omni_joust_country, omni_joust_guest (who came), omni_joust_a (left), omni_joust_b (right), omni_joust_ground.
+# Small tools (omni_arena_forget, omni_arena_zero, omni_arena_resolve_one_model) belong to the arena.
+
+omni_joust_clear = {
+	omni_arena_forget = { VAR = omni_joust_stage }
+	omni_arena_forget = { VAR = omni_joust_mode }
+	omni_arena_forget = { VAR = omni_joust_visitor }
+	omni_arena_forget = { VAR = omni_joust_site }
+	omni_arena_forget = { VAR = omni_joust_rider_a }
+	omni_arena_forget = { VAR = omni_joust_rider_b }
+	omni_arena_forget = { VAR = omni_joust_striker }
+	omni_arena_forget = { VAR = omni_joust_struck }
+}
+
+omni_joust_scopes = {
+	save_scope_as = omni_joust_country
+	var:omni_joust_visitor = { save_scope_as = omni_joust_guest }
+	var:omni_joust_site = { save_scope_as = omni_joust_ground }
+	var:omni_joust_rider_a = { save_scope_as = omni_joust_a }
+	var:omni_joust_rider_b = { save_scope_as = omni_joust_b }
+}
+
+# Country scope. scope:omni_city_visitor has come to the lists.
+omni_joust_open = {
+	omni_joust_clear = yes
+	scope:omni_city_visitor = {
+		if = {
+			limit = { exists = scope:omni_lists_test_city }
+			scope:omni_lists_test_city = { save_scope_as = omni_joust_ground }
+		}
+		else_if = {
+			limit = {
+				exists = location
+				location = { has_building = circus_building }
+			}
+			location = { save_scope_as = omni_joust_ground }
+		}
+		else = {
+			random_character_unit = {
+				limit = { unit_location = { has_building = circus_building } }
+				unit_location = { save_scope_as = omni_joust_ground }
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_joust_ground }
+		set_variable = { name = omni_joust_visitor value = scope:omni_city_visitor }
+		set_variable = { name = omni_joust_site value = scope:omni_joust_ground }
+		set_variable = { name = omni_joust_mode value = 1 }
+		set_variable = { name = omni_joust_tier value = 1 }
+		if = {
+			limit = { scope:omni_joust_ground = { num_of_circus_building >= 3 } }
+			set_variable = { name = omni_joust_tier value = 3 }
+		}
+		else_if = {
+			limit = { scope:omni_joust_ground = { num_of_circus_building >= 2 } }
+			set_variable = { name = omni_joust_tier value = 2 }
+		}
+		omni_joust_draw = yes
+	}
+}
+
+# Country scope. A new pair, or a new opponent for our own rider, and a clean slate.
+omni_joust_draw = {
+	save_scope_as = omni_joust_country
+	var:omni_joust_visitor = {
+		save_scope_as = omni_joust_guest
+		save_scope_as = omni_joust_old_a
+		save_scope_as = omni_joust_old_b
+		save_scope_as = omni_joust_a
+	}
+	var:omni_joust_site = { save_scope_as = omni_joust_ground }
+	# The last pair sits this one out.
+	if = {
+		limit = { has_variable = omni_joust_rider_a has_variable = omni_joust_rider_b }
+		var:omni_joust_rider_a = { save_scope_as = omni_joust_old_a }
+		var:omni_joust_rider_b = { save_scope_as = omni_joust_old_b }
+	}
+	omni_arena_zero = { VAR = omni_joust_stake }
+	omni_arena_zero = { VAR = omni_joust_course }
+	omni_arena_zero = { VAR = omni_joust_anim }
+	omni_arena_zero = { VAR = omni_joust_last_side }
+	omni_arena_zero = { VAR = omni_joust_last_damage }
+	omni_arena_zero = { VAR = omni_joust_stance_a }
+	omni_arena_zero = { VAR = omni_joust_stance_b }
+	omni_arena_zero = { VAR = omni_joust_next_b }
+	omni_arena_zero = { VAR = omni_joust_tell }
+	omni_arena_zero = { VAR = omni_joust_score_a }
+	omni_arena_zero = { VAR = omni_joust_score_b }
+	omni_arena_zero = { VAR = omni_joust_pip_1 }
+	omni_arena_zero = { VAR = omni_joust_pip_2 }
+	omni_arena_zero = { VAR = omni_joust_pip_3 }
+	omni_arena_zero = { VAR = omni_joust_pip_4 }
+	omni_arena_zero = { VAR = omni_joust_pip_5 }
+	omni_arena_zero = { VAR = omni_joust_outcome }
+	omni_arena_zero = { VAR = omni_joust_purse }
+	omni_arena_zero = { VAR = omni_joust_payout }
+	omni_arena_zero = { VAR = omni_joust_prestige }
+	omni_arena_zero = { VAR = omni_lists_hurt }
+	omni_arena_zero = { VAR = omni_lists_wound }
+	set_variable = { name = omni_joust_scene value = 1 }
+	set_variable = { name = omni_joust_pick value = 1 }
+	set_variable = { name = omni_joust_favor value = 40 }
+	set_variable = { name = omni_joust_seat_a value = 100 }
+	set_variable = { name = omni_joust_seat_b value = 100 }
+	if = {
+		limit = { var:omni_joust_mode = 2 }
+		scope:omni_joust_guest = { save_scope_as = omni_joust_a }
+	}
+	else = { omni_joust_find_rider = { SIDE = a } }
+	omni_joust_find_rider = { SIDE = b }
+	set_variable = { name = omni_joust_rider_a value = scope:omni_joust_a }
+	set_variable = { name = omni_joust_rider_b value = scope:omni_joust_b }
+	scope:omni_joust_a = { omni_joust_start_record = yes }
+	scope:omni_joust_b = { omni_joust_start_record = yes }
+	omni_joust_weigh = yes
+	set_variable = { name = omni_joust_odds_a value = omni_joust_fair_odds_a }
+	set_variable = { name = omni_joust_odds_b value = omni_joust_fair_odds_b }
+	omni_arena_resolve_one_model = { CHAR = omni_joust_a VAR = omni_joust_model_a }
+	omni_arena_resolve_one_model = { CHAR = omni_joust_b VAR = omni_joust_model_b }
+	set_variable = { name = omni_joust_stage value = 1 }
+}
+
+# Country scope. The city's own court rides, and the same two faces are not called twice running if anybody else can sit a horse.
+omni_joust_find_rider = {
+	scope:omni_joust_ground.owner = {
+		if = {
+			limit = {
+				any_character = {
+					omni_joust_can_tilt = yes
+					NOR = {
+						this = scope:omni_joust_a
+						this = scope:omni_joust_old_a
+						this = scope:omni_joust_old_b
+					}
+				}
+			}
+			random_character = {
+				limit = {
+					omni_joust_can_tilt = yes
+					NOR = {
+						this = scope:omni_joust_a
+						this = scope:omni_joust_old_a
+						this = scope:omni_joust_old_b
+					}
+				}
+				save_scope_as = omni_joust_$SIDE$
+			}
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					omni_joust_can_tilt = yes
+					NOT = { this = scope:omni_joust_a }
+				}
+			}
+			random_character = {
+				limit = {
+					omni_joust_can_tilt = yes
+					NOT = { this = scope:omni_joust_a }
+				}
+				save_scope_as = omni_joust_$SIDE$
+			}
+		}
+		else = {
+			create_character = {
+				age = { 20 34 }
+				culture = scope:omni_joust_ground.culture
+				religion = scope:omni_joust_ground.religion
+				save_scope_as = omni_joust_$SIDE$
+			}
+		}
+	}
+}
+
+# Character scope. Gives the window a number to show.
+omni_joust_start_record = {
+	if = {
+		limit = { NOT = { has_variable = omni_joust_wins } }
+		set_variable = { name = omni_joust_wins value = 0 }
+	}
+	if = {
+		limit = { NOT = { has_variable = omni_joust_losses } }
+		set_variable = { name = omni_joust_losses value = 0 }
+	}
+}
+
+omni_joust_weigh = {
+	scope:omni_joust_a = { set_variable = { name = omni_joust_weight value = omni_arena_might } }
+	scope:omni_joust_b = { set_variable = { name = omni_joust_weight value = omni_arena_might } }
+}
+
+omni_joust_add_stake = {
+	change_variable = { name = omni_joust_stake add = $DELTA$ }
+	if = {
+		limit = { var:omni_joust_stake < 0 }
+		set_variable = { name = omni_joust_stake value = 0 }
+	}
+	if = {
+		limit = { var:omni_joust_stake > omni_joust_max_stake }
+		set_variable = { name = omni_joust_stake value = omni_joust_max_stake }
+	}
+}
+
+omni_joust_add_favor = {
+	change_variable = { name = omni_joust_favor add = $FAVOR$ }
+	if = {
+		limit = { var:omni_joust_favor > 100 }
+		set_variable = { name = omni_joust_favor value = 100 }
+	}
+	if = {
+		limit = { var:omni_joust_favor < 0 }
+		set_variable = { name = omni_joust_favor value = 0 }
+	}
+}
+
+# Country scope. The stake leaves the purse, and the marshal raises the flag.
+omni_joust_begin = {
+	omni_joust_scopes = yes
+	if = {
+		limit = { var:omni_joust_stake > 0 }
+		scope:omni_joust_guest = {
+			add_gold = { value = scope:omni_joust_country.var:omni_joust_stake multiply = -1 }
+		}
+	}
+	if = {
+		limit = { var:omni_joust_mode = 2 }
+		scope:omni_joust_guest = { set_variable = { name = omni_arena_rest days = 15 } }
+	}
+	set_variable = { name = omni_joust_scene value = { value = var:omni_joust_tier add = 1 } }
+	omni_joust_foe_plans = yes
+	set_variable = { name = omni_joust_stage value = 2 }
+}
+
+# Country scope. The other rider settles on something, and usually shows it. A quick-witted rider is fooled less often.
+omni_joust_foe_plans = {
+	random_list = {
+		36 = {
+			modifier = { factor = 1.8 scope:omni_joust_b = { has_trait = reckless } }
+			modifier = { factor = 0.6 scope:omni_joust_b = { has_trait = cautious } }
+			set_variable = { name = omni_joust_next_b value = 1 }
+		}
+		34 = {
+			modifier = { factor = 1.8 scope:omni_joust_b = { OR = { has_trait = cautious has_trait = stubborn } } }
+			modifier = { factor = 1.4 var:omni_joust_seat_b < 45 }
+			modifier = { factor = 0.6 scope:omni_joust_b = { has_trait = arrogant } }
+			set_variable = { name = omni_joust_next_b value = 2 }
+		}
+		30 = {
+			modifier = { factor = 2 scope:omni_joust_b = { has_trait = arrogant } }
+			modifier = { factor = 0.6 scope:omni_joust_b = { has_trait = stubborn } }
+			set_variable = { name = omni_joust_next_b value = 3 }
+		}
+	}
+	set_variable = { name = omni_joust_tell value = var:omni_joust_next_b }
+	random_list = {
+		45 = {
+			modifier = { factor = 1.4 scope:omni_joust_a.finesse >= 8 }
+			modifier = { factor = 1.4 scope:omni_joust_a.finesse >= 12 }
+		}
+		55 = { set_variable = { name = omni_joust_tell value = { integer_range = { min = 1 max = 3 } } } }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# A course
+# ------------------------------------------------------------------------------
+
+# Country scope. STANCE is the left rider's. One course in ten, both lances slide off.
+omni_joust_ride_course = {
+	omni_joust_scopes = yes
+	omni_joust_next_course = yes
+	set_variable = { name = omni_joust_stance_a value = $STANCE$ }
+	set_variable = { name = omni_joust_stance_b value = var:omni_joust_next_b }
+	omni_joust_weigh = yes
+	if = {
+		limit = {
+			OR = {
+				AND = { var:omni_joust_stance_a = 1 var:omni_joust_stance_b = 3 }
+				AND = { var:omni_joust_stance_a = 2 var:omni_joust_stance_b = 1 }
+				AND = { var:omni_joust_stance_a = 3 var:omni_joust_stance_b = 2 }
+			}
+		}
+		scope:omni_joust_a = { change_variable = { name = omni_joust_weight multiply = 2.2 } }
+		omni_joust_add_favor = { FAVOR = 6 }
+	}
+	else_if = {
+		limit = { NOT = { var:omni_joust_stance_a = var:omni_joust_stance_b } }
+		scope:omni_joust_b = { change_variable = { name = omni_joust_weight multiply = 2.2 } }
+	}
+	random_list = {
+		10 = { omni_joust_glance = yes }
+		90 = {
+			random_list = {
+				1 = {
+					modifier = { factor = scope:omni_joust_a.var:omni_joust_weight }
+					omni_joust_strike = { SIDE = 1 STRIKER = a STRUCK = b }
+					omni_joust_add_favor = { FAVOR = 8 }
+					if = {
+						limit = { var:omni_joust_stance_a = 3 }
+						omni_joust_add_favor = { FAVOR = 8 }
+					}
+				}
+				1 = {
+					modifier = { factor = scope:omni_joust_b.var:omni_joust_weight }
+					omni_joust_strike = { SIDE = 2 STRIKER = b STRUCK = a }
+					omni_joust_add_favor = { FAVOR = -4 }
+				}
+			}
+		}
+	}
+	omni_joust_after_course = yes
+}
+
+# The window plays a charge each time omni_joust_anim changes between 1 and 2.
+omni_joust_next_course = {
+	change_variable = { name = omni_joust_course add = 1 }
+	if = {
+		limit = { var:omni_joust_anim = 1 }
+		set_variable = { name = omni_joust_anim value = 2 }
+	}
+	else = { set_variable = { name = omni_joust_anim value = 1 } }
+}
+
+# How each course went: 1 ours or the left rider's, 2 the right rider's, 3 neither.
+omni_joust_mark = {
+	if = { limit = { var:omni_joust_course = 1 } set_variable = { name = omni_joust_pip_1 value = $MARK$ } }
+	else_if = { limit = { var:omni_joust_course = 2 } set_variable = { name = omni_joust_pip_2 value = $MARK$ } }
+	else_if = { limit = { var:omni_joust_course = 3 } set_variable = { name = omni_joust_pip_3 value = $MARK$ } }
+	else_if = { limit = { var:omni_joust_course = 4 } set_variable = { name = omni_joust_pip_4 value = $MARK$ } }
+	else = { set_variable = { name = omni_joust_pip_5 value = $MARK$ } }
+}
+
+omni_joust_glance = {
+	omni_joust_mark = { MARK = 3 }
+	set_variable = { name = omni_joust_last_side value = 0 }
+	set_variable = { name = omni_joust_last_damage value = 0 }
+	set_variable = { name = omni_joust_scene value = { integer_range = { min = 41 max = 43 } } }
+}
+
+omni_joust_strike = {
+	omni_joust_mark = { MARK = $SIDE$ }
+	set_variable = { name = omni_joust_last_side value = $SIDE$ }
+	set_variable = { name = omni_joust_striker value = scope:omni_joust_$STRIKER$ }
+	set_variable = { name = omni_joust_struck value = scope:omni_joust_$STRUCK$ }
+	set_variable = {
+		name = omni_joust_last_damage
+		value = {
+			value = scope:omni_joust_$STRIKER$.martial
+			subtract = scope:omni_joust_$STRUCK$.martial
+			add = 24
+			min = 16
+			max = 34
+			add = { integer_range = { min = 0 max = 8 } }
+		}
+	}
+	if = {
+		limit = { var:omni_joust_stance_$STRIKER$ = 1 }
+		change_variable = { name = omni_joust_last_damage multiply = 1.2 }
+	}
+	if = {
+		limit = { var:omni_joust_stance_$STRUCK$ = 2 }
+		change_variable = { name = omni_joust_last_damage multiply = 0.7 }
+	}
+	if = {
+		limit = { var:omni_joust_stance_$STRUCK$ = 3 }
+		change_variable = { name = omni_joust_last_damage multiply = 1.25 }
+	}
+	change_variable = { name = omni_joust_score_$STRIKER$ add = 1 }
+	set_variable = {
+		name = omni_joust_scene
+		value = {
+			value = var:omni_joust_stance_$STRIKER$
+			multiply = 10
+			add = { integer_range = { min = 1 max = 3 } }
+		}
+	}
+	# A lance on the helm counts for two, and now and then it settles the matter.
+	if = {
+		limit = { var:omni_joust_stance_$STRIKER$ = 3 }
+		change_variable = { name = omni_joust_score_$STRIKER$ add = 1 }
+		random = {
+			chance = 12
+			set_variable = { name = omni_joust_last_damage value = var:omni_joust_seat_$STRUCK$ }
+		}
+	}
+	set_variable = { name = omni_joust_last_damage value = { value = var:omni_joust_last_damage round = yes } }
+	change_variable = { name = omni_joust_seat_$STRUCK$ subtract = var:omni_joust_last_damage }
+}
+
+# Country scope. The stands have been shouting for it.
+omni_joust_thunder = {
+	omni_joust_scopes = yes
+	omni_joust_next_course = yes
+	set_variable = { name = omni_joust_stance_a value = 1 }
+	set_variable = { name = omni_joust_stance_b value = var:omni_joust_next_b }
+	omni_joust_strike = { SIDE = 1 STRIKER = a STRUCK = b }
+	change_variable = { name = omni_joust_last_damage add = 10 }
+	change_variable = { name = omni_joust_seat_b subtract = 10 }
+	set_variable = { name = omni_joust_scene value = 50 }
+	omni_joust_add_favor = { FAVOR = -45 }
+	omni_joust_after_course = yes
+}
+
+omni_joust_after_course = {
+	if = {
+		limit = { var:omni_joust_seat_a < 0 }
+		set_variable = { name = omni_joust_seat_a value = 0 }
+	}
+	if = {
+		limit = { var:omni_joust_seat_b < 0 }
+		set_variable = { name = omni_joust_seat_b value = 0 }
+	}
+	if = {
+		limit = { var:omni_joust_seat_b <= 0 }
+		omni_joust_settle = { OUTCOME = 1 WINNER = a LOSER = b SIDE = 1 }
+	}
+	else_if = {
+		limit = { var:omni_joust_seat_a <= 0 }
+		omni_joust_settle = { OUTCOME = 2 WINNER = b LOSER = a SIDE = 2 }
+	}
+	else_if = {
+		limit = { var:omni_joust_course >= 5 }
+		# Both still mounted. The judges count splinters, then look at who is sitting straighter.
+		if = {
+			limit = {
+				OR = {
+					omni_joust_score_diff > 0
+					AND = { omni_joust_score_diff = 0 omni_joust_seat_diff >= 0 }
+				}
+			}
+			omni_joust_settle = { OUTCOME = 3 WINNER = a LOSER = b SIDE = 1 }
+		}
+		else = { omni_joust_settle = { OUTCOME = 4 WINNER = b LOSER = a SIDE = 2 } }
+	}
+	else = { omni_joust_foe_plans = yes }
+}
+
+omni_joust_retire = {
+	omni_joust_scopes = yes
+	omni_joust_settle = { OUTCOME = 5 WINNER = b LOSER = a SIDE = 2 }
+}
+
+# ------------------------------------------------------------------------------
+# After the last course
+# ------------------------------------------------------------------------------
+omni_joust_settle = {
+	set_variable = { name = omni_joust_outcome value = $OUTCOME$ }
+	scope:omni_joust_$WINNER$ = { change_variable = { name = omni_joust_wins add = 1 } }
+	scope:omni_joust_$LOSER$ = { change_variable = { name = omni_joust_losses add = 1 } }
+	if = {
+		limit = { var:omni_joust_stake > 0 var:omni_joust_pick = $SIDE$ }
+		set_variable = {
+			name = omni_joust_payout
+			value = { value = var:omni_joust_stake multiply = var:omni_joust_odds_$WINNER$ round = yes }
+		}
+		scope:omni_joust_guest = { add_gold = { value = scope:omni_joust_country.var:omni_joust_payout } }
+	}
+	if = {
+		limit = { var:omni_joust_mode = 2 }
+		omni_joust_settle_own = yes
+	}
+	set_variable = { name = omni_joust_stage value = 3 }
+}
+
+# Country scope. What it did for the one who rode: gold and a name, or bruises.
+omni_joust_settle_own = {
+	scope:omni_joust_a = { save_scope_as = omni_lists_rider }
+	if = {
+		limit = { OR = { var:omni_joust_outcome = 1 var:omni_joust_outcome = 3 } }
+		set_variable = { name = omni_joust_purse value = omni_joust_full_purse }
+		scope:omni_joust_a = { add_gold = { value = scope:omni_joust_country.var:omni_joust_purse } }
+		if = {
+			limit = { var:omni_joust_tier >= 3 }
+			scope:omni_joust_a = { add_popularity = 5 }
+			omni_joust_family_prestige = { POINTS = 20 }
+		}
+		else_if = {
+			limit = { var:omni_joust_tier >= 2 }
+			scope:omni_joust_a = { add_popularity = 3 }
+			omni_joust_family_prestige = { POINTS = 10 }
+		}
+		else = {
+			scope:omni_joust_a = { add_popularity = 2 }
+			omni_joust_family_prestige = { POINTS = 5 }
+		}
+	}
+	else_if = {
+		limit = { var:omni_joust_outcome = 5 }
+		scope:omni_joust_a = { add_popularity = -2 }
+	}
+	if = {
+		limit = { var:omni_joust_outcome = 2 }
+		omni_lists_take_hurt = { LOW = 8 HIGH = 16 WOUND = 15 }
+	}
+	else_if = {
+		limit = { var:omni_joust_seat_a < 60 }
+		omni_lists_take_hurt = { LOW = 2 HIGH = 6 WOUND = 0 }
+	}
+}
+
+omni_joust_family_prestige = {
+	if = {
+		limit = { scope:omni_joust_a = { exists = family } }
+		set_variable = { name = omni_joust_prestige value = $POINTS$ }
+		scope:omni_joust_a.family = { add_prestige = $POINTS$ }
+	}
+}
+
+# Country scope. scope:omni_lists_rider has come off. Shared by the joust and the race. The Health comes back the way arena
+# bruises do (omni_arena.30), and nobody is ever left with less than 10.
+omni_lists_take_hurt = {
+	set_variable = { name = omni_lists_hurt value = { integer_range = { min = $LOW$ max = $HIGH$ } } }
+	if = {
+		limit = { var:omni_lists_hurt > omni_lists_health_spare }
+		set_variable = { name = omni_lists_hurt value = omni_lists_health_spare }
+	}
+	save_scope_as = omni_lists_country
+	if = {
+		limit = { var:omni_lists_hurt > 0 }
+		scope:omni_lists_rider = {
+			add_health = { value = scope:omni_lists_country.var:omni_lists_hurt multiply = -1 }
+			if = {
+				limit = { has_variable = omni_arena_owed }
+				change_variable = { name = omni_arena_owed add = scope:omni_lists_country.var:omni_lists_hurt }
+			}
+			else = {
+				set_variable = { name = omni_arena_owed value = scope:omni_lists_country.var:omni_lists_hurt }
+				add_character_modifier = { name = omni_arena_recovering duration = -1 }
+				trigger_event = { id = omni_arena.30 days = 15 }
+			}
+		}
+	}
+	random = {
+		chance = $WOUND$
+		if = {
+			limit = { scope:omni_lists_rider = { NOT = { has_trait = wounded } } }
+			set_variable = { name = omni_lists_wound value = 1 }
+			# Traits can't be handed out from a scripted gui, so a hidden event does it.
+			scope:omni_lists_rider = { trigger_event = { id = omni_lists.3 } }
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# From the stands
+# ------------------------------------------------------------------------------
+omni_joust_watch_course = {
+	if = {
+		limit = { var:omni_joust_stage = 2 }
+		omni_joust_scopes = yes
+		random_list = {
+			36 = {
+				modifier = { factor = 1.8 scope:omni_joust_a = { has_trait = reckless } }
+				modifier = { factor = 0.6 scope:omni_joust_a = { has_trait = cautious } }
+				omni_joust_ride_course = { STANCE = 1 }
+			}
+			34 = {
+				modifier = { factor = 1.8 scope:omni_joust_a = { OR = { has_trait = cautious has_trait = stubborn } } }
+				modifier = { factor = 1.4 var:omni_joust_seat_a < 45 }
+				modifier = { factor = 0.6 scope:omni_joust_a = { has_trait = arrogant } }
+				omni_joust_ride_course = { STANCE = 2 }
+			}
+			30 = {
+				modifier = { factor = 2 scope:omni_joust_a = { has_trait = arrogant } }
+				modifier = { factor = 0.6 scope:omni_joust_a = { has_trait = stubborn } }
+				omni_joust_ride_course = { STANCE = 3 }
+			}
+		}
+	}
+}
+
+# Several courses go by at once, so the window is made to play one charge whether that was an odd number or an even one.
+omni_joust_watch_all = {
+	set_variable = { name = omni_joust_anim_was value = var:omni_joust_anim }
+	while = {
+		limit = { var:omni_joust_stage = 2 }
+		count = 5
+		omni_joust_watch_course = yes
+	}
+	if = {
+		limit = { var:omni_joust_anim_was = 1 }
+		set_variable = { name = omni_joust_anim value = 2 }
+	}
+	else = { set_variable = { name = omni_joust_anim value = 1 } }
+	remove_variable = omni_joust_anim_was
+}
+
+# Country scope. For the console tests, omni_lists.90 and omni_lists.91. The ruler has to be somewhere with an Arena, so the
+# window is told which city it is in (scope:omni_lists_test_city).
+omni_lists_test_visit = {
+	capital_scope = {
+		while = {
+			limit = { num_of_circus_building < 3 }
+			count = 3
+			add_building_level = circus_building
+		}
+		save_scope_as = omni_lists_test_city
+	}
+	current_ruler = {
+		if = {
+			limit = { has_variable = omni_arena_rest }
+			remove_variable = omni_arena_rest
+		}
+		save_scope_as = omni_city_visitor
+	}
+}

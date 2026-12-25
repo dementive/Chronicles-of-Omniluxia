@@ -1,0 +1,469 @@
+﻿# The fortune teller, tab 4 of the tavern. The visitor pays, picks one of three cards, and takes what it says.
+# Every card is in omni_tavern_seer_apply. Six are good, six are bad and six are both.
+# omni_tavern_seer_state on the country: 0 nobody has paid, 1 paid and choosing, 2 a card is up, 3 the card has been taken.
+# omni_tavern_seer_kind: 1 good, 2 bad, 3 both. omni_tavern_seer_card is 1 to 18, or 100 more for a bad card turned over.
+# Nothing happens to anybody until the card is taken. Closing the window takes it too, so walking out never dodges a card.
+# omni_tavern_seer_who on the province is the seer who works that tavern, made the first time and kept until death.
+
+# Country scope, from an event, with scope:omni_tavern_site saved.
+omni_tavern_seer_open = {
+	omni_tavern_seer_find = yes
+	set_variable = { name = omni_tavern_seer_state value = 0 }
+	set_variable = { name = omni_tavern_seer_kind value = 0 }
+	set_variable = { name = omni_tavern_seer_turned value = 0 }
+	set_variable = { name = omni_tavern_seer_card value = 0 }
+	set_variable = { name = omni_tavern_seer_left_1 value = 0 }
+	set_variable = { name = omni_tavern_seer_left_2 value = 0 }
+}
+
+# Country scope, with scope:omni_tavern_site saved.
+omni_tavern_seer_find = {
+	if = {
+		limit = {
+			scope:omni_tavern_site = {
+				has_variable = omni_tavern_seer_who
+				trigger_if = {
+					limit = { has_variable = omni_tavern_seer_who }
+					OR = {
+						NOT = { exists = var:omni_tavern_seer_who }
+						var:omni_tavern_seer_who = { is_alive = no }
+					}
+				}
+			}
+		}
+		scope:omni_tavern_site = { remove_variable = omni_tavern_seer_who }
+	}
+	if = {
+		limit = {
+			scope:omni_tavern_site = {
+				has_owner = yes
+				NOT = { has_variable = omni_tavern_seer_who }
+			}
+		}
+		scope:omni_tavern_site.owner = {
+			random_list = {
+				75 = { omni_tavern_seer_create = { FEMALE = yes } }
+				25 = { omni_tavern_seer_create = { FEMALE = no } }
+			}
+		}
+		scope:omni_tavern_site = { set_variable = { name = omni_tavern_seer_who value = scope:omni_tavern_new_seer } }
+	}
+	set_variable = { name = omni_tavern_seer_mood value = 1 }
+	if = {
+		limit = { scope:omni_tavern_site = { has_variable = omni_tavern_seer_who } }
+		set_variable = { name = omni_tavern_seer_who value = scope:omni_tavern_site.var:omni_tavern_seer_who }
+		if = {
+			limit = { var:omni_tavern_seer_who = { has_variable = omni_tavern_seer_temper } }
+			set_variable = { name = omni_tavern_seer_mood value = var:omni_tavern_seer_who.var:omni_tavern_seer_temper }
+		}
+	}
+}
+
+# Country scope, the city's owner.
+omni_tavern_seer_create = {
+	create_character = {
+		culture = scope:omni_tavern_site.culture
+		religion = scope:omni_tavern_site.religion
+		age = { 52 68 }
+		female = $FEMALE$
+		no_traits = yes
+		no_stats = yes
+		add_martial = 1
+		add_finesse = 5
+		add_charisma = 4
+		add_zeal = 8
+		save_scope_as = omni_tavern_new_seer
+	}
+	scope:omni_tavern_new_seer = {
+		set_racial_trait_effect = yes
+		# Keeps the seer off the lists of adventurers, as it does the keeper.
+		set_variable = omni_tavern_is_keeper
+		set_can_marry = no
+		set_can_inherit = no
+		# Decides how the seer talks (omni_tavern_seer_remark): kind, sour or grand.
+		set_variable = { name = omni_tavern_seer_temper value = { integer_range = { min = 1 max = 3 } } }
+	}
+}
+
+# Country scope. Whatever was paid for is settled before it is forgotten.
+omni_tavern_seer_clear = {
+	if = {
+		limit = {
+			omni_tavern_seer_is_at = { N = 1 }
+			omni_tavern_seer_guest_alive = yes
+		}
+		# Paid and left without choosing, so the seer turns one over and the visitor hears about it.
+		random_list = {
+			1 = { omni_tavern_seer_pick = { SLOT = 1 A = 2 B = 3 } }
+			1 = { omni_tavern_seer_pick = { SLOT = 2 A = 1 B = 3 } }
+			1 = { omni_tavern_seer_pick = { SLOT = 3 A = 1 B = 2 } }
+		}
+		omni_tavern_seer_take = yes
+		trigger_event = { id = omni_tavern_seer.2 }
+	}
+	else_if = {
+		limit = { omni_tavern_seer_is_at = { N = 2 } }
+		omni_tavern_seer_take = yes
+	}
+	omni_tavern_forget = { VAR = omni_tavern_seer_state }
+	omni_tavern_forget = { VAR = omni_tavern_seer_kind }
+	omni_tavern_forget = { VAR = omni_tavern_seer_turned }
+	omni_tavern_forget = { VAR = omni_tavern_seer_card }
+	omni_tavern_forget = { VAR = omni_tavern_seer_card_1 }
+	omni_tavern_forget = { VAR = omni_tavern_seer_card_2 }
+	omni_tavern_forget = { VAR = omni_tavern_seer_card_3 }
+	omni_tavern_forget = { VAR = omni_tavern_seer_left_1 }
+	omni_tavern_forget = { VAR = omni_tavern_seer_left_2 }
+	omni_tavern_forget = { VAR = omni_tavern_seer_den }
+	omni_tavern_forget = { VAR = omni_tavern_seer_mood }
+	omni_tavern_forget = { VAR = omni_tavern_seer_who }
+}
+
+# Country scope. The year starts when the money changes hands, so opening the window again cannot draw again.
+omni_tavern_seer_pay = {
+	var:omni_tavern_guest = {
+		add_gold = -40
+		set_variable = { name = omni_tavern_seer_read days = 365 }
+	}
+	set_variable = { name = omni_tavern_seer_card_1 value = { integer_range = { min = 1 max = 18 } } }
+	set_variable = { name = omni_tavern_seer_card_2 value = var:omni_tavern_seer_card_1 }
+	set_variable = { name = omni_tavern_seer_card_3 value = var:omni_tavern_seer_card_1 }
+	while = {
+		limit = { var:omni_tavern_seer_card_2 = var:omni_tavern_seer_card_1 }
+		count = 50
+		set_variable = { name = omni_tavern_seer_card_2 value = { integer_range = { min = 1 max = 18 } } }
+	}
+	while = {
+		limit = {
+			OR = {
+				var:omni_tavern_seer_card_3 = var:omni_tavern_seer_card_1
+				var:omni_tavern_seer_card_3 = var:omni_tavern_seer_card_2
+			}
+		}
+		count = 50
+		set_variable = { name = omni_tavern_seer_card_3 value = { integer_range = { min = 1 max = 18 } } }
+	}
+	set_variable = { name = omni_tavern_seer_state value = 1 }
+}
+
+# Country scope. SLOT is the card picked, A and B are the two left on the table.
+omni_tavern_seer_pick = {
+	set_variable = { name = omni_tavern_seer_card value = var:omni_tavern_seer_card_$SLOT$ }
+	set_variable = { name = omni_tavern_seer_left_1 value = var:omni_tavern_seer_card_$A$ }
+	set_variable = { name = omni_tavern_seer_left_2 value = var:omni_tavern_seer_card_$B$ }
+	set_variable = { name = omni_tavern_seer_kind value = 3 }
+	if = {
+		limit = {
+			OR = {
+				var:omni_tavern_seer_card = 2
+				var:omni_tavern_seer_card = 3
+				var:omni_tavern_seer_card = 4
+				var:omni_tavern_seer_card = 5
+				var:omni_tavern_seer_card = 13
+				var:omni_tavern_seer_card = 14
+			}
+		}
+		set_variable = { name = omni_tavern_seer_kind value = 1 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				var:omni_tavern_seer_card = 7
+				var:omni_tavern_seer_card = 9
+				var:omni_tavern_seer_card = 10
+				var:omni_tavern_seer_card = 12
+				var:omni_tavern_seer_card = 15
+				var:omni_tavern_seer_card = 16
+			}
+		}
+		set_variable = { name = omni_tavern_seer_kind value = 2 }
+	}
+	# The Golden Wyrm knows where the dragon sleeps, if there is one.
+	if = {
+		limit = {
+			var:omni_tavern_seer_card = 1
+			exists = global_var:omni_dragon_den
+		}
+		set_variable = { name = omni_tavern_seer_den value = global_var:omni_dragon_den }
+	}
+	set_variable = { name = omni_tavern_seer_state value = 2 }
+}
+
+# Country scope. A bad card is paid to lie the other way up.
+omni_tavern_seer_turn = {
+	var:omni_tavern_guest = { add_gold = -80 }
+	change_variable = { name = omni_tavern_seer_card add = 100 }
+	set_variable = { name = omni_tavern_seer_turned value = 1 }
+}
+
+# Country scope. The card takes effect, by way of a hidden event on the visitor.
+omni_tavern_seer_take = {
+	if = {
+		limit = { omni_tavern_seer_guest_alive = yes }
+		save_scope_as = omni_tavern_seer_country
+		# The events that follow name the city.
+		if = {
+			limit = { has_variable = omni_tavern_site }
+			var:omni_tavern_site = { save_scope_as = omni_tavern_site }
+		}
+		var:omni_tavern_guest = {
+			save_scope_as = omni_tavern_seer_visitor
+			set_variable = { name = omni_tavern_seer_last value = scope:omni_tavern_seer_country.var:omni_tavern_seer_card days = 365 }
+			trigger_event = { id = omni_tavern_seer.1 }
+		}
+	}
+	set_variable = { name = omni_tavern_seer_state value = 3 }
+}
+
+# Character scope. Health never goes past 100.
+omni_tavern_seer_heal = {
+	add_health = {
+		value = 100
+		subtract = this.health
+		max = $UP_TO$
+		min = 0
+	}
+}
+
+# Character scope. The seer never kills anybody.
+omni_tavern_seer_hurt = {
+	if = {
+		limit = { health > 40 }
+		add_health = -$BY$
+	}
+}
+
+# Character scope. Never more than the purse holds.
+omni_tavern_seer_take_gold = {
+	if = {
+		limit = { wealth >= $UP_TO$ }
+		add_gold = -$UP_TO$
+	}
+	else_if = {
+		limit = { wealth > 0 }
+		add_gold = {
+			value = this.wealth
+			multiply = -1
+		}
+	}
+}
+
+# Character scope, with scope:omni_tavern_seer_visitor saved. The rest of the card arrives later, as an event for the country.
+omni_tavern_seer_follow = {
+	if = {
+		limit = { exists = employer }
+		employer = {
+			trigger_event = {
+				id = $EVENT$
+				days = { $FROM$ $TO$ }
+			}
+		}
+	}
+}
+
+# Character scope, from omni_tavern_seer.1. A ruler's card touches the country as well.
+omni_tavern_seer_apply = {
+	# The Golden Wyrm
+	if = {
+		limit = { var:omni_tavern_seer_last = 1 }
+		add_gold = 60
+		add_popularity = -5
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_wyrm duration = 365 } }
+		}
+	}
+	# The Winged Lady
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 2 }
+		add_popularity = 10
+		add_character_modifier = { name = omni_tavern_seer_lady duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_lady duration = 365 } }
+		}
+	}
+	# The Harvest
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 3 }
+		omni_tavern_seer_heal = { UP_TO = 10 }
+		add_popularity = 5
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_harvest duration = 365 } }
+		}
+	}
+	# The Open Chest
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 4 }
+		add_gold = 120
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_chest duration = 365 } }
+		}
+	}
+	# The Green Door
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 5 }
+		add_character_modifier = { name = omni_tavern_seer_door duration = 365 }
+		omni_tavern_seer_follow = { EVENT = omni_tavern_seer.10 FROM = 60 TO = 150 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_door duration = 365 } }
+		}
+	}
+	# The Red Sails
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 6 }
+		add_popularity = -5
+		omni_tavern_seer_follow = { EVENT = omni_tavern_seer.20 FROM = 60 TO = 150 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_sails duration = 365 } }
+		}
+	}
+	# The Hidden Knife
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 7 }
+		add_character_modifier = { name = omni_tavern_seer_knife duration = 365 }
+		omni_tavern_seer_follow = { EVENT = omni_tavern_seer.30 FROM = 30 TO = 90 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_knife duration = 365 } }
+		}
+	}
+	# The Empty Throne
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 8 }
+		add_character_modifier = { name = omni_tavern_seer_throne duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = {
+				add_political_influence = 25
+				add_stability = -3
+			}
+		}
+	}
+	# The Weaver
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 9 }
+		add_character_modifier = { name = omni_tavern_seer_weaver duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_weaver duration = 365 } }
+		}
+	}
+	# The Deep One
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 10 }
+		omni_tavern_seer_hurt = { BY = 10 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_deep duration = 365 } }
+		}
+	}
+	# The Barrow Guest
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 11 }
+		omni_tavern_seer_follow = { EVENT = omni_tavern_seer.40 FROM = 30 TO = 60 }
+	}
+	# The Angry Mountain
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 12 }
+		omni_tavern_seer_take_gold = { UP_TO = 40 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_mountain duration = 365 } }
+		}
+	}
+	# The Lighthouse
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 13 }
+		add_popularity = 5
+		add_character_modifier = { name = omni_tavern_seer_light duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_light duration = 365 } }
+		}
+	}
+	# The Old King
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 14 }
+		add_character_modifier = { name = omni_tavern_seer_king duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_stability = 5 }
+		}
+	}
+	# The Black Riders
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 15 }
+		add_character_modifier = { name = omni_tavern_seer_riders duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_riders duration = 365 } }
+		}
+	}
+	# The Torches
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 16 }
+		add_popularity = -10
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_torches duration = 365 } }
+		}
+	}
+	# The Last Candle
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 17 }
+		add_character_modifier = { name = omni_tavern_seer_candle duration = 365 }
+		omni_tavern_seer_hurt = { BY = 6 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_candle duration = 365 } }
+		}
+	}
+	# The Cold Moon
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 18 }
+		add_character_modifier = { name = omni_tavern_seer_moon duration = 365 }
+		if = {
+			limit = { is_ruler = yes exists = employer }
+			employer = { add_country_modifier = { name = omni_tavern_seer_realm_moon duration = 365 } }
+		}
+	}
+	# The Spoon
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 107 }
+		omni_tavern_seer_heal = { UP_TO = 3 }
+		add_popularity = -2
+	}
+	# The Knitter
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 109 }
+		add_character_modifier = { name = omni_tavern_seer_sleeves duration = 180 }
+	}
+	# The Fish Supper
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 110 }
+		omni_tavern_seer_heal = { UP_TO = 5 }
+		add_character_modifier = { name = omni_tavern_seer_fish duration = 90 }
+	}
+	# The Smoking Chimney
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 112 }
+		omni_tavern_seer_take_gold = { UP_TO = 10 }
+	}
+	# The Lost Horsemen
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 115 }
+		add_popularity = 3
+		add_character_modifier = { name = omni_tavern_seer_directions duration = 90 }
+	}
+	# The Lantern Parade
+	else_if = {
+		limit = { var:omni_tavern_seer_last = 116 }
+		add_popularity = 3
+		omni_tavern_seer_take_gold = { UP_TO = 10 }
+	}
+}

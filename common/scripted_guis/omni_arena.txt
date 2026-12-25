@@ -132,6 +132,15 @@ omni_arena_begin_button = {
 				trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 1 }
 			}
 			AND = {
+				has_variable = omni_arena_mode
+				trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 3 }
+			}
+			AND = {
+				has_variable = omni_arena_mode
+				trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 2 }
+				custom_tooltip = { text = omni_arena_spectate_poor_tt var:omni_arena_stake <= omni_arena_spectate_max_stake }
+			}
+			AND = {
 				var:omni_arena_fighter = { omni_arena_can_fight = yes omni_arena_strong_enough = yes }
 				custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= root.var:omni_arena_stake } }
 			}
@@ -179,7 +188,7 @@ omni_arena_spell_button = {
 	is_valid = {
 		var:omni_arena_fighter = { omni_character_is_eligible_caster = yes }
 		custom_tooltip = { text = omni_arena_wardens_tt omni_arena_spells_allowed = yes }
-		custom_tooltip = { text = omni_arena_one_spell_tt var:omni_arena_spell_used = 0 }
+		custom_tooltip = { text = omni_arena_one_spell_tt var:omni_arena_spell_used < 1 }
 		custom_tooltip = { text = omni_arena_needs_mana_tt var:omni_arena_fighter = { omni_can_afford_spell = { BASE = 25 } } }
 	}
 	effect = { hidden_effect = { omni_arena_cast = yes } }
@@ -198,7 +207,15 @@ omni_arena_spare_button = {
 	is_valid = {
 		omni_arena_at_verdict = yes
 	}
-	effect = { hidden_effect = { omni_arena_spare = yes } }
+	effect = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = omni_arena_mode var:omni_arena_mode = 3 }
+				omni_monster_spare = yes
+			}
+			else = { omni_arena_spare = yes }
+		}
+	}
 	ai_is_valid = { always = no }
 }
 omni_arena_kill_button = {
@@ -213,7 +230,15 @@ omni_arena_kill_button = {
 			custom_tooltip = { text = omni_arena_no_kings_tt var:omni_arena_foe = { is_ruler = no } }
 		}
 	}
-	effect = { hidden_effect = { omni_arena_kill = yes } }
+	effect = {
+		hidden_effect = {
+			if = {
+				limit = { has_variable = omni_arena_mode var:omni_arena_mode = 3 }
+				omni_monster_kill = yes
+			}
+			else = { omni_arena_kill = yes }
+		}
+	}
 	ai_is_valid = { always = no }
 }
 # The window can be closed before a fight, after one, or when somebody has died outside the ring.
@@ -230,5 +255,95 @@ omni_arena_close = {
 		}
 	}
 	effect = { hidden_effect = { omni_arena_clear = yes } }
+	ai_is_valid = { always = no }
+}
+
+# Spectator mode (omni_arena_mode = 2)
+omni_arena_spectate_pick_a = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes }
+	effect = { hidden_effect = { set_variable = { name = omni_arena_dive value = 0 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_pick_b = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes }
+	effect = { hidden_effect = { set_variable = { name = omni_arena_dive value = 1 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_reroll = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes }
+	effect = { hidden_effect = { trigger_event = { id = omni_arena.4 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_0 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake > 0 }
+	effect = { hidden_effect = { set_variable = { name = omni_arena_stake value = 0 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_m100 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake > 0 }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = -100 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_m25 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake > 0 }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = -25 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_m5 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake > 0 }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = -5 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_p5 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake < omni_arena_spectate_max_stake }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = 5 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_p25 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake < omni_arena_spectate_max_stake }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = 25 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_p100 = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake < omni_arena_spectate_max_stake }
+	effect = { hidden_effect = { omni_arena_spectate_stake_adjust = { DELTA = 100 } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_stake_max = {
+	scope = country
+	is_valid = { omni_arena_in_lobby = yes var:omni_arena_stake < omni_arena_spectate_max_stake }
+	effect = { hidden_effect = { set_variable = { name = omni_arena_stake value = omni_arena_spectate_max_stake } } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_next = {
+	scope = country
+	is_valid = { omni_arena_in_fight = yes }
+	effect = { hidden_effect = { omni_arena_spectate_exchange = yes } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_watch_all = {
+	scope = country
+	is_valid = { omni_arena_in_fight = yes }
+	effect = { hidden_effect = { omni_arena_spectate_finish = yes } }
+	ai_is_valid = { always = no }
+}
+omni_arena_spectate_another = {
+	scope = country
+	is_valid = {
+		has_variable = omni_arena_mode
+		var:omni_arena_mode = 2
+		var:omni_arena_stage = 4
+	}
+	effect = { hidden_effect = { trigger_event = { id = omni_arena.4 } } }
 	ai_is_valid = { always = no }
 }

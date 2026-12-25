@@ -1,0 +1,79 @@
+﻿# Character scope. Standing in SITE, or with a unit that is.
+omni_tavern_is_at = {
+	exists = $SITE$
+	is_alive = yes
+	prisoner = no
+	OR = {
+		AND = {
+			exists = location
+			location = { this = $SITE$ }
+		}
+		any_character_unit = { unit_location = { this = $SITE$ } }
+	}
+}
+
+# Country scope. The window can stay open while days go by, so this is asked again at every button.
+omni_tavern_guest_is_here = {
+	has_variable = omni_tavern_guest
+	has_variable = omni_tavern_site
+	trigger_if = {
+		limit = { has_variable = omni_tavern_guest has_variable = omni_tavern_site }
+		exists = var:omni_tavern_guest
+		var:omni_tavern_guest = { omni_tavern_is_at = { SITE = root.var:omni_tavern_site } }
+	}
+}
+
+# Country scope. The guest's own purse.
+omni_tavern_guest_has = {
+	has_variable = omni_tavern_guest
+	trigger_if = {
+		limit = { has_variable = omni_tavern_guest }
+		var:omni_tavern_guest = { wealth >= $GOLD$ }
+	}
+}
+
+# Country scope. Has the guest already had tonight's room?
+omni_tavern_guest_slept = {
+	has_variable = omni_tavern_guest
+	trigger_if = {
+		limit = { has_variable = omni_tavern_guest }
+		var:omni_tavern_guest = { has_variable = omni_tavern_rested }
+	}
+}
+
+omni_tavern_guest_hurt = {
+	has_variable = omni_tavern_guest
+	trigger_if = {
+		limit = { has_variable = omni_tavern_guest }
+		var:omni_tavern_guest = { health < 100 }
+	}
+}
+
+# Country scope. A hand is on the table and has to be played out before anything else.
+omni_tavern_hand_waiting = {
+	OR = {
+		omni_tavern_war_waiting = yes
+		omni_tavern_liar_waiting = yes
+		omni_tavern_siege_waiting = yes
+		omni_tavern_road_waiting = yes
+		omni_tavern_seer_waiting = yes
+	}
+}
+omni_tavern_war_waiting = {
+	has_variable = omni_tavern_cards
+	trigger_if = {
+		limit = { has_variable = omni_tavern_cards }
+		var:omni_tavern_cards = 3
+	}
+}
+
+# Country scope. The Tavern's building level opens the house: 1 has rooms, 2 has dice as well, 3 has the card tables and the seer.
+omni_tavern_level_is = {
+	has_variable = omni_tavern_site
+	trigger_if = {
+		limit = { has_variable = omni_tavern_site }
+		# Scripted guis and customizable localization load before the building triggers
+		# (num_of_<building>) exist, so read the count through its script value instead.
+		var:omni_tavern_site = { real_num_of_brewery_building >= $LEVEL$ }
+	}
+}

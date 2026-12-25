@@ -1,0 +1,281 @@
+﻿# The Long Road, the fourth card game of the tavern (omni_tavern_game = 4). Buttons: common/scripted_guis/omni_tavern_road.txt.
+# Seven cards make the road. The first is turned over once the stake is down, and each call says whether the next is higher or lower.
+# A right call raises the pot. A wrong call loses it, and so does a card of the same rank. The visitor may stop after any right call.
+#
+# The price of a call comes from the cards that are really left: 52 less the ones on the road, and how many of those would be right.
+# multiplier = left / right, less 0.3% for the house, rounded down to 0.01. The pot is rounded to whole gold after each call.
+# The seventh card adds a fifth of the stake. The house does not cover a pot above 25 times the stake, so it refuses such a call.
+# tools: scratch/tavern_road_sim.py counts every deal and every choice. Nothing beats +0.1% of the stake, and nothing loses more than 3.6%.
+#
+# omni_tavern_road_state: 0 nothing dealt, 1 on the road, 2 stopped and paid, 3 lost, 4 reached the end.
+# omni_tavern_road_at: cards on the road, 1 to 7. omni_tavern_road_route: which road, 1 to 3, for the names of the places.
+
+omni_tavern_road_open = {
+	set_variable = { name = omni_tavern_road_state value = 0 }
+	set_variable = { name = omni_tavern_road_at value = 0 }
+	set_variable = { name = omni_tavern_road_route value = { integer_range = { min = 1 max = 3 } } }
+	omni_tavern_road_zero = yes
+}
+
+# Country scope. Every number the panel shows, except the state and the route.
+omni_tavern_road_zero = {
+	set_variable = { name = omni_tavern_road_stake value = 0 }
+	set_variable = { name = omni_tavern_road_limit value = 0 }
+	set_variable = { name = omni_tavern_road_bonus value = 0 }
+	set_variable = { name = omni_tavern_road_pot value = 0 }
+	set_variable = { name = omni_tavern_road_paid value = 0 }
+	set_variable = { name = omni_tavern_road_rank value = 0 }
+	set_variable = { name = omni_tavern_road_last value = 0 }
+	set_variable = { name = omni_tavern_road_unseen value = 0 }
+	set_variable = { name = omni_tavern_road_hi value = 0 }
+	set_variable = { name = omni_tavern_road_lo value = 0 }
+	set_variable = { name = omni_tavern_road_mult_hi value = 0 }
+	set_variable = { name = omni_tavern_road_mult_lo value = 0 }
+	set_variable = { name = omni_tavern_road_pot_hi value = 0 }
+	set_variable = { name = omni_tavern_road_pot_lo value = 0 }
+	set_variable = { name = omni_tavern_road_chance_hi value = 0 }
+	set_variable = { name = omni_tavern_road_chance_lo value = 0 }
+	omni_tavern_road_zero_card = { SLOT = 1 }
+	omni_tavern_road_zero_card = { SLOT = 2 }
+	omni_tavern_road_zero_card = { SLOT = 3 }
+	omni_tavern_road_zero_card = { SLOT = 4 }
+	omni_tavern_road_zero_card = { SLOT = 5 }
+	omni_tavern_road_zero_card = { SLOT = 6 }
+	omni_tavern_road_zero_card = { SLOT = 7 }
+}
+
+omni_tavern_road_zero_card = {
+	set_variable = { name = omni_tavern_road_card_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_road_face_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_road_id_$SLOT$ value = 0 }
+}
+
+# Country scope. Walking out pays the pot if a call has been right. Before that the stake stays with the house,
+# or a bad first card could be thrown back for nothing. omni_tavern_net is left alone, because the visit is over.
+omni_tavern_road_clear = {
+	if = {
+		limit = {
+			omni_tavern_road_can_stop = yes
+			omni_tavern_road_guest_lives = yes
+		}
+		save_scope_as = omni_tavern_country
+		var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_road_pot }
+	}
+	omni_tavern_forget = { VAR = omni_tavern_road_state }
+	omni_tavern_forget = { VAR = omni_tavern_road_at }
+	omni_tavern_forget = { VAR = omni_tavern_road_route }
+	omni_tavern_forget = { VAR = omni_tavern_road_stake }
+	omni_tavern_forget = { VAR = omni_tavern_road_limit }
+	omni_tavern_forget = { VAR = omni_tavern_road_bonus }
+	omni_tavern_forget = { VAR = omni_tavern_road_pot }
+	omni_tavern_forget = { VAR = omni_tavern_road_gain }
+	omni_tavern_forget = { VAR = omni_tavern_road_paid }
+	omni_tavern_forget = { VAR = omni_tavern_road_rank }
+	omni_tavern_forget = { VAR = omni_tavern_road_last }
+	omni_tavern_forget = { VAR = omni_tavern_road_new }
+	omni_tavern_forget = { VAR = omni_tavern_road_new_suit }
+	omni_tavern_forget = { VAR = omni_tavern_road_new_id }
+	omni_tavern_forget = { VAR = omni_tavern_road_redraw }
+	omni_tavern_forget = { VAR = omni_tavern_road_unseen }
+	omni_tavern_forget = { VAR = omni_tavern_road_hi }
+	omni_tavern_forget = { VAR = omni_tavern_road_lo }
+	omni_tavern_forget = { VAR = omni_tavern_road_mult_hi }
+	omni_tavern_forget = { VAR = omni_tavern_road_mult_lo }
+	omni_tavern_forget = { VAR = omni_tavern_road_pot_hi }
+	omni_tavern_forget = { VAR = omni_tavern_road_pot_lo }
+	omni_tavern_forget = { VAR = omni_tavern_road_chance_hi }
+	omni_tavern_forget = { VAR = omni_tavern_road_chance_lo }
+	omni_tavern_road_forget_card = { SLOT = 1 }
+	omni_tavern_road_forget_card = { SLOT = 2 }
+	omni_tavern_road_forget_card = { SLOT = 3 }
+	omni_tavern_road_forget_card = { SLOT = 4 }
+	omni_tavern_road_forget_card = { SLOT = 5 }
+	omni_tavern_road_forget_card = { SLOT = 6 }
+	omni_tavern_road_forget_card = { SLOT = 7 }
+}
+
+omni_tavern_road_forget_card = {
+	omni_tavern_forget = { VAR = omni_tavern_road_card_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_road_face_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_road_id_$SLOT$ }
+}
+
+# Country scope. The stake goes down, and the first card is turned over.
+omni_tavern_road_set_out = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_road_zero = yes
+	set_variable = { name = omni_tavern_road_stake value = var:omni_tavern_stake }
+	set_variable = { name = omni_tavern_road_pot value = var:omni_tavern_stake }
+	set_variable = { name = omni_tavern_road_limit value = { value = var:omni_tavern_stake multiply = 25 } }
+	set_variable = { name = omni_tavern_road_bonus value = { value = var:omni_tavern_stake divide = 5 round = yes } }
+	set_variable = { name = omni_tavern_road_route value = { integer_range = { min = 1 max = 3 } } }
+	var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_road_stake multiply = -1 } }
+	set_variable = { name = omni_tavern_road_state value = 1 }
+	set_variable = { name = omni_tavern_road_at value = 0 }
+	omni_tavern_road_turn_card = yes
+	omni_tavern_road_price_calls = yes
+	omni_tavern_flip_parity = yes
+}
+
+# Country scope. Turns over the next card. Never one that is already on the road.
+omni_tavern_road_turn_card = {
+	set_variable = { name = omni_tavern_road_redraw value = 1 }
+	while = {
+		limit = { var:omni_tavern_road_redraw = 1 }
+		count = 50
+		set_variable = { name = omni_tavern_road_redraw value = 0 }
+		set_variable = { name = omni_tavern_road_new value = { integer_range = { min = 2 max = 14 } } }
+		set_variable = { name = omni_tavern_road_new_suit value = { integer_range = { min = 1 max = 4 } } }
+		set_variable = { name = omni_tavern_road_new_id value = var:omni_tavern_road_new }
+		change_variable = { name = omni_tavern_road_new_id multiply = 10 }
+		change_variable = { name = omni_tavern_road_new_id add = var:omni_tavern_road_new_suit }
+		if = {
+			limit = {
+				OR = {
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_1 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_2 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_3 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_4 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_5 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_6 }
+					0 = { value = var:omni_tavern_road_new_id subtract = var:omni_tavern_road_id_7 }
+				}
+			}
+			set_variable = { name = omni_tavern_road_redraw value = 1 }
+		}
+	}
+	set_variable = { name = omni_tavern_road_last value = var:omni_tavern_road_rank }
+	set_variable = { name = omni_tavern_road_rank value = var:omni_tavern_road_new }
+	change_variable = { name = omni_tavern_road_at add = 1 }
+	omni_tavern_road_lay_card = { SLOT = 1 }
+	omni_tavern_road_lay_card = { SLOT = 2 }
+	omni_tavern_road_lay_card = { SLOT = 3 }
+	omni_tavern_road_lay_card = { SLOT = 4 }
+	omni_tavern_road_lay_card = { SLOT = 5 }
+	omni_tavern_road_lay_card = { SLOT = 6 }
+	omni_tavern_road_lay_card = { SLOT = 7 }
+}
+
+# Lays the new card down if SLOT is where the road has got to.
+omni_tavern_road_lay_card = {
+	if = {
+		limit = { var:omni_tavern_road_at = $SLOT$ }
+		set_variable = { name = omni_tavern_road_card_$SLOT$ value = var:omni_tavern_road_new }
+		set_variable = { name = omni_tavern_road_id_$SLOT$ value = var:omni_tavern_road_new_id }
+		set_variable = { name = omni_tavern_road_face_$SLOT$ value = var:omni_tavern_road_new_suit }
+		if = {
+			limit = { var:omni_tavern_road_new >= 11 }
+			change_variable = { name = omni_tavern_road_face_$SLOT$ add = 4 }
+		}
+	}
+}
+
+# Country scope. Counts the cards that are left and prices both calls.
+omni_tavern_road_price_calls = {
+	set_variable = { name = omni_tavern_road_unseen value = { value = 52 subtract = var:omni_tavern_road_at } }
+	set_variable = { name = omni_tavern_road_hi value = { value = 14 subtract = var:omni_tavern_road_rank multiply = 4 } }
+	set_variable = { name = omni_tavern_road_lo value = { value = var:omni_tavern_road_rank subtract = 2 multiply = 4 } }
+	omni_tavern_road_count_card = { SLOT = 1 }
+	omni_tavern_road_count_card = { SLOT = 2 }
+	omni_tavern_road_count_card = { SLOT = 3 }
+	omni_tavern_road_count_card = { SLOT = 4 }
+	omni_tavern_road_count_card = { SLOT = 5 }
+	omni_tavern_road_count_card = { SLOT = 6 }
+	omni_tavern_road_price_call = { WAY = hi }
+	omni_tavern_road_price_call = { WAY = lo }
+}
+
+# A card on the road is no longer in the deck.
+omni_tavern_road_count_card = {
+	if = {
+		limit = { 0 < { value = var:omni_tavern_road_card_$SLOT$ subtract = var:omni_tavern_road_rank } }
+		change_variable = { name = omni_tavern_road_hi subtract = 1 }
+	}
+	else_if = {
+		limit = {
+			var:omni_tavern_road_card_$SLOT$ > 0
+			0 > { value = var:omni_tavern_road_card_$SLOT$ subtract = var:omni_tavern_road_rank }
+		}
+		change_variable = { name = omni_tavern_road_lo subtract = 1 }
+	}
+}
+
+omni_tavern_road_price_call = {
+	set_variable = { name = omni_tavern_road_mult_$WAY$ value = 0 }
+	set_variable = { name = omni_tavern_road_pot_$WAY$ value = 0 }
+	set_variable = { name = omni_tavern_road_chance_$WAY$ value = 0 }
+	if = {
+		limit = { var:omni_tavern_road_$WAY$ > 0 }
+		set_variable = { name = omni_tavern_road_mult_$WAY$ value = { value = var:omni_tavern_road_unseen multiply = 99.7 divide = var:omni_tavern_road_$WAY$ floor = yes } }
+		change_variable = { name = omni_tavern_road_mult_$WAY$ divide = 100 }
+		set_variable = { name = omni_tavern_road_pot_$WAY$ value = { value = var:omni_tavern_road_pot multiply = var:omni_tavern_road_mult_$WAY$ round = yes } }
+		set_variable = { name = omni_tavern_road_chance_$WAY$ value = { value = var:omni_tavern_road_$WAY$ multiply = 100 divide = var:omni_tavern_road_unseen round = yes } }
+	}
+}
+
+# Country scope. A call. The new pot is taken from the price on the button before the card is turned.
+omni_tavern_road_call_higher = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_road_turn_card = yes
+	if = {
+		limit = { 0 < { value = var:omni_tavern_road_rank subtract = var:omni_tavern_road_last } }
+		set_variable = { name = omni_tavern_road_pot value = var:omni_tavern_road_pot_hi }
+		omni_tavern_road_arrive = yes
+	}
+	else = { omni_tavern_road_lose = yes }
+	omni_tavern_flip_parity = yes
+}
+omni_tavern_road_call_lower = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_road_turn_card = yes
+	if = {
+		limit = { 0 > { value = var:omni_tavern_road_rank subtract = var:omni_tavern_road_last } }
+		set_variable = { name = omni_tavern_road_pot value = var:omni_tavern_road_pot_lo }
+		omni_tavern_road_arrive = yes
+	}
+	else = { omni_tavern_road_lose = yes }
+	omni_tavern_flip_parity = yes
+}
+
+omni_tavern_road_arrive = {
+	if = {
+		limit = { var:omni_tavern_road_at >= 7 }
+		change_variable = { name = omni_tavern_road_pot add = var:omni_tavern_road_bonus }
+		omni_tavern_road_pay = { STATE = 4 }
+	}
+	else = { omni_tavern_road_price_calls = yes }
+}
+
+omni_tavern_road_lose = {
+	set_variable = { name = omni_tavern_road_state value = 3 }
+	change_variable = { name = omni_tavern_net subtract = var:omni_tavern_road_stake }
+	omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_road_stake TABLE = 5 }
+}
+
+# Country scope. The stake left the purse at the start, so the whole pot goes back into it.
+omni_tavern_road_stop_here = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_road_pay = { STATE = 2 }
+	omni_tavern_flip_parity = yes
+}
+
+# With scope:omni_tavern_country saved.
+omni_tavern_road_pay = {
+	set_variable = { name = omni_tavern_road_state value = $STATE$ }
+	set_variable = { name = omni_tavern_road_paid value = var:omni_tavern_road_pot }
+	change_variable = { name = omni_tavern_net add = var:omni_tavern_road_paid }
+	change_variable = { name = omni_tavern_net subtract = var:omni_tavern_road_stake }
+	var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_road_paid }
+	set_variable = { name = omni_tavern_road_gain value = { value = var:omni_tavern_road_paid subtract = var:omni_tavern_road_stake } }
+	# The room cheers for the end of the road, or for a pot of twice the stake.
+	if = {
+		limit = {
+			OR = {
+				var:omni_tavern_road_state = 4
+				0 <= { value = var:omni_tavern_road_gain subtract = var:omni_tavern_road_stake }
+			}
+		}
+		omni_tavern_settle = { KIND = 3 AMOUNT = var:omni_tavern_road_gain TABLE = 5 }
+	}
+	else = { omni_tavern_settle = { KIND = 1 AMOUNT = var:omni_tavern_road_gain TABLE = 5 } }
+}

@@ -1,0 +1,262 @@
+﻿namespace = omni_monster
+
+# The fights themselves are played in gui/omni_arena.gui (omni_arena_mode = 3). The encounters that lead to them are
+# adventure.6100 and adventure.6130 to adventure.6137, and the hunting contracts adventure.60, .66 and .120, in events/omniluxia_adventure_events.txt.
+#   1 opens the window, 2 hands over loot, 3 clears away a foe, 10 carries the expedition on, 11 names who paid for a rescue
+#   90 to 97 are console tests: goblin, drow, dragon, orc, undead, lich, beast, dracolich
+
+# Hidden, on the country. If somebody is still in an arena at home, the fight waits a day at a time until they are done.
+omni_monster.1 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		scope:omni_monster_fighter = { is_alive = yes }
+		scope:omni_monster_foe = { is_alive = yes }
+	}
+
+	immediate = {
+		if = {
+			limit = { has_variable = omni_arena_stage }
+			trigger_event = { id = omni_monster.1 days = 1 }
+		}
+		else = { omni_monster_open = yes }
+	}
+}
+
+# Hidden, on the ruler, because generated items are handed to ROOT.
+omni_monster.2 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		scope:omni_arena_country = { has_variable = omni_arena_loot has_variable = omni_monster_kind }
+	}
+
+	immediate = {
+		if = {
+			limit = { scope:omni_arena_country = { var:omni_monster_kind = 1 } }
+			omni_monster_give_gear = { PEOPLE = goblin }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_monster_kind = 2 } }
+			omni_monster_give_gear = { PEOPLE = drow }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_monster_kind = 4 } }
+			omni_monster_give_gear = { PEOPLE = orcish }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_monster_kind = 5 } }
+			omni_monster_give_gear = { PEOPLE = dissolved }
+		}
+		else_if = {
+			limit = { scope:omni_arena_country = { var:omni_monster_kind = 6 } }
+			omni_monster_give_gear = { PEOPLE = dissolved_revant }
+			random = {
+				chance = 15
+				omni_guild_relic_grant_effect = yes
+			}
+		}
+		else = {
+			omni_monster_give_gear = { PEOPLE = red_draconic }
+			if = {
+				limit = { scope:omni_arena_country = { var:omni_monster_kind = 3 } }
+				give_character_an_item = { item_ID = item_dragon_slayer_spear }
+			}
+			else = { omni_guild_relic_grant_effect = yes }
+			if = {
+				# An expedition teaches one lasting lesson at most.
+				limit = { has_variable = adventure_province }
+				omni_adventure_gain_martial_effect = yes
+			}
+			else = { add_martial = 1 }
+		}
+	}
+}
+
+# Hidden, on the foe. Whoever ran away or was let go is not coming to live at our court.
+omni_monster.3 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		is_ruler = no
+		has_variable = omni_monster_kind
+	}
+
+	immediate = { death = { death_reason = death_battle } }
+}
+
+# Hidden, on the ruler, once the window has closed.
+omni_monster.10 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		has_variable = omni_monster_pending
+	}
+
+	immediate = {
+		remove_variable = omni_monster_pending
+		if = {
+			limit = { has_variable = adventure_province }
+			if = {
+				limit = { has_variable = omni_monster_points }
+				omni_adventure_add_score_effect = { VALUE = var:omni_monster_points }
+			}
+			if = {
+				limit = {
+					has_variable = omni_monster_fell
+					omni_adventure_party_has_any_trigger = yes
+				}
+				random = {
+					chance = 30
+					omni_adventure_risk_companion_wound_effect = yes
+					if = {
+						# If it was worse than a wound, adventure.6120 says so instead.
+						limit = { exists = scope:adv_hit scope:adv_hit = { is_alive = yes } }
+						trigger_event = { id = omni_monster.11 }
+					}
+				}
+			}
+			if = {
+				limit = { has_variable = omni_monster_next }
+				remove_variable = omni_monster_next
+				trigger_event = { id = adventure.500 }
+			}
+			else = { trigger_event = { id = adventure.6 } }
+		}
+		if = {
+			limit = { has_variable = omni_monster_points }
+			remove_variable = omni_monster_points
+		}
+		if = {
+			limit = { has_variable = omni_monster_fell }
+			remove_variable = omni_monster_fell
+		}
+	}
+}
+
+# On the ruler. One of the company was hurt getting them out.
+omni_monster.11 = {
+	type = character_event
+	title = omni_monster.11.t
+	desc = omni_monster.11.desc
+	picture = event_forest_rangers
+
+	left_portrait = ROOT
+	right_portrait = scope:adv_hit
+
+	trigger = { exists = scope:adv_hit }
+
+	option = {
+		name = omni_monster.11.a
+		custom_tooltip = omni_monster.11.a.tt
+		hidden_effect = {
+			scope:adv_hit = {
+				add_loyalty = omni_monster_rescue_loyalty
+				add_popularity = 5
+			}
+		}
+	}
+}
+
+# Console: event omni_monster.90. The ruler fights a goblin, with or without an expedition.
+omni_monster.90 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_goblin = { PLACE = 1 }
+			omni_monster_challenge = { KIND = goblin }
+		}
+	}
+}
+
+# Console: event omni_monster.91. A drow.
+omni_monster.91 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_drow = { PLACE = 3 }
+			omni_monster_challenge = { KIND = drow }
+		}
+	}
+}
+
+# Console: event omni_monster.92. The dragon.
+omni_monster.92 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_dragon = { PLACE = 2 }
+			omni_monster_challenge = { KIND = dragon }
+		}
+	}
+}
+
+# Console: event omni_monster.93. The orc.
+omni_monster.93 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_orc = { PLACE = 4 }
+			omni_monster_challenge = { KIND = orc }
+		}
+	}
+}
+
+# Console: event omni_monster.94. The undead.
+omni_monster.94 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_undead = { PLACE = 2 }
+			omni_monster_challenge = { KIND = undead }
+		}
+	}
+}
+
+# Console: event omni_monster.95. The lich.
+omni_monster.95 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_lich = { PLACE = 2 }
+			omni_monster_challenge = { KIND = lich }
+		}
+	}
+}
+
+# Console: event omni_monster.96. The beast.
+omni_monster.96 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_beast = { LOW = 10 HIGH = 12 HEALTH = 100 }
+			omni_monster_challenge = { KIND = beast }
+		}
+	}
+}
+
+# Console: event omni_monster.97. The dracolich.
+omni_monster.97 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		current_ruler = {
+			omni_monster_create_dracolich = { PLACE = 2 }
+			omni_monster_challenge = { KIND = dracolich }
+		}
+	}
+}

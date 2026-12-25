@@ -1,0 +1,628 @@
+﻿# The race. Everything here runs on a player's click. The player's country holds the state of the current visit.
+# Five runners, one for each racing house: 1 red, 2 blue, 3 green, 4 gold, 5 violet. When we ride, we take the fifth place.
+# Kinds: 1 horses, 2 camels, 3 chariots. Six legs: the break, a turn, a straight, a turn, a straight, the finish.
+# The odds and the balance were worked out by running the race some hundreds of thousands of times outside the game, so
+# change the numbers in omni_race_advance and omni_race_move_* together with omni_race_set_odds.
+
+omni_race_clear = {
+	omni_arena_forget = { VAR = omni_race_stage }
+	omni_arena_forget = { VAR = omni_race_mode }
+	omni_arena_forget = { VAR = omni_race_visitor }
+	omni_arena_forget = { VAR = omni_race_site }
+}
+
+omni_race_scopes = {
+	save_scope_as = omni_race_country
+	var:omni_race_visitor = { save_scope_as = omni_race_guest }
+}
+
+# Country scope. scope:omni_city_visitor has come to the track.
+omni_race_open = {
+	omni_race_clear = yes
+	scope:omni_city_visitor = {
+		if = {
+			limit = { exists = scope:omni_lists_test_city }
+			scope:omni_lists_test_city = { save_scope_as = omni_race_ground }
+		}
+		else_if = {
+			limit = {
+				exists = location
+				location = { has_building = circus_building }
+			}
+			location = { save_scope_as = omni_race_ground }
+		}
+		else = {
+			random_character_unit = {
+				limit = { unit_location = { has_building = circus_building } }
+				unit_location = { save_scope_as = omni_race_ground }
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_race_ground }
+		set_variable = { name = omni_race_visitor value = scope:omni_city_visitor }
+		set_variable = { name = omni_race_site value = scope:omni_race_ground }
+		set_variable = { name = omni_race_mode value = 1 }
+		set_variable = { name = omni_race_kind value = 1 }
+		set_variable = { name = omni_race_tier value = 1 }
+		if = {
+			limit = { scope:omni_race_ground = { num_of_circus_building >= 3 } }
+			set_variable = { name = omni_race_tier value = 3 }
+		}
+		else_if = {
+			limit = { scope:omni_race_ground = { num_of_circus_building >= 2 } }
+			set_variable = { name = omni_race_tier value = 2 }
+		}
+		scope:omni_city_visitor = {
+			if = {
+				limit = { NOT = { has_variable = omni_race_wins } }
+				set_variable = { name = omni_race_wins value = 0 }
+			}
+			if = {
+				limit = { NOT = { has_variable = omni_race_runs } }
+				set_variable = { name = omni_race_runs value = 0 }
+			}
+		}
+		omni_race_draw = yes
+	}
+}
+
+# Country scope. A new field and a clean slate.
+omni_race_draw = {
+	omni_race_scopes = yes
+	omni_arena_zero = { VAR = omni_race_stake }
+	omni_arena_zero = { VAR = omni_race_leg }
+	omni_arena_zero = { VAR = omni_race_best }
+	omni_arena_zero = { VAR = omni_race_own_note }
+	omni_arena_zero = { VAR = omni_race_target }
+	omni_arena_zero = { VAR = omni_race_fallen }
+	omni_arena_zero = { VAR = omni_race_place }
+	omni_arena_zero = { VAR = omni_race_purse }
+	omni_arena_zero = { VAR = omni_race_payout }
+	omni_arena_zero = { VAR = omni_race_prestige }
+	omni_arena_zero = { VAR = omni_lists_hurt }
+	omni_arena_zero = { VAR = omni_lists_wound }
+	set_variable = { name = omni_race_scene value = 1 }
+	set_variable = { name = omni_race_leader value = 1 }
+	set_variable = { name = omni_race_second value = 2 }
+	set_variable = { name = omni_race_last value = 5 }
+	set_variable = { name = omni_race_wind value = 100 }
+	# Fifteen names for each kind of race. A step that shares nothing with fifteen never lands on one twice.
+	set_variable = { name = omni_race_name_at value = { integer_range = { min = 1 max = 15 } } }
+	random_list = {
+		1 = { set_variable = { name = omni_race_name_step value = 1 } }
+		1 = { set_variable = { name = omni_race_name_step value = 2 } }
+		1 = { set_variable = { name = omni_race_name_step value = 4 } }
+		1 = { set_variable = { name = omni_race_name_step value = 7 } }
+		1 = { set_variable = { name = omni_race_name_step value = 8 } }
+	}
+	omni_race_enter = { LANE = 1 }
+	omni_race_enter = { LANE = 2 }
+	omni_race_enter = { LANE = 3 }
+	omni_race_enter = { LANE = 4 }
+	omni_race_enter = { LANE = 5 }
+	remove_variable = omni_race_name_at
+	remove_variable = omni_race_name_step
+	if = {
+		limit = { var:omni_race_mode = 2 }
+		set_variable = { name = omni_race_pick value = 5 }
+	}
+	else = { set_variable = { name = omni_race_pick value = 1 } }
+	omni_race_set_odds = yes
+	omni_race_find_body = yes
+	set_variable = { name = omni_race_stage value = 1 }
+}
+
+omni_race_enter = {
+	set_variable = { name = omni_race_speed_$LANE$ value = { integer_range = { min = 3 max = 9 } } }
+	set_variable = { name = omni_race_heart_$LANE$ value = { integer_range = { min = 3 max = 9 } } }
+	set_variable = { name = omni_race_habit_$LANE$ value = { integer_range = { min = 1 max = 3 } } }
+	set_variable = { name = omni_race_name_$LANE$ value = var:omni_race_name_at }
+	change_variable = { name = omni_race_name_at add = var:omni_race_name_step }
+	if = {
+		limit = { var:omni_race_name_at > 15 }
+		change_variable = { name = omni_race_name_at subtract = 15 }
+	}
+	omni_arena_zero = { VAR = omni_race_ground_$LANE$ }
+	omni_arena_zero = { VAR = omni_race_out_$LANE$ }
+	set_variable = { name = omni_race_rank_$LANE$ value = $LANE$ }
+	set_variable = { name = omni_race_slot_$LANE$ value = 7 }
+}
+
+# Country scope. The better runner wins far more often than the numbers suggest, so the weights are raised to the eighth power.
+# Measured over 60,000 races, a runner that these odds call one in five wins one in five. The bookmakers keep eight in a hundred.
+omni_race_set_odds = {
+	omni_race_weigh = { LANE = 1 }
+	omni_race_weigh = { LANE = 2 }
+	omni_race_weigh = { LANE = 3 }
+	omni_race_weigh = { LANE = 4 }
+	omni_race_weigh = { LANE = 5 }
+	set_variable = {
+		name = omni_race_all_weights
+		value = {
+			value = var:omni_race_weight_1
+			add = var:omni_race_weight_2
+			add = var:omni_race_weight_3
+			add = var:omni_race_weight_4
+			add = var:omni_race_weight_5
+		}
+	}
+	omni_race_price = { LANE = 1 }
+	omni_race_price = { LANE = 2 }
+	omni_race_price = { LANE = 3 }
+	omni_race_price = { LANE = 4 }
+	omni_race_price = { LANE = 5 }
+	remove_variable = omni_race_all_weights
+	# A rider with a head on their shoulders wins about twice as often as the mount would alone.
+	if = {
+		limit = { var:omni_race_mode = 2 }
+		set_variable = { name = omni_race_odds_5 value = { value = var:omni_race_odds_5 multiply = 0.36 min = 1.2 max = 12 } }
+	}
+}
+
+omni_race_weigh = {
+	set_variable = {
+		name = omni_race_weight_$LANE$
+		value = {
+			value = var:omni_race_speed_$LANE$
+			multiply = 0.06
+			add = { value = var:omni_race_heart_$LANE$ multiply = 0.03 }
+			add = 0.46
+		}
+	}
+	change_variable = { name = omni_race_weight_$LANE$ multiply = var:omni_race_weight_$LANE$ }
+	change_variable = { name = omni_race_weight_$LANE$ multiply = var:omni_race_weight_$LANE$ }
+	change_variable = { name = omni_race_weight_$LANE$ multiply = var:omni_race_weight_$LANE$ }
+}
+
+omni_race_price = {
+	set_variable = {
+		name = omni_race_odds_$LANE$
+		value = {
+			value = var:omni_race_all_weights
+			divide = var:omni_race_weight_$LANE$
+			multiply = 0.92
+			min = 1.1
+			max = 30
+		}
+	}
+	remove_variable = omni_race_weight_$LANE$
+}
+
+# Country scope. Which of five builds our own rider has in the window. Groups the arena's twenty models.
+omni_race_find_body = {
+	omni_arena_resolve_one_model = { CHAR = omni_race_guest VAR = omni_race_body }
+	if = {
+		# Elves
+		limit = { OR = { var:omni_race_body = 6 var:omni_race_body = 9 var:omni_race_body = 12 } }
+		set_variable = { name = omni_race_body value = 2 }
+	}
+	else_if = {
+		# Dwarves
+		limit = { OR = { var:omni_race_body = 3 var:omni_race_body = 11 } }
+		set_variable = { name = omni_race_body value = 3 }
+	}
+	else_if = {
+		# Orcs, goblins and golems
+		limit = { OR = { var:omni_race_body = 7 var:omni_race_body = 10 var:omni_race_body = 16 } }
+		set_variable = { name = omni_race_body value = 4 }
+	}
+	else_if = {
+		# Scales
+		limit = { OR = { var:omni_race_body = 5 var:omni_race_body = 19 } }
+		set_variable = { name = omni_race_body value = 5 }
+	}
+	else = { set_variable = { name = omni_race_body value = 1 } }
+}
+
+omni_race_add_stake = {
+	change_variable = { name = omni_race_stake add = $DELTA$ }
+	if = {
+		limit = { var:omni_race_stake < 0 }
+		set_variable = { name = omni_race_stake value = 0 }
+	}
+	if = {
+		limit = { var:omni_race_stake > omni_race_max_stake }
+		set_variable = { name = omni_race_stake value = omni_race_max_stake }
+	}
+}
+
+omni_race_begin = {
+	omni_race_scopes = yes
+	if = {
+		limit = { var:omni_race_stake > 0 }
+		scope:omni_race_guest = {
+			add_gold = { value = scope:omni_race_country.var:omni_race_stake multiply = -1 }
+		}
+	}
+	if = {
+		limit = { var:omni_race_mode = 2 }
+		scope:omni_race_guest = {
+			set_variable = { name = omni_arena_rest days = 15 }
+			change_variable = { name = omni_race_runs add = 1 }
+		}
+	}
+	set_variable = { name = omni_race_scene value = { value = var:omni_race_kind add = 1 } }
+	set_variable = { name = omni_race_stage value = 2 }
+}
+
+# ------------------------------------------------------------------------------
+# A leg
+# ------------------------------------------------------------------------------
+
+# Country scope. MOVE is ours: 0 none, 1 spur, 2 settle, 3 the rail, 4 shoulder.
+omni_race_run_leg = {
+	omni_race_scopes = yes
+	change_variable = { name = omni_race_leg add = 1 }
+	set_variable = { name = omni_race_old_leader value = var:omni_race_leader }
+	set_variable = { name = omni_race_own_note value = 0 }
+	set_variable = { name = omni_race_fallen value = 0 }
+	set_variable = { name = omni_race_move value = $MOVE$ }
+	omni_race_advance = { LANE = 1 }
+	omni_race_advance = { LANE = 2 }
+	omni_race_advance = { LANE = 3 }
+	omni_race_advance = { LANE = 4 }
+	omni_race_advance = { LANE = 5 }
+	if = {
+		limit = { var:omni_race_mode = 2 var:omni_race_out_5 = 0 }
+		change_variable = { name = omni_race_ground_5 add = omni_race_skill }
+		if = { limit = { var:omni_race_move = 1 } omni_race_move_spur = yes }
+		else_if = { limit = { var:omni_race_move = 2 } omni_race_move_settle = yes }
+		else_if = { limit = { var:omni_race_move = 3 } omni_race_move_rail = yes }
+		else_if = { limit = { var:omni_race_move = 4 } omni_race_move_shoulder = yes }
+	}
+	remove_variable = omni_race_move
+	omni_race_standings = yes
+	omni_race_tell_leg = yes
+	if = {
+		limit = { var:omni_race_leg >= 6 }
+		omni_race_settle = yes
+	}
+}
+
+omni_race_advance = {
+	set_variable = { name = omni_race_lane value = $LANE$ }
+	if = {
+		limit = { var:omni_race_out_$LANE$ = 0 }
+		change_variable = {
+			name = omni_race_ground_$LANE$
+			add = {
+				value = { integer_range = { min = 0 max = 2000 } }
+				divide = 100
+				add = 24
+				add = { value = var:omni_race_speed_$LANE$ multiply = 0.8 }
+			}
+		}
+		# Habits: 1 goes off fast and tires, 2 saves it for the end, 3 runs every leg the same. We decide our own.
+		if = {
+			limit = { NOT = { AND = { var:omni_race_mode = 2 var:omni_race_lane = 5 } } }
+			if = {
+				limit = {
+					OR = {
+						AND = { var:omni_race_habit_$LANE$ = 1 var:omni_race_leg <= 2 }
+						AND = { var:omni_race_habit_$LANE$ = 2 var:omni_race_leg >= 5 }
+					}
+				}
+				change_variable = { name = omni_race_ground_$LANE$ add = 4 }
+			}
+			else_if = {
+				limit = {
+					OR = {
+						AND = { var:omni_race_habit_$LANE$ = 2 var:omni_race_leg <= 2 }
+						AND = { var:omni_race_habit_$LANE$ = 1 var:omni_race_leg >= 5 }
+					}
+				}
+				change_variable = { name = omni_race_ground_$LANE$ subtract = 4 }
+			}
+			# The others race harder when there is a stranger in the field.
+			if = {
+				limit = { var:omni_race_mode = 2 }
+				change_variable = { name = omni_race_ground_$LANE$ add = 2 }
+			}
+		}
+		if = {
+			limit = { var:omni_race_leg >= 5 }
+			change_variable = {
+				name = omni_race_ground_$LANE$
+				add = { value = var:omni_race_heart_$LANE$ subtract = 6 multiply = 1.2 }
+			}
+		}
+		# Somebody always puts a foot wrong.
+		random = {
+			chance = 6
+			change_variable = { name = omni_race_ground_$LANE$ subtract = { integer_range = { min = 6 max = 12 } } }
+		}
+		if = {
+			limit = { var:omni_race_kind = 3 }
+			random = {
+				chance = 1
+				omni_race_wreck = { LANE = $LANE$ }
+			}
+		}
+	}
+}
+
+# A wrecked chariot is out of the reckoning, behind everything that still has its wheels.
+omni_race_wreck = {
+	set_variable = { name = omni_race_lane value = $LANE$ }
+	set_variable = { name = omni_race_out_$LANE$ value = 1 }
+	set_variable = { name = omni_race_fallen value = $LANE$ }
+	change_variable = { name = omni_race_ground_$LANE$ subtract = 1000 }
+	if = {
+		limit = { var:omni_race_mode = 2 var:omni_race_lane = 5 }
+		set_variable = { name = omni_race_own_note value = 9 }
+		scope:omni_race_guest = { save_scope_as = omni_lists_rider }
+		omni_lists_take_hurt = { LOW = 10 HIGH = 20 WOUND = 30 }
+	}
+}
+
+omni_race_spend = {
+	change_variable = { name = omni_race_wind subtract = $WIND$ }
+	if = {
+		limit = { var:omni_race_wind < 0 }
+		set_variable = { name = omni_race_wind value = 0 }
+	}
+}
+
+omni_race_move_spur = {
+	if = {
+		limit = { var:omni_race_wind >= 30 }
+		omni_race_spend = { WIND = 30 }
+		change_variable = { name = omni_race_ground_5 add = 6 }
+		set_variable = { name = omni_race_own_note value = 1 }
+	}
+	else = {
+		set_variable = { name = omni_race_wind value = 0 }
+		change_variable = { name = omni_race_ground_5 subtract = 5 }
+		set_variable = { name = omni_race_own_note value = 2 }
+	}
+}
+
+omni_race_move_settle = {
+	change_variable = { name = omni_race_ground_5 subtract = 3 }
+	change_variable = { name = omni_race_wind add = 15 }
+	if = {
+		limit = { var:omni_race_wind > 100 }
+		set_variable = { name = omni_race_wind value = 100 }
+	}
+	set_variable = { name = omni_race_own_note value = 3 }
+}
+
+omni_race_move_rail = {
+	omni_race_spend = { WIND = 8 }
+	random_list = {
+		15 = {
+			modifier = { factor = 1.6 var:omni_race_kind = 3 }
+			change_variable = { name = omni_race_ground_5 subtract = 10 }
+			set_variable = { name = omni_race_own_note value = 6 }
+			if = {
+				limit = { var:omni_race_kind = 3 }
+				random = {
+					chance = 25
+					omni_race_wreck = { LANE = 5 }
+				}
+			}
+		}
+		85 = {
+			if = {
+				limit = { OR = { var:omni_race_leg = 2 var:omni_race_leg = 4 } }
+				change_variable = { name = omni_race_ground_5 add = 5 }
+				set_variable = { name = omni_race_own_note value = 4 }
+			}
+			else = { set_variable = { name = omni_race_own_note value = 5 } }
+		}
+	}
+}
+
+# The nearest runner in front gets an elbow, a shoulder or a wheel.
+omni_race_move_shoulder = {
+	omni_race_spend = { WIND = 15 }
+	set_variable = { name = omni_race_target value = 0 }
+	set_variable = { name = omni_race_gap value = 5000 }
+	omni_race_look_at = { LANE = 1 }
+	omni_race_look_at = { LANE = 2 }
+	omni_race_look_at = { LANE = 3 }
+	omni_race_look_at = { LANE = 4 }
+	remove_variable = omni_race_gap
+	if = {
+		limit = { var:omni_race_target = 0 }
+		# Nobody in front by the time we got there.
+		set_variable = { name = omni_race_own_note value = 10 }
+	}
+	else = {
+		random_list = {
+			75 = {
+				change_variable = { name = omni_race_ground_5 add = 1 }
+				omni_race_push_back = { LANE = 1 }
+				omni_race_push_back = { LANE = 2 }
+				omni_race_push_back = { LANE = 3 }
+				omni_race_push_back = { LANE = 4 }
+				set_variable = { name = omni_race_own_note value = 7 }
+			}
+			25 = {
+				change_variable = { name = omni_race_ground_5 subtract = 7 }
+				set_variable = { name = omni_race_own_note value = 8 }
+			}
+		}
+	}
+}
+
+omni_race_look_at = {
+	if = {
+		limit = { var:omni_race_out_$LANE$ = 0 0 <= { value = var:omni_race_ground_$LANE$ subtract = var:omni_race_ground_5 } }
+		set_variable = {
+			name = omni_race_reach
+			value = { value = var:omni_race_ground_$LANE$ subtract = var:omni_race_ground_5 }
+		}
+		if = {
+			limit = { 0 > { value = var:omni_race_reach subtract = var:omni_race_gap } }
+			set_variable = { name = omni_race_gap value = var:omni_race_reach }
+			set_variable = { name = omni_race_target value = $LANE$ }
+		}
+		remove_variable = omni_race_reach
+	}
+}
+omni_race_push_back = {
+	if = {
+		limit = { var:omni_race_target = $LANE$ }
+		change_variable = { name = omni_race_ground_$LANE$ subtract = 8 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# Who is where
+# ------------------------------------------------------------------------------
+omni_race_standings = {
+	omni_race_rank = { LANE = 1 A = 2 AT = no B = 3 BT = no C = 4 CT = no D = 5 DT = no }
+	omni_race_rank = { LANE = 2 A = 1 AT = yes B = 3 BT = no C = 4 CT = no D = 5 DT = no }
+	omni_race_rank = { LANE = 3 A = 1 AT = yes B = 2 BT = yes C = 4 CT = no D = 5 DT = no }
+	omni_race_rank = { LANE = 4 A = 1 AT = yes B = 2 BT = yes C = 3 CT = yes D = 5 DT = no }
+	omni_race_rank = { LANE = 5 A = 1 AT = yes B = 2 BT = yes C = 3 CT = yes D = 4 DT = yes }
+	omni_race_place_on_track = { LANE = 1 }
+	omni_race_place_on_track = { LANE = 2 }
+	omni_race_place_on_track = { LANE = 3 }
+	omni_race_place_on_track = { LANE = 4 }
+	omni_race_place_on_track = { LANE = 5 }
+}
+
+# Level runners are placed in the order of their gates, so no two ever share a rank.
+omni_race_rank = {
+	set_variable = { name = omni_race_rank_$LANE$ value = 1 }
+	omni_race_rank_behind = { LANE = $LANE$ OTHER = $A$ LEVEL = $AT$ }
+	omni_race_rank_behind = { LANE = $LANE$ OTHER = $B$ LEVEL = $BT$ }
+	omni_race_rank_behind = { LANE = $LANE$ OTHER = $C$ LEVEL = $CT$ }
+	omni_race_rank_behind = { LANE = $LANE$ OTHER = $D$ LEVEL = $DT$ }
+	if = {
+		limit = { var:omni_race_rank_$LANE$ = 1 }
+		set_variable = { name = omni_race_leader value = $LANE$ }
+		set_variable = { name = omni_race_best value = var:omni_race_ground_$LANE$ }
+	}
+	else_if = {
+		limit = { var:omni_race_rank_$LANE$ = 2 }
+		set_variable = { name = omni_race_second value = $LANE$ }
+	}
+	else_if = {
+		limit = { var:omni_race_rank_$LANE$ = 5 }
+		set_variable = { name = omni_race_last value = $LANE$ }
+	}
+}
+omni_race_rank_behind = {
+	if = {
+		limit = {
+			OR = {
+				0 < { value = var:omni_race_ground_$OTHER$ subtract = var:omni_race_ground_$LANE$ }
+				AND = {
+					0 = { value = var:omni_race_ground_$OTHER$ subtract = var:omni_race_ground_$LANE$ }
+					always = $LEVEL$
+				}
+			}
+		}
+		change_variable = { name = omni_race_rank_$LANE$ add = 1 }
+	}
+}
+
+# Twenty-one places across the window. The leader moves up two of them each leg and is at the post after the sixth.
+omni_race_place_on_track = {
+	set_variable = {
+		name = omni_race_slot_$LANE$
+		value = {
+			value = var:omni_race_ground_$LANE$
+			subtract = var:omni_race_best
+			divide = 2.6
+			add = { value = var:omni_race_leg multiply = 2 add = 8 }
+			floor = yes
+			min = 0
+			max = 20
+		}
+	}
+}
+
+# What the caller shouts.
+omni_race_tell_leg = {
+	if = {
+		limit = { var:omni_race_fallen > 0 }
+		set_variable = { name = omni_race_scene value = { integer_range = { min = 71 max = 72 } } }
+	}
+	else_if = {
+		limit = {
+			var:omni_race_leg > 1
+			var:omni_race_leg < 6
+			NOT = { 0 = { value = var:omni_race_leader subtract = var:omni_race_old_leader } }
+		}
+		set_variable = { name = omni_race_scene value = { integer_range = { min = 81 max = 83 } } }
+	}
+	else = {
+		set_variable = {
+			name = omni_race_scene
+			value = {
+				value = var:omni_race_leg
+				multiply = 10
+				add = { integer_range = { min = 1 max = 2 } }
+			}
+		}
+	}
+	remove_variable = omni_race_old_leader
+}
+
+# ------------------------------------------------------------------------------
+# Past the post
+# ------------------------------------------------------------------------------
+omni_race_settle = {
+	if = { limit = { var:omni_race_pick = 1 } set_variable = { name = omni_race_place value = var:omni_race_rank_1 } }
+	else_if = { limit = { var:omni_race_pick = 2 } set_variable = { name = omni_race_place value = var:omni_race_rank_2 } }
+	else_if = { limit = { var:omni_race_pick = 3 } set_variable = { name = omni_race_place value = var:omni_race_rank_3 } }
+	else_if = { limit = { var:omni_race_pick = 4 } set_variable = { name = omni_race_place value = var:omni_race_rank_4 } }
+	else = { set_variable = { name = omni_race_place value = var:omni_race_rank_5 } }
+	if = {
+		limit = { var:omni_race_stake > 0 var:omni_race_place = 1 }
+		set_variable = { name = omni_race_payout value = omni_race_possible_payout }
+		scope:omni_race_guest = { add_gold = { value = scope:omni_race_country.var:omni_race_payout } }
+	}
+	if = {
+		limit = { var:omni_race_mode = 2 }
+		if = {
+			limit = { var:omni_race_place = 1 }
+			set_variable = { name = omni_race_purse value = omni_race_purse_full }
+			scope:omni_race_guest = { change_variable = { name = omni_race_wins add = 1 } }
+			if = {
+				limit = { var:omni_race_kind = 3 }
+				scope:omni_race_guest = { add_popularity = 5 }
+				omni_race_family_prestige = { POINTS = 20 }
+			}
+			else_if = {
+				limit = { var:omni_race_kind = 2 }
+				scope:omni_race_guest = { add_popularity = 3 }
+				omni_race_family_prestige = { POINTS = 10 }
+			}
+			else = {
+				scope:omni_race_guest = { add_popularity = 2 }
+				omni_race_family_prestige = { POINTS = 5 }
+			}
+		}
+		else_if = {
+			limit = { var:omni_race_place = 2 var:omni_race_out_5 = 0 }
+			set_variable = { name = omni_race_purse value = { value = omni_race_purse_full multiply = 0.3 round = yes } }
+		}
+		if = {
+			limit = { var:omni_race_purse > 0 }
+			scope:omni_race_guest = { add_gold = { value = scope:omni_race_country.var:omni_race_purse } }
+		}
+	}
+	set_variable = { name = omni_race_stage value = 3 }
+}
+
+omni_race_family_prestige = {
+	if = {
+		limit = { scope:omni_race_guest = { exists = family } }
+		set_variable = { name = omni_race_prestige value = $POINTS$ }
+		scope:omni_race_guest.family = { add_prestige = $POINTS$ }
+	}
+}
+
+omni_race_watch_all = {
+	while = {
+		limit = { var:omni_race_stage = 2 }
+		count = 6
+		omni_race_run_leg = { MOVE = 0 }
+	}
+}

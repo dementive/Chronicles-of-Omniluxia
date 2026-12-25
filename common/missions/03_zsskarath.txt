@@ -1,0 +1,349 @@
+﻿03_zsskarath = {
+    header = "lotr_tribal_reform_mission_headers"
+    icon = "egypt_3"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = Q00
+    }
+
+    abort = {}
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+    on_abort = {
+        custom_tooltip = general_mission_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    # Row 1: Opening Oath -> claims Q12's holding inside our home region (nw_r023_area_03) + adjacent Qadiir core (nw_r006_area_01, dist 156, 0 uncol!)
+    03_zsskarath_task_1 = {
+        icon = "task_political"
+        duration = 30
+        ai_chance = { factor = 10 }
+
+        allow = {
+            political_influence >= 15
+        }
+
+        on_completion = {
+            add_political_influence = -15
+            area:nw_r023_area_03 = {
+                add_provincial_claim_effect = yes
+            }
+            area:nw_r006_area_01 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_zsskarath.1
+        }
+    }
+
+    # Row 2 (4 tasks)
+    03_zsskarath_task_2 = {
+        icon = "task_battle"
+        requires = { 03_zsskarath_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        allow = {
+            manpower >= 4
+            treasury >= 50
+        }
+
+        on_completion = {
+            add_treasury = -50
+            add_manpower = -2
+            create_unit = {
+                navy = no
+                name = "Zsskarath Sun-Scales"
+                location = capital_scope
+                hidden_effect = {
+                    add_subunit = light_infantry
+                    add_subunit = light_infantry
+                    add_subunit = light_infantry
+                    add_subunit = heavy_infantry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_zsskarath.2
+        }
+    }
+
+    03_zsskarath_task_3 = {
+        icon = "task_conquest"
+        requires = { 03_zsskarath_task_1 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = nw_r023_area_03
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = nw_r023_area_03
+        }
+
+        on_completion = {
+            add_military_experience = 10
+            trigger_event = me_zsskarath.3
+        }
+    }
+
+    03_zsskarath_task_4 = {
+        icon = "task_economical"
+        requires = { 03_zsskarath_task_1 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 2331
+            }
+        }
+
+        allow = {
+            capital_scope = {
+                OR = {
+                    has_building = workshop_building
+                    has_building = commerce_building
+                }
+                has_no_ongoing_construction = yes
+            }
+        }
+
+        on_completion = {
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = zsskarath_sun_terraces_mod
+                    duration = -1
+                }
+            }
+            trigger_event = me_zsskarath.4
+        }
+    }
+
+    03_zsskarath_task_5 = {
+        icon = "task_religion"
+        requires = { 03_zsskarath_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        allow = {
+            political_influence >= 25
+            stability >= 40
+        }
+
+        on_completion = {
+            add_political_influence = -25
+            current_ruler = {
+                force_add_trait = zealous
+            }
+            trigger_event = me_zsskarath.5
+        }
+    }
+
+    # Row 3 (3 tasks): Break Qadiir & Unify Basin (claims reg_024 for nw_scale_march, dist 249!), Causeways, Jade Scale-Plate
+    03_zsskarath_task_6 = {
+        icon = "task_conquest"
+        requires = { 03_zsskarath_task_2 03_zsskarath_task_3 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_region = new_world_region_023
+                    province_id = 6805
+                }
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_region = new_world_region_023
+            owns_or_subject_owns = 6805
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            area:nw_r024_area_04 = {
+                add_provincial_claim_effect = yes
+            }
+            area:nw_r024_area_09 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_zsskarath.6
+        }
+    }
+
+    03_zsskarath_task_7 = {
+        icon = "task_atlas"
+        requires = { 03_zsskarath_task_4 03_zsskarath_task_5 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        allow = {
+            war = no
+            treasury >= 175
+        }
+
+        on_completion = {
+            add_treasury = -175
+            add_2_free_province_investments = yes
+            trigger_event = me_zsskarath.7
+        }
+    }
+
+    03_zsskarath_task_8 = {
+        icon = "task_apollo"
+        requires = { 03_zsskarath_task_5 }
+        duration = 180
+        ai_chance = { factor = 10 }
+
+        allow = {
+            treasury >= 225
+            capital_scope = {
+                civilization_value >= 30
+            }
+        }
+
+        on_completion = {
+            add_treasury = -225
+            create_country_treasure = {
+                key = "treasure_zsskarath_jade_scale"
+                icon = "treasure_architecture"
+                modifier = {
+                    local_defensive = 0.1
+                    local_manpower_modifier = 0.08
+                }
+            }
+            trigger_event = me_zsskarath.8
+        }
+    }
+
+    # Row 4 (3 tasks): Subdue Sarkhussh (Q38, 6376, dist 249, 0 uncol), Sun-Altar, Tribal Reform Crossroads
+    03_zsskarath_task_9 = {
+        icon = "task_expansion"
+        requires = { 03_zsskarath_task_6 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = nw_r024_area_04
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = nw_r024_area_04
+        }
+
+        on_completion = {
+            add_military_experience = 20
+            current_ruler = { add_popularity = 10 }
+            trigger_event = me_zsskarath.9
+        }
+    }
+
+    03_zsskarath_task_10 = {
+        icon = "task_happiness"
+        requires = { 03_zsskarath_task_6 03_zsskarath_task_7 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 2331
+            }
+        }
+
+        allow = {
+            capital_scope = {
+                civilization_value >= 35
+                has_building = forum_building
+                has_building = temple_building
+                has_no_ongoing_construction = yes
+            }
+        }
+
+        on_completion = {
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = zsskarath_sun_altar_mod
+                    duration = -1
+                }
+                add_building_level = temple_building
+            }
+            trigger_event = me_zsskarath.10
+        }
+    }
+
+    03_zsskarath_task_11 = {
+        icon = "task_diplomatic"
+        requires = { 03_zsskarath_task_7 03_zsskarath_task_8 }
+        duration = 120
+        ai_chance = { factor = 10 }
+
+        allow = {
+            military_experience >= 20
+            political_influence >= 35
+            stability >= 50
+        }
+
+        on_completion = {
+            add_political_influence = -35
+            add_military_experience = -10
+            trigger_event = me_zsskarath.11
+        }
+    }
+
+    # Row 5: Capstone -> Owns reg_023 + settled Scale March cores (nw_r024_area_04 & 09, 0 uncol!) and grants full reg_024 claims for nw_scale_march!
+    03_zsskarath_task_12 = {
+        icon = "task_heracles"
+        requires = { 03_zsskarath_task_9 03_zsskarath_task_10 03_zsskarath_task_11 }
+        final = yes
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_region = new_world_region_023
+                    is_in_area = nw_r024_area_04
+                    is_in_area = nw_r024_area_09
+                }
+            }
+        }
+
+        allow = {
+            war = no
+            stability >= 50
+            owns_or_subject_owns_region = new_world_region_023
+            owns_or_subject_owns_area = nw_r024_area_04
+            owns_or_subject_owns_area = nw_r024_area_09
+        }
+
+        on_completion = {
+            add_country_modifier = {
+                name = zsskarath_first_scale_dominion_mod
+                duration = -1
+            }
+            custom_tooltip = zsskarath_reg024_claims_tt
+            hidden_effect = {
+                region:new_world_region_024 = {
+                    every_region_province = { add_claim = root }
+                }
+            }
+            trigger_event = me_zsskarath.12
+        }
+    }
+}

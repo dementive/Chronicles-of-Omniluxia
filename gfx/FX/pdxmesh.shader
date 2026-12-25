@@ -444,6 +444,11 @@ PixelShader =
 
 				float3 Color = CalculateSunLighting( MaterialProps, LightingProps, EnvironmentMap );
 
+				#if defined( OMNI_GUI_LIT )
+					// GUI-rendered race/joust models: lift exposure and add a flat fill light so they read against the arena backdrop
+					Color = Color * 1.35f + Diffuse.rgb * 0.45f;
+				#endif
+
 				#if !defined( UNDERWATER ) && !defined( DISABLE_FOG_OF_WAR )
 					Color = ApplyFogOfWar( Color, Input.WorldSpacePos, FogOfWarAlpha );
 					float vFogFactor = min(CalculateDistanceFogFactor( Input.WorldSpacePos ),0.6);
@@ -540,6 +545,33 @@ Effect standardShadow
 	PixelShader = "PixelPdxMeshStandardShadow"
 
 	RasterizerState = ShadowRasterizerState
+}
+Effect omni_race_lit
+{
+	VertexShader = "VS_standard"
+	PixelShader = "PS_standard"
+	Defines = { "DISABLE_FOG_OF_WAR" "OMNI_GUI_LIT" }
+}
+Effect omni_race_litShadow
+{
+	VertexShader = "VertexPdxMeshStandardShadow"
+	PixelShader = "PixelPdxMeshStandardShadow"
+
+	RasterizerState = ShadowRasterizerState
+}
+Effect omni_race_lit_usercolor
+{
+	VertexShader = "VS_standard"
+	PixelShader = "PS_standard"
+	Defines = { "USER_COLOR" "DISABLE_FOG_OF_WAR" "OMNI_GUI_LIT" }
+}
+Effect omni_race_lit_usercolorShadow
+{
+	VertexShader = "VertexPdxMeshStandardShadow"
+	PixelShader = "PixelPdxMeshStandardShadow"
+
+	RasterizerState = ShadowRasterizerState
+	Defines = { "USER_COLOR" }
 }
 Effect standard_atlas
 {

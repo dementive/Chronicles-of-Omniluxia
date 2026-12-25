@@ -19,6 +19,7 @@ omni_armory_open = {
 		set_variable = { name = omni_armory_mode value = 0 }
 		set_variable = { name = omni_armory_char value = scope:omni_armory_char }
 		remove_variable = omni_armory_shop_host
+		remove_variable = omni_armory_market_site
 		remove_variable = omni_armory_shop_pick
 		remove_variable = omni_armory_shop_pick_item
 		remove_variable = omni_armory_shop_pick_src
@@ -68,6 +69,7 @@ omni_armory_close = {
 	remove_variable = omni_armory_open
 	remove_variable = omni_armory_mode
 	remove_variable = omni_armory_shop_host
+	remove_variable = omni_armory_market_site
 	remove_variable = omni_armory_shop_pick
 	remove_variable = omni_armory_shop_pick_item
 	remove_variable = omni_armory_shop_pick_src
@@ -201,18 +203,15 @@ omni_armory_open_market = {
 			clear_variable_list = omni_item_shop_stock_gen
 			remove_variable = omni_item_shop_open
 			remove_variable = omni_market_quality
-			if = {
-				limit = { exists = scope:omni_city_visitor }
-				scope:omni_city_visitor = { location = { save_scope_as = omni_item_market_province } }
-			}
-			else = { scope:omni_armory_char = { location = { save_scope_as = omni_item_market_province } } }
-			omni_build_item_shop_stock = yes
+			scope:omni_armory_char = { omni_save_visited_city = { BUILDING = commerce_building AS = omni_item_market_province } }
+			omni_open_market_shelf = yes
 			# Tutorial (Darinfur): ensure an affordable axe is always in stock
 			if = {
 				limit = {
 					exists = employer
 					employer = { tag = ROM is_tutorial_active = yes }
 					NOT = { has_item = { item_ID = item_axe } }
+					NOT = { is_target_in_variable_list = { name = omni_item_shop_stock target = flag:item_axe } }
 				}
 				add_to_variable_list = { name = omni_item_shop_stock target = flag:item_axe }
 			}
@@ -222,6 +221,8 @@ omni_armory_open_market = {
 		set_variable = { name = omni_armory_mode value = 1 }
 		set_variable = { name = omni_armory_char value = scope:omni_armory_char }
 		set_variable = { name = omni_armory_shop_host value = scope:omni_shop_host }
+		set_variable = { name = omni_armory_market_site value = scope:omni_item_market_province }
+		omni_armory_shop_load_haggles = yes
 		set_variable = { name = omni_armory_can_edit value = 1 }
 		set_variable = { name = omni_armory_tab value = 1 }
 		set_variable = { name = omni_armory_page value = 0 }
@@ -829,6 +830,7 @@ omni_armory_shop_confirm_buy = {
 		if = {
 			limit = { has_variable = omni_armory_shop_sold }
 			remove_variable = omni_armory_shop_sold
+			omni_armory_shop_take_off_shelf = yes
 			remove_variable = omni_armory_shop_pick
 			remove_variable = omni_armory_shop_pick_item
 			remove_variable = omni_armory_shop_pick_src
@@ -857,7 +859,7 @@ omni_armory_shop_pay_haggle = {
 	}
 }
 
-# COUNTRY scope. An item that has been haggled over keeps its price until the market is closed,
+# COUNTRY scope. An item that has been haggled over keeps its price until the market restocks,
 # so picking it again is not another try.
 omni_armory_shop_recall_haggle = {
 	omni_armory_shop_recall_haggle_result = { RESULT = 1 FACTOR = 0.75 }
@@ -975,6 +977,9 @@ omni_armory_shop_haggle = {
 				change_variable = { name = omni_armory_shop_pick_price multiply = 1.10 }
 			}
 		}
+		omni_armory_shop_store_haggle = { RESULT = 1 }
+		omni_armory_shop_store_haggle = { RESULT = 2 }
+		omni_armory_shop_store_haggle = { RESULT = 3 }
 		# Save delta = base - new_price (positive = refund on purchase, negative = extra charge)
 		set_variable = { name = omni_armory_shop_haggle_delta value = local_var:haggle_base }
 		change_variable = { name = omni_armory_shop_haggle_delta subtract = var:omni_armory_shop_pick_price }

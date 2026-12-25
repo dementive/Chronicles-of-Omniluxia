@@ -1,0 +1,1067 @@
+﻿namespace = omni_patron
+
+###########################################################################
+# Treasury Patronage outcome events (.1-.13), trait expiry (.98),
+# and pending-flag cleanup failsafe (.99).
+#
+# Rules:
+# - Each donation triggers AT MOST ONE standalone event 90-180 days later.
+# - Every event clears omni_patron_pending via omni_patron_end = yes.
+# - No event creates a treasury -> character gold path.
+# - No event yields a net treasury gain exceeding the donation itself.
+###########################################################################
+
+# .1 - The Thanks of the State (All governments, any tier)
+omni_patron.1 = {
+	type = country_event
+	title = omni_patron.1.t
+	desc = omni_patron.1.desc
+	picture = omni_event_scene_nazani_forum
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+		}
+	}
+
+	option = { # Public letter of gratitude
+		name = omni_patron.1.a
+		custom_tooltip = omni_patron.1.a.tt
+		ai_chance = { factor = 60 }
+		current_ruler = {
+			add_popularity = 3
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Quiet word of thanks
+		name = omni_patron.1.b
+		custom_tooltip = omni_patron.1.b.tt
+		ai_chance = { factor = 40 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = {
+				add_loyalty = omni_patron_donor_pleased
+			}
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .2 - Who Buys the Republic? (Republic, large tier)
+omni_patron.2 = {
+	type = country_event
+	title = omni_patron.2.t
+	desc = omni_patron.2.desc
+	picture = omni_event_scene_nazani_forum
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_senator
+	right_portrait = scope:omni_patron_donor
+
+	trigger = {
+		is_republic = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 56
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = stubborn
+				save_scope_as = omni_patron_senator
+			}
+		}
+	}
+
+	option = { # Say nothing
+		name = omni_patron.2.a
+		custom_tooltip = omni_patron.2.a.tt
+		ai_chance = { factor = 30 }
+		add_country_modifier = {
+			name = omni_patron_tyrannicide_mod
+			duration = 365
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Open the books to the Senate
+		name = omni_patron.2.b
+		custom_tooltip = omni_patron.2.b.tt
+		ai_chance = { factor = 50 }
+		add_treasury = -20
+		add_stability = 3
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Publicly refuse all honours
+		name = omni_patron.2.c
+		custom_tooltip = omni_patron.2.c.tt
+		ai_chance = { factor = 20 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .3 - A Dagger in the Forum (Republic, large tier)
+omni_patron.3 = {
+	type = country_event
+	title = omni_patron.3.t
+	desc = omni_patron.3.desc
+	picture = omni_event_scene_sum_khaya_harbor_unrest
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+	right_portrait = scope:omni_patron_zealot
+
+	trigger = {
+		is_republic = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 29
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = zealous
+				save_scope_as = omni_patron_zealot
+			}
+		}
+	}
+
+	option = { # Station guards
+		name = omni_patron.3.a
+		custom_tooltip = omni_patron.3.a.tt
+		ai_chance = { factor = 60 }
+		add_treasury = -30
+		add_stability = 2
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_execution } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Let the gods judge
+		name = omni_patron.3.b
+		custom_tooltip = omni_patron.3.b.tt
+		ai_chance = { factor = 15 }
+		hidden_effect = {
+			random_list = {
+				50 = {
+					add_stability = -2
+					if = {
+						limit = {
+							scope:omni_patron_donor = {
+								is_alive = yes
+								NOT = { has_trait = wounded }
+							}
+						}
+						scope:omni_patron_donor = { add_trait = wounded }
+					}
+				}
+				35 = {
+					if = {
+						limit = { scope:omni_patron_donor = { is_alive = yes } }
+						scope:omni_patron_donor = {
+							death = {
+								death_reason = death_murder
+								killer = scope:omni_patron_zealot
+							}
+						}
+					}
+					add_country_modifier = {
+						name = omni_patron_tyrannicide_mod
+						duration = 1095
+					}
+				}
+				15 = {
+					add_stability = 2
+				}
+			}
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Warn the donor privately
+		name = omni_patron.3.c
+		custom_tooltip = omni_patron.3.c.tt
+		ai_chance = { factor = 25 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = {
+				add_prominence = -15
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .4 - The Zealot in Chains (Republic, large tier)
+omni_patron.4 = {
+	type = country_event
+	title = omni_patron.4.t
+	desc = omni_patron.4.desc
+	picture = omni_event_scene_gaolers_market
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_zealot
+
+	trigger = {
+		is_republic = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 31
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = zealous
+				save_scope_as = omni_patron_zealot
+			}
+		}
+	}
+
+	option = { # Public trial
+		name = omni_patron.4.a
+		custom_tooltip = omni_patron.4.a.tt
+		ai_chance = { factor = 55 }
+		add_stability = 2
+		current_ruler = { add_popularity = 5 }
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_execution } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Quiet exile
+		name = omni_patron.4.b
+		custom_tooltip = omni_patron.4.b.tt
+		ai_chance = { factor = 30 }
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Pardon him to appease the mob
+		name = omni_patron.4.c
+		custom_tooltip = omni_patron.4.c.tt
+		ai_chance = { factor = 15 }
+		current_ruler = { add_popularity = 8 }
+		add_country_modifier = {
+			name = omni_patron_tyrannicide_mod
+			duration = 365
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .5 - Blood on the Marble (Republic, large tier)
+omni_patron.5 = {
+	type = country_event
+	title = omni_patron.5.t
+	desc = omni_patron.5.desc
+	picture = omni_event_scene_sum_khaya_harbor_unrest
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_zealot
+	right_portrait = scope:omni_patron_donor
+
+	trigger = {
+		is_republic = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 34
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = zealous
+				save_scope_as = omni_patron_zealot
+			}
+		}
+	}
+
+	option = { # Mourn publicly with the citizens
+		name = omni_patron.5.a
+		custom_tooltip = omni_patron.5.a.tt
+		ai_chance = { factor = 35 }
+		add_stability = -3
+		current_ruler = { add_popularity = 5 }
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Hunt the killer's circle
+		name = omni_patron.5.b
+		custom_tooltip = omni_patron.5.b.tt
+		ai_chance = { factor = 50 }
+		add_treasury = -25
+		add_stability = 3
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_execution } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Stay silent and let it pass
+		name = omni_patron.5.c
+		custom_tooltip = omni_patron.5.c.tt
+		ai_chance = { factor = 15 }
+		add_country_modifier = {
+			name = omni_patron_tyrannicide_mod
+			duration = 1095
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_zealot = { is_alive = yes } }
+				scope:omni_patron_zealot = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .6 - A Martyr to Liberty (Republic, medium or large tier)
+omni_patron.6 = {
+	type = country_event
+	title = omni_patron.6.t
+	desc = omni_patron.6.desc
+	picture = omni_event_scene_nazani_forum
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_senator
+
+	trigger = {
+		is_republic = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 38
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = silver_tongued
+				save_scope_as = omni_patron_senator
+			}
+		}
+	}
+
+	option = { # Ban the pamphlets
+		name = omni_patron.6.a
+		custom_tooltip = omni_patron.6.a.tt
+		ai_chance = { factor = 35 }
+		add_stability = 2
+		add_tyranny = 2
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Debate him in the forum
+		name = omni_patron.6.b
+		custom_tooltip = omni_patron.6.b.tt
+		ai_chance = { factor = 40 }
+		hidden_effect = {
+			random_list = {
+				50 = { current_ruler = { add_popularity = 4 } }
+				50 = {
+					add_country_modifier = {
+						name = omni_patron_tyrannicide_mod
+						duration = 365
+					}
+				}
+			}
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Buy his silence
+		name = omni_patron.6.c
+		custom_tooltip = omni_patron.6.c.tt
+		ai_chance = { factor = 25 }
+		add_treasury = -20
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_senator = { is_alive = yes } }
+				scope:omni_patron_senator = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .7 - The Price of a Gift (Monarchy, medium or large tier)
+omni_patron.7 = {
+	type = country_event
+	title = omni_patron.7.t
+	desc = omni_patron.7.desc
+	picture = omni_event_scene_nazani_palace
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+
+	trigger = {
+		is_monarchy = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			if = {
+				limit = {
+					any_character = {
+						is_alive = yes
+						is_ruler = no
+						is_adult = yes
+					}
+				}
+				random_character = {
+					limit = {
+						is_alive = yes
+						is_ruler = no
+						is_adult = yes
+					}
+					save_scope_as = omni_patron_rival
+				}
+			}
+		}
+	}
+
+	option = { # Grant a minor honour
+		name = omni_patron.7.a
+		custom_tooltip = omni_patron.7.a.tt
+		ai_chance = { factor = 40 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = { add_loyalty = omni_patron_donor_honored }
+		}
+		if = {
+			limit = {
+				exists = scope:omni_patron_rival
+				scope:omni_patron_rival = { is_alive = yes }
+			}
+			scope:omni_patron_rival = { add_loyalty = omni_patron_rival_jealous }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Refuse any favours
+		name = omni_patron.7.b
+		custom_tooltip = omni_patron.7.b.tt
+		ai_chance = { factor = 25 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = { add_loyalty = omni_patron_donor_offended }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Proclaim that gold buys no title
+		name = omni_patron.7.c
+		custom_tooltip = omni_patron.7.c.tt
+		ai_chance = { factor = 35 }
+		current_ruler = { add_popularity = 3 }
+		add_stability = 2
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .8 - A Gift Is a Debt (Tribal, all tiers)
+omni_patron.8 = {
+	type = country_event
+	title = omni_patron.8.t
+	desc = omni_patron.8.desc
+	picture = omni_event_scene_dengolo_stones
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+
+	trigger = {
+		is_tribal = yes
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+		}
+	}
+
+	option = { # Share gifts among the clan elders
+		name = omni_patron.8.a
+		custom_tooltip = omni_patron.8.a.tt
+		ai_chance = { factor = 45 }
+		add_treasury = -25
+		add_stability = 3
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Host a public feast
+		name = omni_patron.8.b
+		custom_tooltip = omni_patron.8.b.tt
+		ai_chance = { factor = 35 }
+		add_treasury = -20
+		current_ruler = { add_popularity = 5 }
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Reject the custom
+		name = omni_patron.8.c
+		custom_tooltip = omni_patron.8.c.tt
+		ai_chance = { factor = 20 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = { add_loyalty = omni_patron_donor_offended }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .9 - Dirty Money (All governments, medium/large, tavern net > 0)
+omni_patron.9 = {
+	type = country_event
+	title = omni_patron.9.t
+	desc = omni_patron.9.desc
+	picture = omni_event_scene_tariku_pyramids
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+		}
+	}
+
+	option = { # Purify it with a temple offering
+		name = omni_patron.9.a
+		custom_tooltip = omni_patron.9.a.tt
+		ai_chance = { factor = 55 }
+		add_treasury = -20
+		add_country_modifier = {
+			name = omni_patron_purified_mod
+			duration = 365
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Coin has no smell
+		name = omni_patron.9.b
+		custom_tooltip = omni_patron.9.b.tt
+		ai_chance = { factor = 25 }
+		add_stability = -2
+		add_country_modifier = {
+			name = omni_patron_unclean_coin_mod
+			duration = 365
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Set aside alms for the poor instead
+		name = omni_patron.9.c
+		custom_tooltip = omni_patron.9.c.tt
+		ai_chance = { factor = 20 }
+		add_treasury = -15
+		add_country_modifier = {
+			name = omni_patron_returned_mod
+			duration = 365
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .10 - The Skimmer (All governments, medium/large)
+omni_patron.10 = {
+	type = country_event
+	title = omni_patron.10.t
+	desc = omni_patron.10.desc
+	picture = omni_event_scene_gaolers_market
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_official
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 43
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = corrupt
+				save_scope_as = omni_patron_official
+			}
+		}
+	}
+
+	option = { # Order an investigation
+		name = omni_patron.10.a
+		custom_tooltip = omni_patron.10.a.tt
+		ai_chance = { factor = 60 }
+		add_treasury = -20
+		hidden_effect = {
+			random_list = {
+				60 = {
+					add_treasury = 30
+					add_stability = 2
+				}
+				40 = {
+					add_stability = -2
+				}
+			}
+			if = {
+				limit = { scope:omni_patron_official = { is_alive = yes } }
+				scope:omni_patron_official = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Look the other way
+		name = omni_patron.10.b
+		custom_tooltip = omni_patron.10.b.tt
+		ai_chance = { factor = 25 }
+		add_treasury = -15
+		add_country_modifier = {
+			name = omni_patron_corruption_mod
+			duration = 365
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_official = { is_alive = yes } }
+				scope:omni_patron_official = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Keep him close and promote him
+		name = omni_patron.10.c
+		custom_tooltip = omni_patron.10.c.tt
+		ai_chance = { factor = 15 }
+		add_treasury = -25
+		if = {
+			limit = { scope:omni_patron_official = { is_alive = yes } }
+			scope:omni_patron_official = { add_loyalty = omni_patron_official_promoted }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .11 - A Statue for the Benefactor (All governments, medium/large)
+omni_patron.11 = {
+	type = country_event
+	title = omni_patron.11.t
+	desc = omni_patron.11.desc
+	picture = omni_event_scene_nazani_forum
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+		}
+	}
+
+	option = { # Commission the statue
+		name = omni_patron.11.a
+		custom_tooltip = omni_patron.11.a.tt
+		ai_chance = { factor = 35 }
+		add_treasury = -20
+		current_ruler = { add_popularity = 5 }
+		add_country_modifier = {
+			name = omni_patron_monument_mod
+			duration = 1095
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Allow a modest plaque only
+		name = omni_patron.11.b
+		custom_tooltip = omni_patron.11.b.tt
+		ai_chance = { factor = 45 }
+		add_treasury = -10
+		current_ruler = { add_popularity = 2 }
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Refuse the monument
+		name = omni_patron.11.c
+		custom_tooltip = omni_patron.11.c.tt
+		ai_chance = { factor = 20 }
+		if = {
+			limit = { scope:omni_patron_donor = { is_alive = yes } }
+			scope:omni_patron_donor = { add_loyalty = omni_patron_donor_slighted }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+}
+
+# .12 - The Rival's Gift (All governments, medium/large)
+omni_patron.12 = {
+	type = country_event
+	title = omni_patron.12.t
+	desc = omni_patron.12.desc
+	picture = omni_event_scene_nazani_palace
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_donor
+	right_portrait = scope:omni_patron_rival
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 41
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = shrewd
+				save_scope_as = omni_patron_rival
+			}
+		}
+	}
+
+	option = { # Thank both benefactors
+		name = omni_patron.12.a
+		custom_tooltip = omni_patron.12.a.tt
+		ai_chance = { factor = 55 }
+		add_treasury = 25
+		add_stability = 2
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_rival = { is_alive = yes } }
+				scope:omni_patron_rival = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Encourage their rivalry
+		name = omni_patron.12.b
+		custom_tooltip = omni_patron.12.b.tt
+		ai_chance = { factor = 30 }
+		add_treasury = 20
+		if = {
+			limit = { scope:omni_patron_rival = { is_alive = yes } }
+			scope:omni_patron_rival = { add_loyalty = omni_patron_rival_jealous }
+		}
+		hidden_effect = { omni_patron_end = yes }
+	}
+
+	option = { # Accept quietly and move on
+		name = omni_patron.12.c
+		custom_tooltip = omni_patron.12.c.tt
+		ai_chance = { factor = 15 }
+		current_ruler = { add_popularity = 2 }
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_rival = { is_alive = yes } }
+				scope:omni_patron_rival = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .13 - The Foreign Purse (All governments, large tier)
+omni_patron.13 = {
+	type = country_event
+	title = omni_patron.13.t
+	desc = omni_patron.13.desc
+	picture = omni_event_scene_veddtunn_library_senate
+	left_portrait = current_ruler
+	right_portrait = scope:omni_patron_spymaster
+	right_portrait = scope:omni_patron_donor
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_variable = omni_patron_donor_ref
+					exists = var:omni_patron_donor_ref
+					var:omni_patron_donor_ref = { is_alive = yes }
+				}
+				var:omni_patron_donor_ref = { save_scope_as = omni_patron_donor }
+			}
+			else = {
+				current_ruler = { save_scope_as = omni_patron_donor }
+			}
+			create_character = {
+				age = 47
+				female = no
+				culture = root.culture
+				religion = root.religion
+				add_trait = suspicious
+				save_scope_as = omni_patron_spymaster
+			}
+		}
+	}
+
+	option = { # Investigate the mint marks
+		name = omni_patron.13.a
+		custom_tooltip = omni_patron.13.a.tt
+		ai_chance = { factor = 60 }
+		add_treasury = -20
+		hidden_effect = {
+			random_list = {
+				50 = { add_stability = 2 }
+				30 = {
+					add_country_modifier = {
+						name = omni_patron_foreign_spy_mod
+						duration = 365
+					}
+				}
+				20 = {
+					add_treasury = 25
+					add_stability = 1
+				}
+			}
+			if = {
+				limit = { scope:omni_patron_spymaster = { is_alive = yes } }
+				scope:omni_patron_spymaster = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+
+	option = { # Close the ledger and accept the gold
+		name = omni_patron.13.b
+		custom_tooltip = omni_patron.13.b.tt
+		ai_chance = { factor = 40 }
+		add_country_modifier = {
+			name = omni_patron_foreign_whisper_mod
+			duration = 365
+		}
+		hidden_effect = {
+			if = {
+				limit = { scope:omni_patron_spymaster = { is_alive = yes } }
+				scope:omni_patron_spymaster = { death = { death_reason = death_obscurity } }
+			}
+			omni_patron_end = yes
+		}
+	}
+}
+
+# .98 - Hidden temporary trait removal (366 days after donation).
+# Uses omni_patron_trait_active so re-donating refreshes the timer cleanly instead of stacking.
+omni_patron.98 = {
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+		has_trait = omni_patron_of_the_state_trait
+		NOT = { has_variable = omni_patron_trait_active }
+	}
+
+	immediate = {
+		remove_trait = omni_patron_of_the_state_trait
+	}
+}
+
+# .99 - Hidden cleanup failsafe if a delayed event never fired or the donor died.
+omni_patron.99 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = omni_patron_pending
+	}
+
+	immediate = {
+		omni_patron_end = yes
+	}
+}

@@ -1,0 +1,195 @@
+﻿# Treasury Patronage scripted effects
+
+# Country scope.
+# Arguments: TIER (1 = small, 2 = medium, 3 = large), AMOUNT (100 / 250 / 1000), POP (2 / 4 / 8).
+omni_patron_give = {
+	current_ruler = {
+		save_scope_as = omni_patron_donor
+		add_gold = {
+			value = $AMOUNT$
+			multiply = -1
+		}
+		add_popularity = $POP$
+
+		# Grant or refresh the temporary 1-year "Patron of the State" status trait.
+		if = {
+			limit = { NOT = { has_trait = omni_patron_of_the_state_trait } }
+			add_trait = omni_patron_of_the_state_trait
+		}
+		# Rolling expiry flag: re-donating extends the timer instead of letting an older .98 remove it early.
+		set_variable = { name = omni_patron_trait_active days = 365 }
+		trigger_event = { id = omni_patron.98 days = 366 }
+	}
+
+	add_treasury = {
+		value = $AMOUNT$
+		multiply = omni_patron_rate
+	}
+
+	if = {
+		limit = { has_variable = omni_patron_given_year }
+		change_variable = { name = omni_patron_given_year add = $AMOUNT$ }
+	}
+	else = {
+		set_variable = { name = omni_patron_given_year value = $AMOUNT$ }
+	}
+
+	set_variable = { name = omni_patron_cd days = 30 }
+	set_variable = { name = omni_patron_last_tier value = $TIER$ }
+
+	omni_patron_roll = yes
+}
+
+# Country scope, with scope:omni_patron_donor saved and omni_patron_last_tier set.
+# Fires AT MOST ONE standalone outcome event 90-180 days later.
+omni_patron_roll = {
+	if = {
+		limit = {
+			NOT = { has_variable = omni_patron_pending }
+			exists = scope:omni_patron_donor
+			scope:omni_patron_donor = { is_alive = yes }
+		}
+		# Save donor on the country for the delayed event and failsafe cleanup.
+		set_variable = { name = omni_patron_donor_ref value = scope:omni_patron_donor }
+
+		# Small tier (1): 10% chance.
+		if = {
+			limit = { var:omni_patron_last_tier = 1 }
+			random_list = {
+				90 = { remove_variable = omni_patron_donor_ref }
+				10 = {
+					set_variable = { name = omni_patron_pending days = 200 }
+					trigger_event = { id = omni_patron.99 days = 190 }
+					random_list = {
+						60 = { trigger_event = { id = omni_patron.1 days = { 90 180 } } }
+						40 = {
+							modifier = {
+								factor = 0
+								NOT = { is_tribal = yes }
+							}
+							trigger_event = { id = omni_patron.8 days = { 90 180 } }
+						}
+						40 = {
+							modifier = {
+								factor = 0
+								is_tribal = yes
+							}
+							trigger_event = { id = omni_patron.1 days = { 90 180 } }
+						}
+					}
+				}
+			}
+		}
+		# Medium tier (2): 15% chance.
+		else_if = {
+			limit = { var:omni_patron_last_tier = 2 }
+			random_list = {
+				85 = { remove_variable = omni_patron_donor_ref }
+				15 = {
+					set_variable = { name = omni_patron_pending days = 200 }
+					trigger_event = { id = omni_patron.99 days = 190 }
+					random_list = {
+						20 = { trigger_event = { id = omni_patron.1 days = { 90 180 } } }
+						20 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.6 days = { 90 180 } }
+						}
+						20 = {
+							modifier = { factor = 0 NOT = { is_monarchy = yes } }
+							trigger_event = { id = omni_patron.7 days = { 90 180 } }
+						}
+						20 = {
+							modifier = { factor = 0 NOT = { is_tribal = yes } }
+							trigger_event = { id = omni_patron.8 days = { 90 180 } }
+						}
+						15 = {
+							modifier = {
+								factor = 0
+								OR = {
+									NOT = { has_variable = omni_tavern_net }
+									var:omni_tavern_net <= 0
+								}
+							}
+							trigger_event = { id = omni_patron.9 days = { 90 180 } }
+						}
+						15 = { trigger_event = { id = omni_patron.10 days = { 90 180 } } }
+						15 = { trigger_event = { id = omni_patron.11 days = { 90 180 } } }
+						15 = { trigger_event = { id = omni_patron.12 days = { 90 180 } } }
+					}
+				}
+			}
+		}
+		# Large tier (3): 20% chance, full pool weighted by government type.
+		else_if = {
+			limit = { var:omni_patron_last_tier = 3 }
+			random_list = {
+				80 = { remove_variable = omni_patron_donor_ref }
+				20 = {
+					set_variable = { name = omni_patron_pending days = 200 }
+					trigger_event = { id = omni_patron.99 days = 190 }
+					random_list = {
+						10 = { trigger_event = { id = omni_patron.1 days = { 90 180 } } }
+						# Republic suspicion / zealot pool (.2-.6)
+						18 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.2 days = { 90 180 } }
+						}
+						14 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.3 days = { 90 180 } }
+						}
+						14 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.4 days = { 90 180 } }
+						}
+						10 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.5 days = { 90 180 } }
+						}
+						14 = {
+							modifier = { factor = 0 NOT = { is_republic = yes } }
+							trigger_event = { id = omni_patron.6 days = { 90 180 } }
+						}
+						# Monarchy
+						20 = {
+							modifier = { factor = 0 NOT = { is_monarchy = yes } }
+							trigger_event = { id = omni_patron.7 days = { 90 180 } }
+						}
+						# Tribal
+						20 = {
+							modifier = { factor = 0 NOT = { is_tribal = yes } }
+							trigger_event = { id = omni_patron.8 days = { 90 180 } }
+						}
+						# General pool
+						12 = {
+							modifier = {
+								factor = 0
+								OR = {
+									NOT = { has_variable = omni_tavern_net }
+									var:omni_tavern_net <= 0
+								}
+							}
+							trigger_event = { id = omni_patron.9 days = { 90 180 } }
+						}
+						12 = { trigger_event = { id = omni_patron.10 days = { 90 180 } } }
+						12 = { trigger_event = { id = omni_patron.11 days = { 90 180 } } }
+						12 = { trigger_event = { id = omni_patron.12 days = { 90 180 } } }
+						12 = { trigger_event = { id = omni_patron.13 days = { 90 180 } } }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope: clears pending flag and stored donor reference after an event resolves.
+omni_patron_end = {
+	if = {
+		limit = { has_variable = omni_patron_pending }
+		remove_variable = omni_patron_pending
+	}
+	if = {
+		limit = { has_variable = omni_patron_donor_ref }
+		remove_variable = omni_patron_donor_ref
+	}
+}

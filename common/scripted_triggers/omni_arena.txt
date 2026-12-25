@@ -70,7 +70,71 @@ omni_arena_resident_ok = {
 	exists = employer
 }
 
-# Character scope. $FOE$ is a character.
+# Character scope. Fit to stay in an arena's stable (omni_arena_fill_stable).
+omni_arena_stable_ok = {
+	omni_arena_resident_ok = yes
+	is_ruler = no
+	age < 56
+	omni_arena_has_severe_illness = no
+}
+
+# Character scope. Somebody from the city owner's court who might take a turn on the sand. Commanders and governors are
+# away, and the arena's own fighters are drawn from the stable instead.
+omni_arena_court_ok = {
+	omni_arena_can_fight = yes
+	is_ruler = no
+	is_general = no
+	is_admiral = no
+	is_governor = no
+	is_pregnant = no
+	age < 60
+	health >= 25
+	omni_arena_has_severe_illness = no
+	NOT = { has_variable = omni_arena_resident }
+	NOT = { this = scope:omni_arena_watcher }
+}
+
+# Character scope, while a pair is being drawn.
+omni_arena_not_seated = {
+	NOT = {
+		AND = {
+			exists = scope:omni_arena_a
+			this = scope:omni_arena_a
+		}
+	}
+}
+omni_arena_new_face = {
+	omni_arena_not_seated = yes
+	NOR = {
+		AND = {
+			exists = scope:omni_arena_last_a
+			this = scope:omni_arena_last_a
+		}
+		AND = {
+			exists = scope:omni_arena_last_b
+			this = scope:omni_arena_last_b
+		}
+	}
+}
+omni_arena_fair_match = {
+	martial >= scope:omni_arena_country.var:omni_arena_match_low
+	martial <= scope:omni_arena_country.var:omni_arena_match_high
+}
+
+# Character scope. Does anybody else in this arena's stable already go by that name?
+omni_arena_name_free = {
+	NOT = {
+		scope:omni_arena_ground = {
+			any_in_list = {
+				variable = omni_arena_stable
+				has_variable = omni_arena_name_id
+				var:omni_arena_name_id = $ID$
+			}
+		}
+	}
+}
+
+# Character scope. $FOE$ is a character. 6 to 8 are teeth and claws: a spear has the better of a dragon (6) or a beast (7), and an axe of a dracolich (8).
 omni_arena_better_weapon_than = {
 	OR = {
 		AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 2 } }
@@ -78,6 +142,8 @@ omni_arena_better_weapon_than = {
 		AND = { var:omni_arena_weapon = 3 $FOE$ = { var:omni_arena_weapon = 4 } }
 		AND = { var:omni_arena_weapon = 4 $FOE$ = { var:omni_arena_weapon = 1 } }
 		AND = { var:omni_arena_weapon < 5 $FOE$ = { var:omni_arena_weapon = 5 } }
+		AND = { var:omni_arena_weapon = 2 $FOE$ = { OR = { var:omni_arena_weapon = 6 var:omni_arena_weapon = 7 } } }
+		AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 8 } }
 	}
 }
 
@@ -126,12 +192,18 @@ omni_arena_at_verdict = {
 	}
 }
 
-# The wardens only allow spells where somebody nearby could put a stop to one.
+# The wardens only allow spells where somebody nearby could put a stop to one. There are no wardens on an expedition.
 omni_arena_spells_allowed = {
-	var:omni_arena_site = {
-		OR = {
-			has_building = magic_academy_building
-			has_building = mage_tower_building
+	OR = {
+		AND = {
+			has_variable = omni_arena_mode
+			trigger_if = { limit = { has_variable = omni_arena_mode } var:omni_arena_mode = 3 }
+		}
+		var:omni_arena_site = {
+			OR = {
+				has_building = magic_academy_building
+				has_building = mage_tower_building
+			}
 		}
 	}
 }

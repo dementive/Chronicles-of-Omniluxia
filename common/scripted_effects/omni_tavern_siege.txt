@@ -1,0 +1,327 @@
+﻿# Siege, the third card game of the tavern (omni_tavern_game = 3). Buttons: common/scripted_guis/omni_tavern_siege.txt.
+# Five cards hold the wall, and the house attacks up to four times. The attack is the card's rank, plus 2 for every assault before it.
+#   A card as high as the attack holds, and rests through the next assault.
+#   A lower card of the attacker's suit stops it and is lost.
+#   When no card that is ready can do either, the wall falls and the stake is gone.
+# Every assault survived puts 40% of the stake in the pot, so all four pay 160%. After any of them the visitor may march out with the pot.
+# scratch/tavern_siege_sim.py solves it: perfect play is worth +0.2% of the stake, following the odds in the window about -4%.
+#
+# omni_tavern_siege_state: 0 nothing dealt, 1 an attack is waiting for an answer, 2 stopped, and the visitor may hold or march out,
+#   3 marched out, 4 all four stopped, 5 the wall fell.
+# Slots 1 to 5 are the wall, 6 is the attacker, 7 to 9 the attackers already beaten, 10 a copy of the last defender for its name.
+# omni_tavern_siege_post_N: 1 ready, 2 resting, 3 lost, 0 no card.
+
+omni_tavern_siege_open = {
+	omni_tavern_siege_zero = yes
+}
+
+# Country scope. Every number the panel reads.
+omni_tavern_siege_zero = {
+	set_variable = { name = omni_tavern_siege_state value = 0 }
+	set_variable = { name = omni_tavern_siege_n value = 0 }
+	set_variable = { name = omni_tavern_siege_round value = 0 }
+	set_variable = { name = omni_tavern_siege_step value = 0 }
+	set_variable = { name = omni_tavern_siege_pot value = 0 }
+	set_variable = { name = omni_tavern_siege_next value = 0 }
+	set_variable = { name = omni_tavern_siege_played value = 0 }
+	set_variable = { name = omni_tavern_siege_power value = 0 }
+	set_variable = { name = omni_tavern_siege_plus value = 0 }
+	set_variable = { name = omni_tavern_siege_deed value = 0 }
+	set_variable = { name = omni_tavern_siege_top value = 0 }
+	set_variable = { name = omni_tavern_siege_left value = 0 }
+	set_variable = { name = omni_tavern_siege_bad value = 0 }
+	set_variable = { name = omni_tavern_siege_risk value = 0 }
+	set_variable = { name = omni_tavern_siege_redraw value = 0 }
+	set_variable = { name = omni_tavern_siege_spare value = 0 }
+	omni_tavern_siege_zero_card = { SLOT = 1 }
+	omni_tavern_siege_zero_card = { SLOT = 2 }
+	omni_tavern_siege_zero_card = { SLOT = 3 }
+	omni_tavern_siege_zero_card = { SLOT = 4 }
+	omni_tavern_siege_zero_card = { SLOT = 5 }
+	omni_tavern_siege_zero_card = { SLOT = 6 }
+	omni_tavern_siege_zero_card = { SLOT = 7 }
+	omni_tavern_siege_zero_card = { SLOT = 8 }
+	omni_tavern_siege_zero_card = { SLOT = 9 }
+	omni_tavern_siege_zero_card = { SLOT = 10 }
+	set_variable = { name = omni_tavern_siege_post_1 value = 0 }
+	set_variable = { name = omni_tavern_siege_post_2 value = 0 }
+	set_variable = { name = omni_tavern_siege_post_3 value = 0 }
+	set_variable = { name = omni_tavern_siege_post_4 value = 0 }
+	set_variable = { name = omni_tavern_siege_post_5 value = 0 }
+}
+
+omni_tavern_siege_zero_card = {
+	set_variable = { name = omni_tavern_siege_card_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_siege_suit_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_siege_face_$SLOT$ value = 0 }
+	set_variable = { name = omni_tavern_siege_id_$SLOT$ value = 0 }
+}
+
+omni_tavern_siege_copy_card = {
+	set_variable = { name = omni_tavern_siege_card_$TO$ value = var:omni_tavern_siege_card_$FROM$ }
+	set_variable = { name = omni_tavern_siege_suit_$TO$ value = var:omni_tavern_siege_suit_$FROM$ }
+	set_variable = { name = omni_tavern_siege_face_$TO$ value = var:omni_tavern_siege_face_$FROM$ }
+	set_variable = { name = omni_tavern_siege_id_$TO$ value = var:omni_tavern_siege_id_$FROM$ }
+}
+
+# Country scope. Walking out pays the pot when the last attack has been answered. While one is waiting, the stake is lost,
+# or a hopeless attack could be dodged. omni_tavern_net is left alone, because the visit is over.
+omni_tavern_siege_clear = {
+	if = {
+		limit = {
+			omni_tavern_siege_can_march = yes
+			omni_tavern_siege_guest_lives = yes
+		}
+		save_scope_as = omni_tavern_country
+		var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_siege_pot }
+	}
+	omni_tavern_forget = { VAR = omni_tavern_siege_state }
+	omni_tavern_forget = { VAR = omni_tavern_siege_n }
+	omni_tavern_forget = { VAR = omni_tavern_siege_round }
+	omni_tavern_forget = { VAR = omni_tavern_siege_step }
+	omni_tavern_forget = { VAR = omni_tavern_siege_pot }
+	omni_tavern_forget = { VAR = omni_tavern_siege_gain }
+	omni_tavern_forget = { VAR = omni_tavern_siege_next }
+	omni_tavern_forget = { VAR = omni_tavern_siege_played }
+	omni_tavern_forget = { VAR = omni_tavern_siege_power }
+	omni_tavern_forget = { VAR = omni_tavern_siege_plus }
+	omni_tavern_forget = { VAR = omni_tavern_siege_deed }
+	omni_tavern_forget = { VAR = omni_tavern_siege_top }
+	omni_tavern_forget = { VAR = omni_tavern_siege_left }
+	omni_tavern_forget = { VAR = omni_tavern_siege_bad }
+	omni_tavern_forget = { VAR = omni_tavern_siege_risk }
+	omni_tavern_forget = { VAR = omni_tavern_siege_redraw }
+	omni_tavern_forget = { VAR = omni_tavern_siege_spare }
+	omni_tavern_siege_forget_card = { SLOT = 1 }
+	omni_tavern_siege_forget_card = { SLOT = 2 }
+	omni_tavern_siege_forget_card = { SLOT = 3 }
+	omni_tavern_siege_forget_card = { SLOT = 4 }
+	omni_tavern_siege_forget_card = { SLOT = 5 }
+	omni_tavern_siege_forget_card = { SLOT = 6 }
+	omni_tavern_siege_forget_card = { SLOT = 7 }
+	omni_tavern_siege_forget_card = { SLOT = 8 }
+	omni_tavern_siege_forget_card = { SLOT = 9 }
+	omni_tavern_siege_forget_card = { SLOT = 10 }
+	omni_tavern_forget = { VAR = omni_tavern_siege_post_1 }
+	omni_tavern_forget = { VAR = omni_tavern_siege_post_2 }
+	omni_tavern_forget = { VAR = omni_tavern_siege_post_3 }
+	omni_tavern_forget = { VAR = omni_tavern_siege_post_4 }
+	omni_tavern_forget = { VAR = omni_tavern_siege_post_5 }
+}
+
+omni_tavern_siege_forget_card = {
+	omni_tavern_forget = { VAR = omni_tavern_siege_card_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_siege_suit_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_siege_face_$SLOT$ }
+	omni_tavern_forget = { VAR = omni_tavern_siege_id_$SLOT$ }
+}
+
+# Country scope. The stake goes down, the wall goes up, and the first attack comes.
+omni_tavern_siege_begin = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_siege_zero = yes
+	set_variable = { name = omni_tavern_siege_played value = var:omni_tavern_stake }
+	set_variable = { name = omni_tavern_siege_step value = { value = var:omni_tavern_stake multiply = 0.4 round = yes } }
+	set_variable = { name = omni_tavern_siege_next value = var:omni_tavern_siege_step }
+	var:omni_tavern_guest = { add_gold = { value = scope:omni_tavern_country.var:omni_tavern_siege_played multiply = -1 } }
+	omni_tavern_siege_deal_card = { SLOT = 1 }
+	omni_tavern_siege_deal_card = { SLOT = 2 }
+	omni_tavern_siege_deal_card = { SLOT = 3 }
+	omni_tavern_siege_deal_card = { SLOT = 4 }
+	omni_tavern_siege_deal_card = { SLOT = 5 }
+	set_variable = { name = omni_tavern_siege_post_1 value = 1 }
+	set_variable = { name = omni_tavern_siege_post_2 value = 1 }
+	set_variable = { name = omni_tavern_siege_post_3 value = 1 }
+	set_variable = { name = omni_tavern_siege_post_4 value = 1 }
+	set_variable = { name = omni_tavern_siege_post_5 value = 1 }
+	omni_tavern_siege_attack = yes
+}
+
+# Country scope. One deck: never a card that has been seen in this hand.
+omni_tavern_siege_deal_card = {
+	omni_tavern_siege_zero_card = { SLOT = $SLOT$ }
+	set_variable = { name = omni_tavern_siege_redraw value = 1 }
+	while = {
+		limit = { var:omni_tavern_siege_redraw = 1 }
+		count = 50
+		set_variable = { name = omni_tavern_siege_redraw value = 0 }
+		set_variable = { name = omni_tavern_siege_card_$SLOT$ value = { integer_range = { min = 2 max = 14 } } }
+		set_variable = { name = omni_tavern_siege_suit_$SLOT$ value = { integer_range = { min = 1 max = 4 } } }
+		# The new id is held apart until it is known to be new, or it would match itself.
+		set_variable = { name = omni_tavern_siege_spare value = { value = var:omni_tavern_siege_card_$SLOT$ multiply = 10 add = var:omni_tavern_siege_suit_$SLOT$ } }
+		if = {
+			limit = {
+				OR = {
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_1 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_2 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_3 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_4 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_5 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_7 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_8 }
+					0 = { value = var:omni_tavern_siege_spare subtract = var:omni_tavern_siege_id_9 }
+				}
+			}
+			set_variable = { name = omni_tavern_siege_redraw value = 1 }
+		}
+	}
+	set_variable = { name = omni_tavern_siege_id_$SLOT$ value = var:omni_tavern_siege_spare }
+	set_variable = { name = omni_tavern_siege_face_$SLOT$ value = var:omni_tavern_siege_suit_$SLOT$ }
+	if = {
+		limit = { var:omni_tavern_siege_card_$SLOT$ >= 11 }
+		change_variable = { name = omni_tavern_siege_face_$SLOT$ add = 4 }
+	}
+}
+
+# Country scope. The next assault. If nobody on the wall can stop it, it is over at once.
+omni_tavern_siege_attack = {
+	omni_tavern_siege_deal_card = { SLOT = 6 }
+	set_variable = { name = omni_tavern_siege_round value = { value = var:omni_tavern_siege_n add = 1 } }
+	set_variable = { name = omni_tavern_siege_plus value = { value = var:omni_tavern_siege_n multiply = 2 } }
+	set_variable = { name = omni_tavern_siege_power value = { value = var:omni_tavern_siege_card_6 add = var:omni_tavern_siege_plus } }
+	set_variable = { name = omni_tavern_siege_state value = 1 }
+	if = {
+		limit = { omni_tavern_siege_wall_can_answer = no }
+		set_variable = { name = omni_tavern_siege_state value = 5 }
+		change_variable = { name = omni_tavern_net subtract = var:omni_tavern_siege_played }
+		omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_siege_played TABLE = 4 }
+	}
+	omni_tavern_flip_parity = yes
+}
+
+# Country scope. The card in SLOT meets the attack. The button has already asked whether it can.
+omni_tavern_siege_defend = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_siege_copy_card = { FROM = $SLOT$ TO = 10 }
+	# Whoever rested through this assault is ready again.
+	omni_tavern_siege_wake = { SLOT = 1 }
+	omni_tavern_siege_wake = { SLOT = 2 }
+	omni_tavern_siege_wake = { SLOT = 3 }
+	omni_tavern_siege_wake = { SLOT = 4 }
+	omni_tavern_siege_wake = { SLOT = 5 }
+	if = {
+		limit = { 0 <= { value = var:omni_tavern_siege_card_$SLOT$ subtract = var:omni_tavern_siege_power } }
+		set_variable = { name = omni_tavern_siege_post_$SLOT$ value = 2 }
+		set_variable = { name = omni_tavern_siege_deed value = 1 }
+	}
+	else = {
+		set_variable = { name = omni_tavern_siege_post_$SLOT$ value = 3 }
+		set_variable = { name = omni_tavern_siege_deed value = 2 }
+	}
+	change_variable = { name = omni_tavern_siege_n add = 1 }
+	change_variable = { name = omni_tavern_siege_pot add = var:omni_tavern_siege_step }
+	change_variable = { name = omni_tavern_siege_next add = var:omni_tavern_siege_step }
+	set_variable = { name = omni_tavern_siege_state value = 2 }
+	if = {
+		limit = { var:omni_tavern_siege_n >= 4 }
+		omni_tavern_siege_pay = { STATE = 4 }
+	}
+	else = {
+		if = {
+			limit = { var:omni_tavern_siege_n = 1 }
+			omni_tavern_siege_copy_card = { FROM = 6 TO = 7 }
+		}
+		else_if = {
+			limit = { var:omni_tavern_siege_n = 2 }
+			omni_tavern_siege_copy_card = { FROM = 6 TO = 8 }
+		}
+		else = { omni_tavern_siege_copy_card = { FROM = 6 TO = 9 } }
+		omni_tavern_siege_count_risk = yes
+	}
+	omni_tavern_flip_parity = yes
+}
+
+omni_tavern_siege_wake = {
+	if = {
+		limit = { var:omni_tavern_siege_post_$SLOT$ = 2 }
+		set_variable = { name = omni_tavern_siege_post_$SLOT$ value = 1 }
+	}
+}
+
+# Country scope, with scope:omni_tavern_country saved. STATE is 3 for marching out and 4 for the whole siege.
+omni_tavern_siege_pay = {
+	set_variable = { name = omni_tavern_siege_state value = $STATE$ }
+	change_variable = { name = omni_tavern_net add = var:omni_tavern_siege_pot }
+	change_variable = { name = omni_tavern_net subtract = var:omni_tavern_siege_played }
+	var:omni_tavern_guest = { add_gold = scope:omni_tavern_country.var:omni_tavern_siege_pot }
+	# Marching out early can still leave the visitor down.
+	set_variable = { name = omni_tavern_siege_gain value = { value = var:omni_tavern_siege_pot subtract = var:omni_tavern_siege_played } }
+	if = {
+		limit = { var:omni_tavern_siege_state = 4 }
+		omni_tavern_settle = { KIND = 3 AMOUNT = var:omni_tavern_siege_gain TABLE = 4 }
+	}
+	else_if = {
+		limit = { var:omni_tavern_siege_gain > 0 }
+		omni_tavern_settle = { KIND = 1 AMOUNT = var:omni_tavern_siege_gain TABLE = 4 }
+	}
+	else = {
+		change_variable = { name = omni_tavern_siege_gain multiply = -1 }
+		omni_tavern_settle = { KIND = 2 AMOUNT = var:omni_tavern_siege_gain TABLE = 4 }
+	}
+}
+
+omni_tavern_siege_march = {
+	save_scope_as = omni_tavern_country
+	omni_tavern_siege_pay = { STATE = 3 }
+	omni_tavern_flip_parity = yes
+}
+
+# Country scope. How many of the unseen cards nobody ready could stop in the next assault.
+# A suit with a ready card in it is always covered. In the others, everything above the best ready card gets through.
+omni_tavern_siege_count_risk = {
+	set_variable = { name = omni_tavern_siege_left value = { value = 47 subtract = var:omni_tavern_siege_n } }
+	set_variable = { name = omni_tavern_siege_bad value = 0 }
+	set_variable = { name = omni_tavern_siege_top value = 0 }
+	omni_tavern_siege_find_top = { SLOT = 1 }
+	omni_tavern_siege_find_top = { SLOT = 2 }
+	omni_tavern_siege_find_top = { SLOT = 3 }
+	omni_tavern_siege_find_top = { SLOT = 4 }
+	omni_tavern_siege_find_top = { SLOT = 5 }
+	change_variable = { name = omni_tavern_siege_top subtract = var:omni_tavern_siege_n }
+	change_variable = { name = omni_tavern_siege_top subtract = var:omni_tavern_siege_n }
+	if = {
+		limit = { var:omni_tavern_siege_top < 1 }
+		set_variable = { name = omni_tavern_siege_top value = 1 }
+	}
+	omni_tavern_siege_count_suit = { SUIT = 1 }
+	omni_tavern_siege_count_suit = { SUIT = 2 }
+	omni_tavern_siege_count_suit = { SUIT = 3 }
+	omni_tavern_siege_count_suit = { SUIT = 4 }
+	set_variable = { name = omni_tavern_siege_risk value = { value = var:omni_tavern_siege_bad multiply = 100 divide = var:omni_tavern_siege_left round = yes } }
+}
+
+omni_tavern_siege_find_top = {
+	if = {
+		limit = {
+			var:omni_tavern_siege_post_$SLOT$ = 1
+			0 < { value = var:omni_tavern_siege_card_$SLOT$ subtract = var:omni_tavern_siege_top }
+		}
+		set_variable = { name = omni_tavern_siege_top value = var:omni_tavern_siege_card_$SLOT$ }
+	}
+}
+
+omni_tavern_siege_count_suit = {
+	if = {
+		limit = { NOT = { omni_tavern_siege_covers = { SUIT = $SUIT$ } } }
+		change_variable = { name = omni_tavern_siege_bad add = 14 }
+		change_variable = { name = omni_tavern_siege_bad subtract = var:omni_tavern_siege_top }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 1 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 2 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 3 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 4 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 5 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 7 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 8 }
+		omni_tavern_siege_count_seen = { SUIT = $SUIT$ SLOT = 9 }
+	}
+}
+
+omni_tavern_siege_count_seen = {
+	if = {
+		limit = {
+			var:omni_tavern_siege_suit_$SLOT$ = $SUIT$
+			0 < { value = var:omni_tavern_siege_card_$SLOT$ subtract = var:omni_tavern_siege_top }
+		}
+		change_variable = { name = omni_tavern_siege_bad subtract = 1 }
+	}
+}
