@@ -193,6 +193,7 @@ omni_armory_open_market = {
 	save_scope_as = omni_armory_country
 	omni_ensure_item_registry = yes
 	omni_build_armory_visual_lists = yes
+	omni_armory_shop_forget_haggles = yes
 	if = {
 		limit = { exists = scope:omni_shop_host exists = scope:omni_armory_char }
 		scope:omni_shop_host = {
@@ -684,6 +685,7 @@ omni_armory_click_bag_slot = {
 			else = {
 				set_variable = { name = omni_armory_shop_pick_price value = 100 }
 			}
+			omni_armory_shop_recall_haggle = yes
 			omni_armory_refresh_visuals = yes
 		}
 		else_if = {
@@ -794,48 +796,89 @@ omni_armory_shop_confirm_buy = {
 			has_variable = omni_armory_shop_pick_src
 		}
 		var:omni_armory_char = { save_scope_as = omni_city_visitor save_scope_as = omni_armory_char }
+		# The purchase effects charge the full price, so the haggled difference changes hands first.
+		# Otherwise a buyer who can only afford the discounted price would be turned away.
+		omni_armory_shop_pay_haggle = { SIGN = 1 }
 		if = {
 			limit = { var:omni_armory_shop_pick_src = 3 }
-			# Fixed shop item
+			# Fixed shop item. It leaves the stock only when it has been paid for.
 			var:omni_armory_shop_host = {
 				set_variable = { name = omni_armory_buy_item value = scope:omni_armory_country.var:omni_armory_shop_pick_item }
 				omni_armory_buy_fixed_by_var = yes
 				if = {
-					limit = { has_variable = omni_armory_buy_item }
-					remove_list_variable = { name = omni_item_shop_stock target = var:omni_armory_buy_item }
+					limit = { NOT = { is_target_in_variable_list = { name = omni_item_shop_stock target = var:omni_armory_buy_item } } }
+					scope:omni_armory_country = { set_variable = omni_armory_shop_sold }
 				}
 				remove_variable = omni_armory_buy_item
 			}
 		}
 		else_if = {
 			limit = { var:omni_armory_shop_pick_src = 4 }
-			# Generated shop item: copy to omni_shop_slot_1 on host and run exact omni_army_buy_slot_item
+			# Generated shop item: copy to omni_shop_slot_1 on host and run exact omni_army_buy_slot_item,
+			# which empties the slot and the stock when it has been paid for.
 			var:omni_armory_shop_host = {
 				set_variable = { name = omni_shop_slot_1 value = scope:omni_armory_country.var:omni_armory_shop_pick_item }
 				omni_army_buy_slot_item = { SLOT = 1 }
-				remove_list_variable = { name = omni_item_shop_stock target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
-				remove_list_variable = { name = omni_item_shop_stock_gen target = scope:omni_armory_country.var:omni_armory_shop_pick_item }
-				remove_variable = omni_shop_slot_1
+				if = {
+					limit = { has_variable = omni_shop_slot_1 }
+					remove_variable = omni_shop_slot_1
+				}
+				else = { scope:omni_armory_country = { set_variable = omni_armory_shop_sold } }
 			}
 		}
 		if = {
-			limit = { has_variable = omni_armory_shop_haggle_delta }
-			if = {
-				limit = { var:omni_armory_char = { is_ruler = yes } }
-				add_treasury = var:omni_armory_shop_haggle_delta
-			}
-			else = {
-				var:omni_armory_char = { add_gold = scope:omni_armory_country.var:omni_armory_shop_haggle_delta }
-			}
+			limit = { has_variable = omni_armory_shop_sold }
+			remove_variable = omni_armory_shop_sold
+			remove_variable = omni_armory_shop_pick
+			remove_variable = omni_armory_shop_pick_item
+			remove_variable = omni_armory_shop_pick_src
+			remove_variable = omni_armory_shop_pick_price
+			remove_variable = omni_armory_shop_haggled
+			remove_variable = omni_armory_shop_haggle_delta
 		}
-		remove_variable = omni_armory_shop_pick
-		remove_variable = omni_armory_shop_pick_item
-		remove_variable = omni_armory_shop_pick_src
-		remove_variable = omni_armory_shop_pick_price
-		remove_variable = omni_armory_shop_haggled
-		remove_variable = omni_armory_shop_haggle_delta
+		# No sale, so the haggled difference goes back.
+		else = { omni_armory_shop_pay_haggle = { SIGN = -1 } }
 		omni_armory_refresh_all = yes
 	}
+}
+
+# COUNTRY scope, with scope:omni_armory_char and scope:omni_armory_country saved. Gives the haggled
+# discount to whoever pays for the picked item, or takes the extra charge. SIGN = -1 undoes it.
+omni_armory_shop_pay_haggle = {
+	if = {
+		limit = { has_variable = omni_armory_shop_haggle_delta }
+		if = {
+			limit = { omni_armory_pick_paid_by_treasury = yes }
+			add_treasury = { value = var:omni_armory_shop_haggle_delta multiply = $SIGN$ }
+		}
+		else = {
+			scope:omni_armory_char = { add_gold = { value = scope:omni_armory_country.var:omni_armory_shop_haggle_delta multiply = $SIGN$ } }
+		}
+	}
+}
+
+# COUNTRY scope. An item that has been haggled over keeps its price until the market is closed,
+# so picking it again is not another try.
+omni_armory_shop_recall_haggle = {
+	omni_armory_shop_recall_haggle_result = { RESULT = 1 FACTOR = 0.75 }
+	omni_armory_shop_recall_haggle_result = { RESULT = 2 FACTOR = 0.85 }
+	omni_armory_shop_recall_haggle_result = { RESULT = 3 FACTOR = 1.10 }
+}
+
+omni_armory_shop_recall_haggle_result = {
+	if = {
+		limit = { is_target_in_variable_list = { name = omni_armory_haggled_$RESULT$ target = var:omni_armory_shop_pick_item } }
+		set_variable = { name = omni_armory_shop_haggled value = $RESULT$ }
+		set_variable = { name = omni_armory_shop_haggle_delta value = var:omni_armory_shop_pick_price }
+		change_variable = { name = omni_armory_shop_pick_price multiply = $FACTOR$ }
+		change_variable = { name = omni_armory_shop_haggle_delta subtract = var:omni_armory_shop_pick_price }
+	}
+}
+
+omni_armory_shop_forget_haggles = {
+	clear_variable_list = omni_armory_haggled_1
+	clear_variable_list = omni_armory_haggled_2
+	clear_variable_list = omni_armory_haggled_3
 }
 
 # Resolves tooltip description flags for all 9 equipped paper-doll slots.
@@ -903,6 +946,7 @@ omni_armory_shop_haggle = {
 				modifier = { add = -12 scope:omni_haggler = { has_trait = guileless } }
 				modifier = { add = -10 scope:omni_haggler = { has_trait = generous } }
 				set_variable = { name = omni_armory_shop_haggled value = 1 }
+				add_to_variable_list = { name = omni_armory_haggled_1 target = var:omni_armory_shop_pick_item }
 				change_variable = { name = omni_armory_shop_pick_price multiply = 0.75 }
 			}
 			# Standard Discount (-15%)
@@ -913,6 +957,7 @@ omni_armory_shop_haggle = {
 				modifier = { add = 8 scope:omni_haggler = { has_trait = silver_tongued } }
 				modifier = { add = 6 scope:omni_haggler = { exists = location location = { owner = scope:omni_armory_country } } }
 				set_variable = { name = omni_armory_shop_haggled value = 2 }
+				add_to_variable_list = { name = omni_armory_haggled_2 target = var:omni_armory_shop_pick_item }
 				change_variable = { name = omni_armory_shop_pick_price multiply = 0.85 }
 			}
 			# Merchant Insulted (+10%)
@@ -926,6 +971,7 @@ omni_armory_shop_haggle = {
 				modifier = { add = -10 scope:omni_haggler = { has_trait = silver_tongued } }
 				modifier = { add = -8 scope:omni_haggler = { has_trait = crafty } }
 				set_variable = { name = omni_armory_shop_haggled value = 3 }
+				add_to_variable_list = { name = omni_armory_haggled_3 target = var:omni_armory_shop_pick_item }
 				change_variable = { name = omni_armory_shop_pick_price multiply = 1.10 }
 			}
 		}

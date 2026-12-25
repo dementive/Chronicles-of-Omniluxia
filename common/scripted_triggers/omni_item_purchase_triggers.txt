@@ -75,3 +75,72 @@ omni_generated_item_buyer_has_space = {
 		}
 	}
 }
+
+# ------------------------------------------------------------------------------
+# The Armory's Buy button (gui/omni_armory.gui). COUNTRY scope, with
+# omni_armory_char, omni_armory_shop_pick_item and omni_armory_shop_pick_price set.
+# These mirror omni_army_buy_fixed, omni_army_buy_slot_item and omni_buy_character_item.
+# ------------------------------------------------------------------------------
+
+# The ruler commissions army gear and regional designs for the realm. Everything else is bought privately.
+omni_armory_pick_paid_by_treasury = {
+	var:omni_armory_char = { is_ruler = yes }
+	omni_armory_pick_is_personal = no
+}
+
+omni_armory_pick_affordable = {
+	trigger_if = {
+		limit = { omni_armory_pick_paid_by_treasury = yes }
+		treasury >= var:omni_armory_shop_pick_price
+	}
+	trigger_else = {
+		var:omni_armory_char = { wealth >= root.var:omni_armory_shop_pick_price }
+	}
+}
+
+# The realm is already using this very item. Only fixed gear is refused for this.
+omni_armory_pick_already_in_use = {
+	has_variable = omni_armory_shop_pick_src
+	var:omni_armory_shop_pick_src = 3
+	omni_armory_pick_paid_by_treasury = yes
+	OR = {
+		AND = { has_variable = omni_army_slot_weapon var:omni_army_slot_weapon = var:omni_armory_shop_pick_item }
+		AND = { has_variable = omni_army_slot_ranged var:omni_army_slot_ranged = var:omni_armory_shop_pick_item }
+		AND = { has_variable = omni_army_slot_armour var:omni_army_slot_armour = var:omni_armory_shop_pick_item }
+		AND = { has_variable = omni_army_slot_shield var:omni_army_slot_shield = var:omni_armory_shop_pick_item }
+		AND = { has_variable = omni_personal_slot_emblem var:omni_personal_slot_emblem = var:omni_armory_shop_pick_item }
+		AND = { has_variable = omni_personal_slot_trinket var:omni_personal_slot_trinket = var:omni_armory_shop_pick_item }
+	}
+}
+
+# The realm can hold one unequipped commission of each kind.
+omni_armory_pick_slot_free = {
+	trigger_if = {
+		limit = { omni_armory_pick_paid_by_treasury = yes }
+		omni_armory_fixed_pick_slot_free = yes
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_weapon }
+		}
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_ranged }
+		}
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_armour }
+		}
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_shield }
+		}
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_emblem }
+		}
+		trigger_if = {
+			limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_armory_shop_pick_item } }
+			NOT = { has_variable = omni_carried_slot_trinket }
+		}
+	}
+}
