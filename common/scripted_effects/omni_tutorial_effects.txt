@@ -34,6 +34,8 @@ omni_tutorial_cleanup_effect = {
 	remove_variable = omni_tut_raid_province
 	remove_variable = omni_tut_raiders
 	remove_variable = omni_tut_raider_chief
+	remove_variable = omni_tut_leisure_visited
+	remove_variable = omni_tut_volunteers_sent
 }
 
 # COUNTRY scope (the player). Raiders seize a border settlement, fortify it and
@@ -89,7 +91,7 @@ omni_tutorial_spawn_raiders_effect = {
 		scope:omni_tut_raiders = {
 			add_treasury = 100
 			create_unit = {
-				name = "Raiders of the Hollow Road"
+				name = omni_tutorial_raiders_name
 				navy = no
 				location = scope:omni_tut_raid_province
 				set_as_commander = scope:omni_tut_raider_chief
@@ -109,8 +111,46 @@ omni_tutorial_spawn_raiders_effect = {
 	}
 }
 
+# COUNTRY scope (the player), right after the raiders. Six cohorts (COHORT_SIZE = 500,
+# so 3,000 men) against the raiders' three. The ruler leads them unless already leading
+# an army. No other commander is assigned: the battle spell and the ram both need the
+# ruler to be the one in command.
+omni_tutorial_spawn_volunteers_effect = {
+	if = {
+		limit = {
+			exists = scope:omni_tut_raid_province
+			NOT = { has_variable = omni_tut_volunteers_sent }
+		}
+		set_variable = omni_tut_volunteers_sent
+		create_unit = {
+			name = omni_tutorial_volunteers_name
+			navy = no
+			location = root.capital_scope
+			if = {
+				limit = {
+					root.current_ruler = {
+						prisoner = no
+						NOT = { any_character_unit = { is_army = yes } }
+					}
+				}
+				set_as_commander = root.current_ruler
+			}
+			hidden_effect = {
+				add_subunit = heavy_infantry
+				add_subunit = heavy_infantry
+				add_subunit = heavy_infantry
+				add_subunit = light_infantry
+				add_subunit = archers
+				add_subunit = archers
+				add_food = 100
+				add_morale = 2
+			}
+		}
+	}
+}
+
 # ---------------------------------------------------------------------------
-# Auto-completing tutorial steps 4, 5, 7, 8 and 9. Their conditions are moments (ward
+# Auto-completing tutorial steps 5, 6, 8, 9 and 10. Their conditions are moments (ward
 # just landed, ruler just left, ruler just returned), so they are completed by
 # hooks at those moments instead of waiting for the panel to catch the state.
 # The tutorial file calls the same COUNTRY-scope effects, so rewards can't double.

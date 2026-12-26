@@ -3,6 +3,8 @@
 	on_actions = {
 		omni_magic_learning_yearly_maintenance
 		omni_curse_of_power_mortality
+		omni_chivix_lifespan
+		omni_chivix_fertility
 		yearly_debt_recovery_pulse
 		delay = { days = { 1 364 } }
 		mercenary_adventurer_pulse
@@ -43,6 +45,123 @@ omni_curse_of_power_mortality = {
 			random = {
 				chance = 25
 				death = { death_reason = death_natural_causes }
+			}
+		}
+	}
+}
+
+# Chivix short lifespan: visible health decline + escalating mortality from 40-50, with rare elders past 50.
+omni_chivix_lifespan = {
+	trigger = {
+		has_trait = chivix_trait
+		is_alive = yes
+		age >= 40
+		NOR = {
+			has_trait = lich_trait
+			has_trait = omni_archlich_trait
+			has_trait = omni_dracolich_trait
+			has_trait = vampire_trait
+		}
+	}
+	effect = {
+		if = {
+			limit = { age >= 51 }
+			add_health = -25
+			random = {
+				chance = 65
+				death = { death_reason = death_natural_causes }
+			}
+		}
+		else_if = {
+			limit = { age >= 49 }
+			add_health = -20
+			random = {
+				chance = 50
+				death = { death_reason = death_natural_causes }
+			}
+		}
+		else_if = {
+			limit = { age >= 46 }
+			add_health = -15
+			random = {
+				chance = 35
+				death = { death_reason = death_natural_causes }
+			}
+		}
+		else_if = {
+			limit = { age >= 43 }
+			add_health = -10
+			random = {
+				chance = 20
+				death = { death_reason = death_natural_causes }
+			}
+		}
+		else = {
+			add_health = -6
+			random = {
+				chance = 10
+				death = { death_reason = death_natural_causes }
+			}
+		}
+	}
+}
+
+# Chivix high fertility: allows married Chivix women to exceed the vanilla 2-child couple cap
+# so hives stay populated despite shorter lifespans, without bloating courts.
+omni_chivix_fertility = {
+	trigger = {
+		has_trait = chivix_trait
+		is_female = yes
+		is_alive = yes
+		is_married = yes
+		is_pregnant = no
+		prisoner = no
+		age >= 16
+		age <= 38
+		num_of_children < 5
+		NOT = { has_variable = chivix_brood_cooldown }
+		NOR = {
+			has_trait = barren
+			has_trait = lich_trait
+			has_trait = omni_archlich_trait
+			has_trait = omni_dracolich_trait
+		}
+		exists = spouse
+		spouse = {
+			is_alive = yes
+			prisoner = no
+			is_female = no
+			NOR = {
+				has_trait = castrated
+				has_trait = lich_trait
+				has_trait = omni_archlich_trait
+				has_trait = omni_dracolich_trait
+			}
+		}
+	}
+	effect = {
+		random = {
+			chance = 25
+			set_variable = {
+				name = chivix_brood_cooldown
+				days = 730
+			}
+			spouse = { save_scope_as = chivix_brood_father }
+			random_list = {
+				85 = {
+					make_pregnant = {
+						father = scope:chivix_brood_father
+						known_bastard = no
+						number_of_children = 1
+					}
+				}
+				15 = {
+					make_pregnant = {
+						father = scope:chivix_brood_father
+						known_bastard = no
+						number_of_children = 2
+					}
+				}
 			}
 		}
 	}

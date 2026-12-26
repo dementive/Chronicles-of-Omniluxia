@@ -1,0 +1,78 @@
+﻿namespace = omni_werewolf_magic
+
+# Trait-changing effects belong in events: scripted GUIs load before the trait
+# database, so direct add_trait/remove_trait effects can crash at startup.
+# These synchronous hidden events inherit selected_mage from the GUI caller.
+
+omni_werewolf_magic.1 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		scope:selected_mage = {
+			if = {
+				limit = { has_trait = werewolf_shifted }
+				remove_trait = werewolf_shifted
+				set_variable = { name = lycan_suppression value = 0 }
+			}
+			else = {
+				add_trait = werewolf_shifted
+				remove_character_modifier = werewolf_restless_blood
+				remove_character_modifier = werewolf_suppressed_beast
+				set_variable = { name = lycan_suppression value = 0 }
+			}
+			set_variable = { name = werewolf_shift_cooldown days = 730 }
+			recalculate_character_magic_vars = yes
+		}
+	}
+}
+
+omni_werewolf_magic.2 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		add_political_influence = -10
+		scope:selected_mage = {
+			if = { limit = { has_trait = wounded } remove_trait = wounded }
+			if = { limit = { has_trait = maimed } remove_trait = maimed }
+			if = { limit = { has_trait = infection } remove_trait = infection }
+			add_character_modifier = {
+				name = werewolf_lunar_vitality
+				duration = 1095
+			}
+			set_variable = { name = werewolf_lunar_regen_cd days = 1825 }
+		}
+	}
+}
+
+omni_werewolf_magic.3 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		add_political_influence = -15
+		add_country_modifier = {
+			name = werewolf_blood_moon_howl_mod
+			duration = 1095
+		}
+		scope:selected_mage = {
+			if = { limit = { has_trait = wounded } remove_trait = wounded }
+		}
+		set_variable = { name = werewolf_howl_cd days = 1825 }
+	}
+}
+
+omni_werewolf_magic.4 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		add_political_influence = -20
+		add_manpower = 2
+		add_military_experience = 10
+		scope:selected_mage = {
+			add_character_modifier = {
+				name = werewolf_alpha_fury
+				duration = 1095
+			}
+		}
+		set_variable = { name = werewolf_pack_cd days = 1825 }
+	}
+}

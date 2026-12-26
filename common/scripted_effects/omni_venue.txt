@@ -1,0 +1,41 @@
+﻿# Province scope. Geography and circus tier are independent.
+# Re-evaluate on entry so existing saves and terrain changes need no migration.
+# Biomes: 0 original/temperate, 1 woodland, 2 desert, 3 mountain/cold.
+omni_venue_initialize = {
+	set_variable = { name = omni_venue_biome value = 0 }
+	if = {
+		limit = { omni_venue_desert_terrain = yes }
+		set_variable = { name = omni_venue_biome value = 2 }
+	}
+	else_if = {
+		limit = { omni_venue_woodland_terrain = yes }
+		set_variable = { name = omni_venue_biome value = 1 }
+	}
+	else_if = {
+		limit = { omni_venue_citadel_terrain = yes }
+		set_variable = { name = omni_venue_biome value = 3 }
+	}
+	else_if = {
+		limit = { omni_venue_regional_terrain = yes }
+		# Farmland and clearings inherit the surrounding region's dominant biome.
+		if = {
+			limit = { omni_venue_desert_region = yes }
+			set_variable = { name = omni_venue_biome value = 2 }
+		}
+		else_if = {
+			limit = { omni_venue_woodland_region = yes }
+			set_variable = { name = omni_venue_biome value = 1 }
+		}
+		else_if = {
+			limit = { omni_venue_citadel_region = yes }
+			set_variable = { name = omni_venue_biome value = 3 }
+		}
+	}
+}
+
+# Country scope; caller has resolved the venue province already.
+# Locked deterministically to the province's terrain/regional biome.
+omni_venue_select = {
+	scope:$GROUND$ = { omni_venue_initialize = yes }
+	set_variable = { name = $ACTIVITY$_venue_biome value = scope:$GROUND$.var:omni_venue_biome }
+}
