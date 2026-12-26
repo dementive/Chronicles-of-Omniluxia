@@ -1,0 +1,390 @@
+﻿03_manuskim = {
+    header = "lotr_tribal_reform_mission_headers"
+    icon = "egypt_3"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = SG5
+    }
+
+    abort = {}
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+    on_abort = {
+        hidden_effect = { remove_variable = manuskim_clock }
+        custom_tooltip = manuskim_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    03_manuskim_task_1 = {
+        icon = "task_political"
+        duration = 30
+        ai_chance = { factor = 10 }
+        allow = {
+            political_influence >= 10
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 25
+            }
+        }
+        on_completion = {
+            add_political_influence = -10
+            custom_tooltip = manuskim_oath_tt
+            hidden_effect = {
+                if = {
+                    limit = { NOT = { has_variable = manuskim_sworn } }
+                    set_variable = manuskim_sworn
+                    if = {
+                        limit = { NOT = { owns_or_subject_owns = 5454 } }
+                        set_variable = { name = manuskim_clock days = 3650 }
+                    }
+                }
+            }
+            p:5320 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5362 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5372 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5391 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5408 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            area:arame_island_north_area_2 = { add_provincial_claim_effect = yes }
+            area:arame_island_north_area_1 = { add_provincial_claim_effect = yes }
+            hidden_effect = { if = { limit = { exists = c:SG6 } trigger_event = { id = me_manuskim.13 days = 75 } } }
+            trigger_event = me_manuskim.1
+        }
+    }
+
+    03_manuskim_task_2 = {
+        icon = "task_battle"
+        requires = { 03_manuskim_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+        allow = {
+            treasury >= 40
+            manpower >= 2
+        }
+        on_completion = {
+            add_treasury = -40
+            create_unit = {
+                navy = no
+                name = "The Broken Links"
+                location = capital_scope
+                hidden_effect = {
+                    add_subunit = light_infantry
+                    add_subunit = light_infantry
+                    add_subunit = heavy_infantry
+                    add_subunit = heavy_infantry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            add_manpower = -1
+            trigger_event = me_manuskim.2
+        }
+    }
+
+    03_manuskim_task_3 = {
+        icon = "task_economical"
+        requires = { 03_manuskim_task_1 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5043
+                }
+            }
+        }
+        allow = {
+            treasury >= 35
+            owns = 5043
+        }
+        on_completion = {
+            add_treasury = -35
+            p:5043 = { set_trade_goods = iron }
+            p:5043 = { create_state_pop = freemen }
+            trigger_event = me_manuskim.3
+        }
+    }
+
+    03_manuskim_task_4 = {
+        icon = "task_happiness"
+        requires = { 03_manuskim_task_1 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 4992
+                }
+            }
+        }
+        allow = {
+            treasury >= 30
+            political_influence >= 10
+            owns = 4992
+        }
+        on_completion = {
+            add_treasury = -30
+            add_political_influence = -10
+            p:4992 = { random_pops_in_province = { limit = { pop_type = slaves } set_pop_type = freemen } }
+            p:4992 = { create_state_pop = freemen }
+            trigger_event = me_manuskim.4
+        }
+    }
+
+    03_manuskim_task_5 = {
+        icon = "task_religion"
+        requires = { 03_manuskim_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+        allow = {
+            political_influence >= 15
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 26
+            }
+        }
+        on_completion = {
+            add_political_influence = -15
+            add_research = { technology = religious_tech value = 35 }
+            trigger_event = me_manuskim.5
+        }
+    }
+
+    03_manuskim_task_6 = {
+        icon = "task_conquest"
+        requires = { 03_manuskim_task_2 03_manuskim_task_3 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5362
+                }
+            }
+        }
+        allow = {
+            owns = 5362
+        }
+        on_completion = {
+            p:5362 = { add_building_level = military_building add_civilization_value = 3 }
+            p:5362 = { create_state_pop = freemen }
+            add_research = { technology = military_tech value = 35 }
+            trigger_event = me_manuskim.6
+        }
+    }
+
+    03_manuskim_task_7 = {
+        icon = "task_apollo"
+        requires = { 03_manuskim_task_3 03_manuskim_task_4 }
+        duration = 120
+        ai_chance = { factor = 10 }
+        allow = {
+            treasury >= 75
+            political_influence >= 15
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 27
+                has_building = military_building
+            }
+        }
+        on_completion = {
+            add_treasury = -75
+            add_political_influence = -15
+            create_country_treasure = {
+                key = "treasure_manuskim"
+                icon = "treasure_architecture"
+                modifier = { local_output_modifier = 0.08 local_research_points_modifier = 0.1 }
+            }
+            trigger_event = me_manuskim.7
+        }
+    }
+
+    03_manuskim_task_8 = {
+        icon = "task_political"
+        requires = { 03_manuskim_task_4 03_manuskim_task_5 }
+        duration = 90
+        ai_chance = { factor = 10 }
+        allow = {
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 27
+                has_building = forum_building
+            }
+        }
+        on_completion = {
+            p:4992 = { add_building_level = library_building add_civilization_value = 3 }
+            p:4992 = { create_state_pop = citizen }
+            trigger_event = me_manuskim.8
+        }
+    }
+
+    03_manuskim_task_9 = {
+        icon = "task_conquest"
+        requires = { 03_manuskim_task_6 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5454
+                    province_id = 5403
+                    province_id = 5362
+                }
+            }
+        }
+        allow = {
+            owns = 5454
+            owns = 5403
+            owns = 5362
+        }
+        on_completion = {
+            p:5454 = { create_state_pop = freemen }
+            current_ruler = { add_martial = 1 force_add_trait = victorious }
+            p:5073 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5146 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5133 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5182 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            trigger_event = me_manuskim.9
+        }
+    }
+
+    03_manuskim_task_10 = {
+        icon = "task_battle"
+        requires = { 03_manuskim_task_6 03_manuskim_task_7 }
+        duration = 120
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5362
+                    province_id = 5320
+                }
+            }
+        }
+        allow = {
+            treasury >= 100
+            owns = 5362
+            owns = 5320
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 30
+                has_building = military_building
+                has_building = forum_building
+            }
+            p:5362 = { has_building = fortress_building }
+        }
+        on_completion = {
+            add_treasury = -100
+            p:4992 = { add_building_level = military_building add_civilization_value = 3 }
+            add_2_free_province_investments = yes
+            add_research = { technology = military_tech value = 60 }
+            trigger_event = me_manuskim.10
+        }
+    }
+
+    03_manuskim_task_11 = {
+        icon = "task_religion"
+        requires = { 03_manuskim_task_7 03_manuskim_task_8 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5454
+                    province_id = 5485
+                    province_id = 5403
+                }
+            }
+        }
+        allow = {
+            p:5454 = { has_building = library_building }
+            political_influence >= 30
+            owns = 5454
+            owns = 5485
+            owns = 5403
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 31
+                has_building = library_building
+                has_building = forum_building
+            }
+        }
+        on_completion = {
+            add_political_influence = -30
+            p:5454 = { add_building_level = forum_building add_civilization_value = 3 }
+            add_research = { technology = religious_tech value = 75 }
+            p:5454 = { create_state_pop = citizen }
+            p:5454 = { random_pops_in_province = { limit = { pop_type = serfs } set_pop_type = freemen } }
+            trigger_event = me_manuskim.11
+        }
+    }
+
+    03_manuskim_task_12 = {
+        icon = "task_heracles"
+        requires = { 03_manuskim_task_9 03_manuskim_task_10 03_manuskim_task_11 }
+        final = yes
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5454
+                    province_id = 5362
+                    province_id = 5073
+                    province_id = 5146
+                    province_id = 5485
+                    province_id = 5403
+                }
+            }
+        }
+        allow = {
+            owns = 5454
+            owns = 5362
+            owns = 5073
+            owns = 5146
+            owns = 5485
+            owns = 5403
+            owns = 4992
+            p:4992 = {
+                civilization_value >= 33
+                has_building = military_building
+                has_building = forum_building
+                has_building = library_building
+            }
+            war = no
+            stability >= 50
+            is_subject = no
+        }
+        on_completion = {
+            add_country_modifier = { name = manuskim_free duration = -1 }
+            add_2_free_province_investments = yes
+            custom_tooltip = manuskim_east_tt
+            hidden_effect = {
+                region:arame_island_east_region = {
+                    every_region_province = {
+                        limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } }
+                        add_claim = root
+                    }
+                }
+            }
+            custom_tooltip = manuskim_west_tt
+            hidden_effect = {
+                region:arame_island_west_region = {
+                    every_region_province = {
+                        limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } }
+                        add_claim = root
+                    }
+                }
+            }
+            trigger_event = me_manuskim.12
+        }
+    }
+}

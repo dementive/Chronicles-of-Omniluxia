@@ -16,6 +16,7 @@
         start_mission_ai_effect = yes
     }
     on_abort = {
+        hidden_effect = { remove_variable = ulvenar_blood_moon_hunt }
         custom_tooltip = general_mission_cooldown_tt
         set_variable = {
             name = mission_cooldown_var
@@ -45,9 +46,13 @@
             }
             custom_tooltip = ulvenar_blood_moon_hunt_tt
             hidden_effect = {
-                set_variable = {
-                    name = ulvenar_blood_moon_hunt
-                    days = 3650
+                if = {
+                    limit = { NOT = { has_variable = ulvenar_hunt_sworn } }
+                    set_variable = ulvenar_hunt_sworn
+                    if = {
+                        limit = { NOT = { owns_or_subject_owns = 1476 } }
+                        set_variable = { name = ulvenar_blood_moon_hunt days = 3650 }
+                    }
                 }
             }
             trigger_event = me_ulvenar.1
@@ -182,6 +187,7 @@
         }
 
         allow = {
+            capital_scope = { has_building = military_building }
             owns_or_subject_owns_area = nw_r018_area_05
             political_influence >= 25
         }
@@ -202,6 +208,10 @@
         ai_chance = { factor = 10 }
 
         allow = {
+            capital_scope = {
+                civilization_value >= 34
+                has_building = commerce_building
+            }
             war = no
             treasury >= 175
         }
@@ -292,10 +302,8 @@
         }
 
         allow = {
-            OR = {
-                owns_or_subject_owns = 1476
-                c:Q16 = { has_land = no }
-            }
+            owns_or_subject_owns = 1476
+            owns_or_subject_owns_area = nw_r018_area_05
         }
 
         on_completion = {
@@ -305,6 +313,13 @@
                 force_add_trait = conqueror
                 add_martial = 1
                 add_popularity = 10
+            }
+            hidden_effect = {
+                if = {
+                    limit = { has_variable = ulvenar_blood_moon_hunt }
+                    remove_variable = ulvenar_blood_moon_hunt
+                    set_variable = ulvenar_hunt_won
+                }
             }
             trigger_event = me_ulvenar.10
         }
@@ -317,6 +332,11 @@
         ai_chance = { factor = 10 }
 
         allow = {
+            owns_or_subject_owns_area = nw_r018_area_05
+            capital_scope = {
+                civilization_value >= 38
+                has_building = forum_building
+            }
             political_influence >= 40
             treasury >= 175
             stability >= 50
