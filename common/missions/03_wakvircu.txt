@@ -660,6 +660,7 @@
             c:GS1 = {
                 OR = {
                     has_land = no
+                    is_subject_of = root
                     is_ai = no
                 }
             }
@@ -672,9 +673,17 @@
         }
 
         allow = {
-            hidden:c:GS1 = {
+            war = no
+            is_subject = no
+            c:GS1 = {
+                is_subject = no
+                war = no
+                opinion = { target = root value >= 100 }
                 alliance_with = root
+                num_of_cities < root.num_of_cities
             }
+            treasury >= 200
+            political_influence >= 50
         }
 
         on_completion = {
@@ -789,6 +798,7 @@
             c:GS2 = {
                 OR = {
                     has_land = no
+                    is_subject_of = root
                     is_ai = no
                 }
             }
@@ -801,12 +811,14 @@
         }
 
         allow = {
-            hidden:c:GS2 = {
-                opinion = {
-                    target = root
-                    value >= 100
-                }
+            war = no
+            is_subject = no
+            c:GS2 = {
+                is_subject = no
+                war = no
+                opinion = { target = root value >= 100 }
                 alliance_with = root
+                num_of_cities < root.num_of_cities
             }
             treasury >= 200
             political_influence >= 50
@@ -815,15 +827,13 @@
         on_completion = {
             add_treasury = -200
             add_political_influence = -50
-            p:1860 = { set_city_status = city}
             trigger_event = me_wakvircu.20
             show_as_tooltip = {
-                c:GCS = {
-                    make_subject = {
-                    target = c:GS2
-                    type = client_state
-                    }
+                if = {
+                    limit = { c:GS2.capital_scope = { has_city_status = no } }
+                    c:GS2.capital_scope = { set_city_status = city }
                 }
+                make_subject = { target = c:GS2 type = client_state }
             }
         }
     }
@@ -930,10 +940,28 @@
 
         allow = {
             treasury >= 375
+            political_influence >= 50
             rank >= major_power
+            any_country = {
+                count >= 3
+                OR = {
+                    alliance_with = root
+                    is_subject_of = root
+                }
+            }
+            capital_scope = {
+                num_of_commerce_building >= 3
+                has_no_ongoing_construction = yes
+            }
+            any_owned_province = {
+                count >= 3
+                has_building = commerce_building
+                has_building = port_building
+            }
         }
 
         on_completion = {
+            add_political_influence = -50
             add_treasury = -375
             add_country_modifier = {
                 name = stellaric_reform_three_mod

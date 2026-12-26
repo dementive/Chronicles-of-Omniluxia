@@ -202,12 +202,14 @@ me_seekers.9 = {
     option = {
         name = "me_seekers_9.a"
         custom_tooltip = me_seekers_9_tooltip
-        current_ruler = {
-            force_add_trait = founder
-        }
-        add_country_modifier = {
-            name = seeker_consolidated_celtica_religion_mod
-            duration = -1
+        show_as_tooltip = {
+            current_ruler = {
+                force_add_trait = founder
+            }
+            add_country_modifier = {
+                name = seeker_consolidated_celtica_religion_mod
+                duration = -1
+            }
         }
     }
 }
@@ -262,16 +264,50 @@ me_seekers.12 = {
     option = {
         name = "me_seekers_12.a"
         custom_tooltip = me_seekers_12_tooltip
-        every_country = {
-            limit = {
-                NOT = { this = root }
-                religion = seekers_beliefs
-            }
-            root = {
-                make_subject = {
-                    target = prev
-                    type = feudatory
+        custom_tooltip = seekers_councils_outcome_tt
+        hidden_effect = {
+            if = {
+                limit = {
+                    is_subject = no
+                    war = no
+                    religion = seekers_beliefs
                 }
+                save_scope_as = seekers_high_council
+                every_country = {
+                    limit = {
+                        NOT = { this = root }
+                        NOT = { is_subject_of = root }
+                        has_land = yes
+                        religion = seekers_beliefs
+                    }
+                    if = {
+                        limit = {
+                            is_subject = no
+                            war = no
+                            is_ai = yes
+                            num_of_cities < root.num_of_cities
+                            opinion = { target = root value >= 100 }
+                        }
+                        save_scope_as = seekers_joining_council
+                        root = { make_subject = { target = scope:seekers_joining_council type = feudatory } }
+                    }
+                    else_if = {
+                        limit = {
+                            is_subject = no
+                            war = no
+                            num_of_cities <= root.num_of_cities
+                            opinion = { target = root value >= 0 }
+                        }
+                        trigger_event = me_seekers.22
+                    }
+                    else = {
+                        capital_scope = { add_claim = scope:seekers_high_council }
+                    }
+                }
+            }
+            else = {
+                add_political_influence = 75
+                add_treasury = 300
             }
         }
     }
@@ -535,6 +571,57 @@ me_seekers.21 = { # Election of a Grandmaster
                     death_reason = death_poof
                 }
             }
+        }
+    }
+}
+
+me_seekers.22 = {
+    type = country_event
+    title = me_seekers_22_title
+    desc = me_seekers_22_desc
+    picture = peaceful_integration_or_crucifixion
+    left_portrait = current_ruler
+    right_portrait = scope:seekers_high_council.current_ruler
+
+    option = {
+        name = me_seekers_22.a
+        trigger = {
+            is_subject = no
+            war = no
+            religion = seekers_beliefs
+            exists = scope:seekers_high_council
+            scope:seekers_high_council = {
+                has_land = yes
+                is_subject = no
+                war = no
+                religion = seekers_beliefs
+                num_of_cities >= root.num_of_cities
+            }
+        }
+        ai_chance = {
+            base = 25
+            modifier = {
+                factor = 4
+                opinion = { target = scope:seekers_high_council value >= 75 }
+            }
+        }
+        scope:seekers_high_council = { make_subject = { target = root type = feudatory } }
+    }
+    option = {
+        name = me_seekers_22.b
+        ai_chance = { base = 75 }
+        if = {
+            limit = {
+                exists = scope:seekers_high_council
+                scope:seekers_high_council = {
+                    has_land = yes
+                    is_subject = no
+                    religion = seekers_beliefs
+                }
+                religion = seekers_beliefs
+                NOT = { is_subject_of = scope:seekers_high_council }
+            }
+            capital_scope = { add_claim = scope:seekers_high_council }
         }
     }
 }

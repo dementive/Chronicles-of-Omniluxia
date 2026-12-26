@@ -6,6 +6,19 @@ Includes = {
 	"skybox.fxh"
 }
 
+# Omniluxia: one flat height per territory, so names are not stretched over cliffs.
+# Rebuild with tools/build_mapname_heights.py after changing the map.
+TextureSampler OmniNameHeights
+{
+	Index = 15
+	MagFilter = "Point"
+	MinFilter = "Point"
+	MipFilter = "Point"
+	SampleModeU = "Clamp"
+	SampleModeV = "Clamp"
+	File = "gfx/map/terrain/mapname_heights.png"
+}
+
 VertexShader =
 {
 	MainCode MapNameVertexShader
@@ -16,6 +29,15 @@ VertexShader =
 		[[
 			PDX_MAIN
 			{
+				// Texture is 0 at sea: keep the engine's own height there.
+				// 8192 x 4096 and 25.5 are the WORLD_EXTENTS defines.
+				float2 NameUV = float2( Input.Position.x / 8192.0f, 1.0f - Input.Position.z / 4096.0f );
+				float NameHeight = PdxTex2DLod0( OmniNameHeights, NameUV ).r * 25.5f;
+				if ( NameHeight > 0.05f )
+				{
+					Input.Position.y = NameHeight;
+				}
+
 				VS_OUTPUT_MAPNAME Out = MapNameVertexShader( Input, FlatMapHeight, FlatMapLerp );
 				return Out;
 			}
