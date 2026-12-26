@@ -1,0 +1,383 @@
+﻿03_kadjkar = {
+    header = "lotr_tribal_reform_mission_headers"
+    icon = "egypt_3"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = SAA
+    }
+
+    abort = {}
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+    on_abort = {
+        custom_tooltip = kadjkar_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    03_kadjkar_task_1 = {
+        icon = "task_religion"
+        duration = 60
+        ai_chance = { factor = 10 }
+        allow = {
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 28
+            }
+        }
+        on_completion = {
+            add_research = { technology = religious_tech value = 35 }
+            trigger_event = me_kadjkar.1
+        }
+    }
+
+    03_kadjkar_task_2 = {
+        icon = "task_diplomatic"
+        duration = 30
+        ai_chance = { factor = 10 }
+        allow = {
+            treasury >= 30
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 28
+            }
+        }
+        on_completion = {
+            add_treasury = -30
+            p:5287 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5275 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5369 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5204 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            hidden_effect = { if = { limit = { exists = c:SA1 } trigger_event = { id = me_kadjkar.13 days = 75 } } }
+            trigger_event = me_kadjkar.2
+        }
+    }
+
+    03_kadjkar_task_3 = {
+        icon = "task_apollo"
+        requires = { 03_kadjkar_task_1 }
+        ai_chance = { factor = 10 }
+        allow = {
+            owns = 5292
+            p:5292 = {
+                has_building = library_building
+            }
+        }
+        on_completion = {
+            p:5292 = { create_state_pop = citizen }
+            add_research = { technology = civic_tech value = 35 }
+            trigger_event = me_kadjkar.3
+        }
+    }
+
+    03_kadjkar_task_4 = {
+        icon = "task_battle"
+        requires = { 03_kadjkar_task_1 03_kadjkar_task_2 }
+        duration = 90
+        ai_chance = { factor = 10 }
+        allow = {
+            treasury >= 65
+            manpower >= 3
+        }
+        on_completion = {
+            add_treasury = -65
+            create_unit = {
+                navy = no
+                name = "Keepers Of The Ash"
+                location = capital_scope
+                hidden_effect = {
+                    add_subunit = archers
+                    add_subunit = archers
+                    add_subunit = light_infantry
+                    add_subunit = light_infantry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            add_manpower = -2
+            trigger_event = me_kadjkar.4
+        }
+    }
+
+    03_kadjkar_task_5 = {
+        icon = "task_economical"
+        requires = { 03_kadjkar_task_2 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5246
+                }
+            }
+        }
+        allow = {
+            treasury >= 45
+            owns = 5246
+        }
+        on_completion = {
+            add_treasury = -45
+            p:5246 = { set_trade_goods = cloth }
+            p:5246 = { create_state_pop = freemen }
+            p:5306 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5392 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5374 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5414 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            trigger_event = me_kadjkar.5
+        }
+    }
+
+    03_kadjkar_task_6 = {
+        icon = "task_apollo"
+        requires = { 03_kadjkar_task_3 }
+        duration = 180
+        ai_chance = { factor = 10 }
+        allow = {
+            treasury >= 100
+            political_influence >= 15
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 30
+                has_building = library_building
+            }
+        }
+        on_completion = {
+            add_treasury = -100
+            add_political_influence = -15
+            create_country_treasure = {
+                key = "treasure_kadjkar"
+                icon = "treasure_architecture"
+                modifier = { local_output_modifier = 0.08 local_research_points_modifier = 0.1 }
+            }
+            trigger_event = me_kadjkar.6
+        }
+    }
+
+    03_kadjkar_task_7 = {
+        icon = "task_conquest"
+        requires = { 03_kadjkar_task_3 03_kadjkar_task_4 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5287
+                    province_id = 5204
+                }
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 5287
+            owns_or_subject_owns = 5204
+        }
+        on_completion = {
+            p:5292 = { add_building_level = commerce_building add_civilization_value = 3 }
+            p:5146 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5133 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5182 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            trigger_event = me_kadjkar.7
+        }
+    }
+
+    03_kadjkar_task_8 = {
+        icon = "task_diplomatic"
+        requires = { 03_kadjkar_task_4 03_kadjkar_task_5 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5306
+                    province_id = 5392
+                    province_id = 5414
+                }
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 5306
+            owns_or_subject_owns = 5392
+            owns_or_subject_owns = 5414
+        }
+        on_completion = {
+            p:5447 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5421 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5468 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5431 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5424 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            p:5464 = { if = { limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } } add_claim = root } }
+            add_1_free_province_investments = yes
+            trigger_event = me_kadjkar.8
+        }
+    }
+
+    03_kadjkar_task_9 = {
+        icon = "task_economical"
+        requires = { 03_kadjkar_task_5 }
+        duration = 120
+        ai_chance = { factor = 10 }
+        allow = {
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 30
+                has_building = forum_building
+            }
+        }
+        on_completion = {
+            add_research = { technology = civic_tech value = 50 }
+            p:5292 = { create_state_pop = nobles }
+            trigger_event = me_kadjkar.9
+        }
+    }
+
+    03_kadjkar_task_10 = {
+        icon = "task_battle"
+        requires = { 03_kadjkar_task_6 03_kadjkar_task_7 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5146
+                    province_id = 5287
+                    province_id = 5204
+                }
+            }
+        }
+        allow = {
+            treasury >= 110
+            owns = 5146
+            owns_or_subject_owns = 5287
+            owns_or_subject_owns = 5204
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 33
+                has_building = library_building
+                has_building = commerce_building
+            }
+        }
+        on_completion = {
+            add_treasury = -110
+            p:5292 = { add_building_level = military_building add_civilization_value = 3 }
+            add_research = { technology = military_tech value = 75 }
+            current_ruler = { add_martial = 1 force_add_trait = conqueror }
+            trigger_event = me_kadjkar.10
+        }
+    }
+
+    03_kadjkar_task_11 = {
+        icon = "task_political"
+        requires = { 03_kadjkar_task_8 03_kadjkar_task_9 }
+        duration = 150
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5447
+                    province_id = 5468
+                    province_id = 5431
+                    province_id = 5392
+                }
+            }
+        }
+        allow = {
+            political_influence >= 30
+            owns_or_subject_owns = 5447
+            owns_or_subject_owns = 5468
+            owns_or_subject_owns = 5431
+            owns_or_subject_owns = 5392
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 34
+                has_building = forum_building
+            }
+        }
+        on_completion = {
+            add_political_influence = -30
+            add_2_free_province_investments = yes
+            add_research = { technology = oratory_tech value = 75 }
+            p:5292 = { create_state_pop = citizen create_state_pop = nobles }
+            trigger_event = me_kadjkar.11
+        }
+    }
+
+    03_kadjkar_task_12 = {
+        icon = "task_heracles"
+        requires = { 03_kadjkar_task_10 03_kadjkar_task_11 }
+        final = yes
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5146
+                    province_id = 5133
+                    province_id = 5182
+                    province_id = 5287
+                    province_id = 5204
+                    province_id = 5306
+                    province_id = 5392
+                    province_id = 5414
+                    province_id = 5447
+                    province_id = 5468
+                    province_id = 5431
+                }
+            }
+        }
+        allow = {
+            p:5146 = { has_building = fortress_building }
+            owns = 5146
+            owns = 5133
+            owns = 5182
+            owns_or_subject_owns = 5287
+            owns_or_subject_owns = 5204
+            owns_or_subject_owns = 5306
+            owns_or_subject_owns = 5392
+            owns_or_subject_owns = 5414
+            owns_or_subject_owns = 5447
+            owns_or_subject_owns = 5468
+            owns_or_subject_owns = 5431
+            owns = 5292
+            p:5292 = {
+                civilization_value >= 36
+                has_building = forum_building
+                has_building = library_building
+                has_building = commerce_building
+            }
+            war = no
+            stability >= 50
+            is_subject = no
+        }
+        on_completion = {
+            add_country_modifier = { name = kadjkar_dream duration = -1 }
+            add_2_free_province_investments = yes
+            custom_tooltip = kadjkar_north_tt
+            hidden_effect = {
+                region:arame_island_north_region = {
+                    every_region_province = {
+                        limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } }
+                        add_claim = root
+                    }
+                }
+            }
+            custom_tooltip = kadjkar_west_tt
+            hidden_effect = {
+                region:arame_island_west_region = {
+                    every_region_province = {
+                        limit = { NOT = { owner = root } NOT = { root = { has_claim = prev } } }
+                        add_claim = root
+                    }
+                }
+            }
+            trigger_event = me_kadjkar.12
+        }
+    }
+}
