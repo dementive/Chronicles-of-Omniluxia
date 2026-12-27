@@ -1,0 +1,131 @@
+﻿# Duels between two of our own clan chiefs (tribal_pol.17 to 21 in events/tribal_politics.txt).
+# A player watches the fight in the arena window, as a spectator bout with omni_arena_chiefs set: 1 to the death, 2 for honor.
+# Everybody else gets a roll. Either way the same events report what happened.
+# Saved scopes: clan_chief_duel_victim, clan_chief_duel_perpetrator, clan_chief_duel_winner, clan_chief_duel_loser.
+
+# Country scope. Decides a fight that nobody watched.
+omni_chiefs_roll = {
+	random_list = {
+		1 = { # Victim wins the duel
+			modifier = {
+				add = scope:clan_chief_duel_victim.martial
+			}
+			modifier = {
+				trigger = {
+					scope:clan_chief_duel_victim = {
+						char_is_general_trigger = yes
+					}
+				}
+				factor = 3
+			}
+			omni_chiefs_name_winner = { WINNER = victim LOSER = perpetrator }
+		}
+		1 = { # Perpetrator wins the duel
+			modifier = {
+				add = scope:clan_chief_duel_perpetrator.martial
+			}
+			modifier = {
+				trigger = {
+					scope:clan_chief_duel_perpetrator = {
+						char_is_general_trigger = yes
+					}
+				}
+				factor = 3
+			}
+			omni_chiefs_name_winner = { WINNER = perpetrator LOSER = victim }
+		}
+	}
+}
+
+omni_chiefs_name_winner = {
+	scope:clan_chief_duel_$WINNER$ = { save_scope_as = clan_chief_duel_winner }
+	scope:clan_chief_duel_$LOSER$ = { save_scope_as = clan_chief_duel_loser }
+}
+
+# Country scope, from tribal_pol.17. TERMS = 1 to the death, 2 for honor.
+omni_chiefs_fight = {
+	if = {
+		limit = { omni_chiefs_can_be_watched = yes }
+		omni_chiefs_open = { TERMS = $TERMS$ }
+	}
+	else = {
+		omni_chiefs_roll = yes
+		omni_chiefs_outcome_$TERMS$ = yes
+	}
+}
+
+# Country scope. Opens the arena window on the two chiefs, with the ruler in the front row.
+omni_chiefs_open = {
+	omni_arena_clear = yes
+	save_scope_as = omni_arena_country
+	capital_scope = { save_scope_as = omni_arena_ground }
+	scope:clan_chief_duel_victim = { save_scope_as = omni_arena_a }
+	scope:clan_chief_duel_perpetrator = { save_scope_as = omni_arena_b }
+	set_variable = { name = omni_arena_mode value = 2 }
+	set_variable = { name = omni_arena_chiefs value = $TERMS$ }
+	set_variable = { name = omni_arena_spectator value = current_ruler }
+	set_variable = { name = omni_arena_site value = scope:omni_arena_ground }
+	omni_venue_select = { GROUND = omni_arena_ground ACTIVITY = omni_arena }
+	set_variable = { name = omni_arena_tier value = 1 }
+	omni_arena_spectate_reset = yes
+	omni_arena_spectate_seat_pair = yes
+}
+
+# Country scope, from omni_arena_clear. However the window goes away, the quarrel is settled.
+omni_chiefs_report = {
+	if = {
+		limit = {
+			has_variable = omni_arena_fighter
+			has_variable = omni_arena_foe
+			var:omni_arena_fighter = { is_alive = yes }
+			var:omni_arena_foe = { is_alive = yes }
+		}
+		var:omni_arena_fighter = { save_scope_as = clan_chief_duel_victim }
+		var:omni_arena_foe = { save_scope_as = clan_chief_duel_perpetrator }
+		if = {
+			limit = { var:omni_arena_outcome = 1 }
+			omni_chiefs_name_winner = { WINNER = victim LOSER = perpetrator }
+		}
+		else_if = {
+			limit = { var:omni_arena_outcome = 2 }
+			omni_chiefs_name_winner = { WINNER = perpetrator LOSER = victim }
+		}
+		else = { omni_chiefs_roll = yes }
+		if = {
+			limit = { var:omni_arena_chiefs = 1 }
+			omni_chiefs_outcome_1 = yes
+		}
+		else = { omni_chiefs_outcome_2 = yes }
+	}
+}
+
+# Country scope. The winner is known. Who is still breathing? To the death:
+omni_chiefs_outcome_1 = {
+	random_list = {
+		10 = { # One of them dies
+			trigger_event = { id = tribal_pol.18 }
+			scope:clan_chief_duel_winner = { omni_record_fight = yes }
+		}
+		2 = { # Both die
+			trigger_event = { id = tribal_pol.19 }
+		}
+	}
+}
+
+# Country scope. For honor:
+omni_chiefs_outcome_2 = {
+	random_list = {
+		20 = { # Neither dies
+			trigger_event = { id = tribal_pol.20 }
+			scope:clan_chief_duel_winner = { omni_record_fight = yes }
+			scope:clan_chief_duel_loser = { omni_record_fight = yes }
+		}
+		3 = { # One of them dies
+			trigger_event = { id = tribal_pol.21 }
+			scope:clan_chief_duel_winner = { omni_record_fight = yes }
+		}
+		1 = { # Both die
+			trigger_event = { id = tribal_pol.19 }
+		}
+	}
+}

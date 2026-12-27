@@ -136,15 +136,28 @@ omni_arena_name_free = {
 
 # Character scope. $FOE$ is a character. 6 to 8 are teeth and claws: a spear has the better of a dragon (6) or a beast (7), and an axe of a dracolich (8).
 omni_arena_better_weapon_than = {
-	OR = {
-		AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 2 } }
-		AND = { var:omni_arena_weapon = 2 $FOE$ = { var:omni_arena_weapon = 3 } }
-		AND = { var:omni_arena_weapon = 3 $FOE$ = { var:omni_arena_weapon = 4 } }
-		AND = { var:omni_arena_weapon = 4 $FOE$ = { var:omni_arena_weapon = 1 } }
-		AND = { var:omni_arena_weapon < 5 $FOE$ = { var:omni_arena_weapon = 5 } }
-		AND = { var:omni_arena_weapon = 2 $FOE$ = { OR = { var:omni_arena_weapon = 6 var:omni_arena_weapon = 7 } } }
-		AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 8 } }
+	# Option previews do not apply the earlier weapon assignments. Only read
+	# weapon variables after resolving the opponent and checking both records.
+	trigger_if = {
+		limit = { exists = $FOE$ }
+		trigger_if = {
+			limit = {
+				has_variable = omni_arena_weapon
+				$FOE$ = { has_variable = omni_arena_weapon }
+			}
+			OR = {
+				AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 2 } }
+				AND = { var:omni_arena_weapon = 2 $FOE$ = { var:omni_arena_weapon = 3 } }
+				AND = { var:omni_arena_weapon = 3 $FOE$ = { var:omni_arena_weapon = 4 } }
+				AND = { var:omni_arena_weapon = 4 $FOE$ = { var:omni_arena_weapon = 1 } }
+				AND = { var:omni_arena_weapon < 5 $FOE$ = { var:omni_arena_weapon = 5 } }
+				AND = { var:omni_arena_weapon = 2 $FOE$ = { OR = { var:omni_arena_weapon = 6 var:omni_arena_weapon = 7 } } }
+				AND = { var:omni_arena_weapon = 1 $FOE$ = { var:omni_arena_weapon = 8 } }
+			}
+		}
+		trigger_else = { always = no }
 	}
+	trigger_else = { always = no }
 }
 
 # Country scope from here on.
@@ -161,6 +174,14 @@ omni_arena_their_stance_beats_ours = {
 		AND = { var:omni_arena_stance_b = 2 var:omni_arena_stance_a = 1 }
 		AND = { var:omni_arena_stance_b = 3 var:omni_arena_stance_a = 2 }
 	}
+}
+
+# Country scope. The chiefs only get a window if the player has none open already.
+omni_chiefs_can_be_watched = {
+	is_ai = no
+	exists = capital_scope
+	exists = current_ruler
+	NOT = { has_variable = omni_arena_stage }
 }
 
 omni_arena_both_standing = {

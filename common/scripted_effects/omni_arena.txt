@@ -98,6 +98,16 @@ omni_arena_clear = {
 		limit = { has_variable = omni_arena_mode var:omni_arena_mode = 3 }
 		omni_monster_leave = yes
 	}
+	if = {
+		# The chiefs settle it whether anybody watches or not (omni_clan_chief_duels.txt).
+		limit = { has_variable = omni_arena_chiefs }
+		omni_chiefs_report = yes
+	}
+	if = {
+		limit = { has_variable = omni_arena_mode var:omni_arena_mode = 1 }
+		omni_arena_withdraw = yes
+	}
+	omni_arena_forget = { VAR = omni_arena_chiefs }
 	omni_arena_forget = { VAR = omni_arena_stage }
 	omni_arena_forget = { VAR = omni_arena_mode }
 	omni_arena_forget = { VAR = omni_arena_spectator }
@@ -115,6 +125,26 @@ omni_arena_clear = {
 	omni_arena_forget = { VAR = omni_arena_grew }
 	omni_arena_forget = { VAR = omni_arena_caught }
 	omni_arena_forget = { VAR = omni_arena_unmasked }
+}
+
+# Country scope, from omni_arena_clear. Walking out on a rival before the duel is over. The family gives back what it
+# gained when the ruler agreed to fight in person (rival_duel.1).
+omni_arena_withdraw = {
+	if = {
+		limit = {
+			has_variable = omni_arena_stage
+			var:omni_arena_stage < 4
+			has_variable = omni_arena_fighter
+			has_variable = omni_arena_foe
+			var:omni_arena_fighter = { is_alive = yes prisoner = no }
+			var:omni_arena_foe = { is_alive = yes }
+		}
+		current_ruler = { add_popularity = -10 }
+		if = {
+			limit = { var:omni_arena_fighter = { is_ruler = yes } }
+			var:omni_arena_fighter = { family = { add_prestige = -50 } }
+		}
+	}
 }
 
 omni_arena_zero = { set_variable = { name = $VAR$ value = 0 } }
@@ -357,6 +387,15 @@ omni_arena_start_record = {
 # Country scope. An arena only looks for new fighters when somebody comes to see them.
 omni_arena_gather_fighters = {
 	scope:omni_arena_ground = {
+		# Nobody meets themselves on the sand.
+		if = {
+			limit = { has_variable = omni_arena_pitman var:omni_arena_pitman = scope:omni_arena_a }
+			remove_variable = omni_arena_pitman
+		}
+		if = {
+			limit = { has_variable = omni_arena_contender var:omni_arena_contender = scope:omni_arena_a }
+			remove_variable = omni_arena_contender
+		}
 		omni_arena_fill_slot = { SLOT = pitman LOW = 5 HIGH = 8 FIGHTS_LOW = 2 FIGHTS_HIGH = 8 NAMED = 50 }
 	}
 	if = {
@@ -834,20 +873,20 @@ omni_arena_after_blow = {
 		limit = { has_variable = omni_arena_mode var:omni_arena_mode = 2 }
 		if = {
 			limit = { var:omni_arena_hp_b <= 0 }
-			omni_arena_spectate_settle = { WINNER = 1 }
+			omni_arena_spectate_settle = { LEFT_WON = yes }
 		}
 		else_if = {
 			limit = { var:omni_arena_hp_a <= 0 }
-			omni_arena_spectate_settle = { WINNER = 2 }
+			omni_arena_spectate_settle = { LEFT_WON = no }
 		}
 		else_if = {
 			limit = { var:omni_arena_round >= 10 }
 			if = {
 				limit = { omni_arena_hp_diff >= 0 }
-				omni_arena_spectate_settle = { WINNER = 1 }
+				omni_arena_spectate_settle = { LEFT_WON = yes }
 			}
 			else = {
-				omni_arena_spectate_settle = { WINNER = 2 }
+				omni_arena_spectate_settle = { LEFT_WON = no }
 			}
 		}
 		else = { omni_arena_foe_plans = yes }
@@ -1718,6 +1757,30 @@ omni_arena_earn_name = {
 omni_arena_spectate_roll_pair = {
 	save_scope_as = omni_arena_country
 	var:omni_arena_site = { save_scope_as = omni_arena_ground }
+	omni_arena_spectate_reset = yes
+
+	# The last pair sits this one out.
+	if = {
+		limit = { has_variable = omni_arena_fighter has_variable = omni_arena_foe }
+		var:omni_arena_fighter = { save_scope_as = omni_arena_last_a }
+		var:omni_arena_foe = { save_scope_as = omni_arena_last_b }
+	}
+	var:omni_arena_spectator = { save_scope_as = omni_arena_watcher }
+	omni_arena_fill_stable = yes
+	set_variable = { name = omni_arena_match_low value = 0 }
+	set_variable = { name = omni_arena_match_high value = 100 }
+	omni_arena_spectate_seat = { SIDE = a }
+	set_variable = { name = omni_arena_match_low value = { value = scope:omni_arena_a.martial subtract = 4 } }
+	set_variable = { name = omni_arena_match_high value = { value = scope:omni_arena_a.martial add = 4 } }
+	omni_arena_spectate_seat = { SIDE = b }
+	remove_variable = omni_arena_match_low
+	remove_variable = omni_arena_match_high
+
+	omni_arena_spectate_seat_pair = yes
+}
+
+# Country scope. A clean slate for a bout we only watch.
+omni_arena_spectate_reset = {
 	omni_arena_zero = { VAR = omni_arena_stake }
 	omni_arena_zero = { VAR = omni_arena_dive }
 	omni_arena_zero = { VAR = omni_arena_round }
@@ -1749,24 +1812,10 @@ omni_arena_spectate_roll_pair = {
 	set_variable = { name = omni_arena_hp_max value = 100 }
 	set_variable = { name = omni_arena_hp_a value = 100 }
 	set_variable = { name = omni_arena_hp_b value = 100 }
+}
 
-	# The last pair sits this one out.
-	if = {
-		limit = { has_variable = omni_arena_fighter has_variable = omni_arena_foe }
-		var:omni_arena_fighter = { save_scope_as = omni_arena_last_a }
-		var:omni_arena_foe = { save_scope_as = omni_arena_last_b }
-	}
-	var:omni_arena_spectator = { save_scope_as = omni_arena_watcher }
-	omni_arena_fill_stable = yes
-	set_variable = { name = omni_arena_match_low value = 0 }
-	set_variable = { name = omni_arena_match_high value = 100 }
-	omni_arena_spectate_seat = { SIDE = a }
-	set_variable = { name = omni_arena_match_low value = { value = scope:omni_arena_a.martial subtract = 4 } }
-	set_variable = { name = omni_arena_match_high value = { value = scope:omni_arena_a.martial add = 4 } }
-	omni_arena_spectate_seat = { SIDE = b }
-	remove_variable = omni_arena_match_low
-	remove_variable = omni_arena_match_high
-
+# Country scope, with scope:omni_arena_a and scope:omni_arena_b. Arms them, prices the bout and opens the lobby.
+omni_arena_spectate_seat_pair = {
 	set_variable = { name = omni_arena_fighter value = scope:omni_arena_a }
 	set_variable = { name = omni_arena_foe value = scope:omni_arena_b }
 	scope:omni_arena_a = {
@@ -1841,13 +1890,17 @@ omni_arena_spectate_finish = {
 	}
 }
 
-# Country scope. WINNER = 1 (left/fighter) or 2 (right/foe).
+# Country scope. LEFT_WON = yes (left/fighter) or no (right/foe).
 omni_arena_spectate_settle = {
 	omni_arena_scopes = yes
-	scope:omni_arena_a = { omni_record_fight = yes }
-	scope:omni_arena_b = { omni_record_fight = yes }
 	if = {
-		limit = { $WINNER$ = 1 }
+		# Chiefs may still die of this one, so omni_clan_chief_duels.txt records the survivors.
+		limit = { NOT = { has_variable = omni_arena_chiefs } }
+		scope:omni_arena_a = { omni_record_fight = yes }
+		scope:omni_arena_b = { omni_record_fight = yes }
+	}
+	if = {
+		limit = { always = $LEFT_WON$ }
 		scope:omni_arena_a = {
 			change_variable = { name = omni_arena_wins add = 1 }
 			omni_arena_earn_name = yes
