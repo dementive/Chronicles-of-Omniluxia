@@ -291,120 +291,7 @@ adventure.2 = {
 	}
 
 	immediate = {
-		employer = {
-			save_scope_as = adv_realm
-			random_owned_province = {
-				limit = { NOT = { is_capital = yes } }
-				save_scope_as = adventure_province_1
-			}
-			random_owned_province = {
-				limit = {
-					trigger_if = {
-						limit = { exists = scope:adventure_province_1 }
-						NOT = { this = scope:adventure_province_1 }
-					}
-					has_city_status = no
-				}
-				save_scope_as = adventure_province_2
-			}
-			random_owned_province = {
-				limit = {
-					trigger_if = {
-						limit = { exists = scope:adventure_province_1 }
-						NOT = { this = scope:adventure_province_1 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_2 }
-						NOT = { this = scope:adventure_province_2 }
-					}
-					has_city_status = yes
-				}
-				save_scope_as = adventure_province_3
-			}
-			random_owned_province = {
-				limit = {
-					trigger_if = {
-						limit = { exists = scope:adventure_province_1 }
-						NOT = { this = scope:adventure_province_1 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_2 }
-						NOT = { this = scope:adventure_province_2 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_3 }
-						NOT = { this = scope:adventure_province_3 }
-					}
-					OR = {
-						terrain = mountain
-						terrain = hills
-						terrain = forest
-						terrain = jungle
-						terrain = marsh
-						terrain = eldritch_forest
-					}
-				}
-				save_scope_as = adventure_province_4
-			}
-			random_owned_province = {
-				limit = {
-					trigger_if = {
-						limit = { exists = scope:adventure_province_1 }
-						NOT = { this = scope:adventure_province_1 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_2 }
-						NOT = { this = scope:adventure_province_2 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_3 }
-						NOT = { this = scope:adventure_province_3 }
-					}
-					trigger_if = {
-						limit = { exists = scope:adventure_province_4 }
-						NOT = { this = scope:adventure_province_4 }
-					}
-					OR = {
-						trade_goods = soulgems
-						trade_goods = elixir
-						is_holy_site = yes
-						num_of_magic_academy_building >= 1
-					}
-				}
-				save_scope_as = adventure_province_5
-			}
-			capital_scope = { save_scope_as = adventure_province_6 }
-			random_owned_province = {
-				limit = {
-					NOT = { is_capital = yes }
-					has_city_status = no
-					trigger_if = { limit = { exists = scope:adventure_province_2 } NOT = { this = scope:adventure_province_2 } }
-				}
-				save_scope_as = adventure_province_7
-			}
-			random_owned_province = {
-				limit = {
-					NOT = { is_capital = yes }
-					any_neighbor_province = { exists = owner NOT = { owner = scope:adv_realm } }
-				}
-				save_scope_as = adventure_province_8
-			}
-			random_owned_province = {
-				limit = {
-					NOT = { is_capital = yes }
-					trigger_if = { limit = { exists = scope:adventure_province_4 } NOT = { this = scope:adventure_province_4 } }
-					OR = {
-						terrain = mountain
-						terrain = hills
-						terrain = forest
-						terrain = jungle
-						terrain = marsh
-						terrain = eldritch_forest
-					}
-				}
-				save_scope_as = adventure_province_9
-			}
-		}
+		employer = { omni_adventure_draw_destinations = yes }
 		omni_adventure_roll_board_effect = yes
 	}
 
@@ -546,117 +433,57 @@ adventure.3 = {
 		has_variable = adventure_province
 	}
 
-	immediate = {
-		omni_tut_hook_departed = yes # tutorial step 8; every option here departs
-		omni_adventure_mark_party_busy_effect = yes
-		set_variable = {
-			name = adventure_score
-			value = omni_adv_base_score
-		}
-		omni_adventure_count_party_effect = yes
-	}
+	immediate = { omni_adventure_prepare_departure = yes }
 
 	option = {
 		name = adventure.3.a
-		trigger = { employer = { treasury >= 80 } }
+		trigger = { omni_adventure_can_prepare_supplies = yes }
 		custom_tooltip = adventure_preparation_supplies_tt
 		custom_tooltip = adventure_away_status_tt
-		employer = { add_treasury = -80 }
-		set_variable = adventure_supplies
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_supplies }
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_supplies = yes
+		omni_adventure_schedule_departure = yes
 	}
 	option = {
 		name = adventure.3.b
 		custom_tooltip = adventure_preparation_scouts_tt
 		custom_tooltip = adventure_away_status_tt
-		set_variable = adventure_scouts
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_scouts }
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_scouts = yes
+		omni_adventure_schedule_departure = yes
 	}
 	option = {
 		name = adventure.3.c
-		trigger = { employer = { political_influence >= 10 } }
+		trigger = { omni_adventure_can_prepare_rituals = yes }
 		custom_tooltip = adventure_preparation_rituals_tt
 		custom_tooltip = adventure_away_status_tt
-		employer = { add_political_influence = -10 }
-		set_variable = adventure_rituals
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_rituals }
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_rituals = yes
+		omni_adventure_schedule_departure = yes
 	}
 	option = {
 		highlight = yes
 		name = adventure.3.d
-		trigger = { has_trait = pious employer = { political_influence >= 5 } }
+		trigger = { omni_adventure_can_prepare_pious = yes }
 		custom_tooltip = adventure_option_trait_pious_tt
 		custom_tooltip = adventure_away_status_tt
-		employer = { add_political_influence = -5 }
-		set_variable = adventure_rituals
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_pious }
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_pious = yes
+		omni_adventure_schedule_departure = yes
 	}
 	option = {
 		highlight = yes
 		name = adventure.3.e
-		trigger = { has_trait = brave }
+		trigger = { omni_adventure_can_prepare_brave = yes }
 		custom_tooltip = adventure_option_trait_brave_tt
 		custom_tooltip = adventure_away_status_tt
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_brave }
-		add_popularity = 8
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_brave = yes
+		omni_adventure_schedule_departure = yes
 	}
 	option = {
 		highlight = yes
 		name = adventure.3.f
-		trigger = { has_trait = cautious employer = { treasury >= 50 } }
+		trigger = { omni_adventure_can_prepare_cautious = yes }
 		custom_tooltip = adventure_option_trait_cautious_tt
 		custom_tooltip = adventure_away_status_tt
-		employer = { add_treasury = -50 }
-		set_variable = adventure_scouts
-		omni_adventure_add_score_effect = { VALUE = omni_adv_prep_cautious }
-		trigger_event = {
-			id = adventure.4
-			days = { 10 20 }
-		}
-		trigger_event = {
-			id = adventure.5
-			days = { 60 90 }
-		}
+		omni_adventure_apply_prep_cautious = yes
+		omni_adventure_schedule_departure = yes
 	}
 }
 
@@ -6648,5 +6475,28 @@ adventure.6137 = {
 		omni_adventure_hedge_safe_effect = yes
 		omni_monster_dismiss = yes
 		trigger_event = adventure.6
+	}
+}
+
+# Planner handoff. Run on the ruler so party links and the travel chain use
+# the same character root as expeditions launched from the legacy menus.
+adventure.11 = {
+	type = character_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { is_ruler = yes employer = { omni_guild_can_depart = yes } }
+			omni_adventure_clear_variables_effect = yes
+			set_variable = { name = adventure_province value = employer.var:omni_guild_target }
+			omni_guild_commit_contract = yes
+			omni_guild_commit_seat = { ROW = 1 }
+			omni_guild_commit_seat = { ROW = 2 }
+			omni_guild_commit_seat = { ROW = 3 }
+			omni_adventure_calculate_party_roles_effect = yes
+			omni_adventure_prepare_departure = yes
+			omni_guild_apply_selected_prep = yes
+			employer = { omni_guild_close = yes }
+			omni_adventure_schedule_departure = yes
+		}
 	}
 }

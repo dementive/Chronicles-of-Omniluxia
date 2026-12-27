@@ -1,0 +1,102 @@
+﻿# A visit pins the territory once. A commander visits their unit's location;
+# characters without a commanded unit visit their own location.
+omni_city_view_resolve_site = {
+	clear_saved_scope = omni_city_view_site
+	if = {
+		limit = {
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { has_owner = yes }
+			}
+		}
+		random_character_unit = {
+			limit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { has_owner = yes }
+			}
+			unit_location = { save_scope_as = omni_city_view_site }
+		}
+	}
+	else_if = {
+		limit = { location = { has_owner = yes } }
+		location = { save_scope_as = omni_city_view_site }
+	}
+}
+
+# Country scope. Destinations own their own window state after dispatch.
+omni_city_view_close = {
+	omni_arena_forget = { VAR = omni_city_view_guest }
+	omni_arena_forget = { VAR = omni_city_view_territory }
+	omni_arena_forget = { VAR = omni_city_view_focus }
+	omni_arena_forget = { VAR = omni_city_view_atlas }
+	omni_city_view_clear_destinations = yes
+}
+
+# Country scope, called before clearing the open map.
+omni_city_view_save_visit = {
+	var:omni_city_view_guest = { save_scope_as = omni_city_visitor }
+	var:omni_city_view_territory = { save_scope_as = omni_city_view_site }
+}
+
+# Ruler event scope. Non-rulers are passed as the actual visitor.
+omni_city_view_open = {
+	if = {
+		limit = { NOT = { exists = scope:omni_city_visitor } }
+		save_scope_as = omni_city_visitor
+	}
+	if = {
+		limit = { NOT = { exists = scope:omni_city_view_site } }
+		scope:omni_city_visitor = { omni_city_view_resolve_site = yes }
+	}
+	if = {
+		limit = {
+			is_ruler = yes
+			exists = employer
+			employer = { is_ai = no }
+			exists = scope:omni_city_view_site
+			scope:omni_city_visitor = { is_alive = yes employer = root.employer }
+		}
+		employer = {
+			omni_city_view_close = yes
+			omni_academy_ui_close = yes
+			set_variable = { name = omni_city_view_guest value = scope:omni_city_visitor }
+			set_variable = { name = omni_city_view_territory value = scope:omni_city_view_site }
+		}
+		scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = city_visited } }
+		omni_city_view_snapshot = yes
+		omni_city_view_select_atlas = yes
+	}
+}
+
+omni_city_view_go_market = {
+	scope:omni_city_visitor = {
+		omni_tutorial_mark = { FLAG = market_visited }
+		save_scope_as = omni_armory_char
+	}
+	save_scope_as = omni_shop_host
+	country = { omni_armory_open_market = yes }
+}
+omni_city_view_go_library = { employer = { trigger_event = { id = omni_library.1 } } }
+omni_city_view_go_tavern = {
+	if = {
+		limit = { scope:omni_city_visitor = { omni_character_has_local_brewery = yes } }
+		scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = leisure_visited } }
+		employer = { trigger_event = { id = omni_tavern.1 } }
+	}
+	else = { employer = { trigger_event = { id = omni_tavern.92 } } }
+}
+omni_city_view_go_arena = {
+	if = {
+		limit = { scope:omni_city_visitor = { omni_character_can_visit_hostile_city = yes } }
+		employer = { trigger_event = { id = omni_arena.2 } }
+	}
+	else = {
+		scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = leisure_visited } }
+		trigger_event = { id = omni_items.12 }
+	}
+}
+omni_city_view_go_guild = { trigger_event = { id = omni_items.9 } }
+omni_city_view_go_tower = { trigger_event = { id = omni_items.16 } }
+omni_city_view_go_folk = { trigger_event = { id = omni_folk_discovery.1 } }
+omni_city_view_go_academy = { employer = { omni_academy_ui_open = yes } }
+omni_city_view_go_gate = { trigger_event = { id = omni_items.7 } }

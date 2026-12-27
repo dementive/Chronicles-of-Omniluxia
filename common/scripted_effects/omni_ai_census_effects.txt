@@ -385,12 +385,22 @@ omni_census_print = {
 }
 
 # Character scope (the caster). Called from omni_spell_mana_cost_effect while
-# omni_spell_base is still set. "battle" = caster's unit is fighting; "field" =
-# caster commands a unit but is not in combat; the rest are court/civic casts.
+# omni_spell_base is still set, so the base and cost are stored here.
+# PERF: that effect is pasted into nearly 5,000 places at startup, so the recording
+# itself lives in one hidden event instead of being copied into each of them.
 omni_census_count_cast = {
+    set_variable = { name = omni_census_cast_base value = var:omni_spell_base }
+    set_variable = { name = omni_census_cast_cost value = omni_scaled_spell_cost_value }
+    save_scope_as = omni_census_caster
+    hidden_effect = { employer = { trigger_event = { id = omni_census.1 } } }
+}
+
+# Character scope, from omni_census.1. "battle" = caster's unit is fighting; "field" =
+# caster commands a unit but is not in combat; the rest are court/civic casts.
+omni_census_record_cast = {
     set_local_variable = {
         name = omni_census_cast_cost
-        value = omni_scaled_spell_cost_value
+        value = var:omni_census_cast_cost
     }
     if = {
         limit = { any_character_unit = { in_combat = yes } }
@@ -439,7 +449,7 @@ omni_census_count_cast = {
         }
         debug_log = "OMNI_CAST begin"
         debug_log_scopes = yes
-        omni_census_print = { NAME = cast_base VALUE = var:omni_spell_base }
+        omni_census_print = { NAME = cast_base VALUE = var:omni_census_cast_base }
         omni_census_print = { NAME = cast_cost VALUE = local_var:omni_census_cast_cost }
         omni_census_print = { NAME = cast_kind VALUE = local_var:omni_census_cast_kind }
         omni_census_print = { NAME = cast_mana_left VALUE = var:magic }
@@ -447,6 +457,8 @@ omni_census_count_cast = {
     }
     remove_local_variable = omni_census_cast_cost
     remove_local_variable = omni_census_cast_kind
+    remove_variable = omni_census_cast_base
+    remove_variable = omni_census_cast_cost
 }
 
 # Country scope. Brackets one immediate block of the yearly AI chain and adds the

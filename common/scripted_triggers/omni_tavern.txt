@@ -60,10 +60,13 @@ omni_tavern_hand_waiting = {
 	}
 }
 omni_tavern_war_waiting = {
-	has_variable = omni_tavern_cards
-	trigger_if = {
-		limit = { has_variable = omni_tavern_cards }
-		var:omni_tavern_cards = 3
+	custom_tooltip = {
+		text = omni_tavern_war_waiting_status_tt
+		has_variable = omni_tavern_cards
+		trigger_if = {
+			limit = { has_variable = omni_tavern_cards }
+			var:omni_tavern_cards = 3
+		}
 	}
 }
 
@@ -75,5 +78,115 @@ omni_tavern_level_is = {
 		# Scripted guis and customizable localization load before the building triggers
 		# (num_of_<building>) exist, so read the count through its script value instead.
 		var:omni_tavern_site = { real_num_of_brewery_building >= $LEVEL$ }
+	}
+}
+
+omni_tavern_can_buy_provisions = {
+	exists = var:omni_tavern_provision_unit
+	custom_tooltip = {
+		text = omni_tavern_provision_unit_tt
+		omni_tavern_guest_is_here = yes
+		var:omni_tavern_site = {
+			OR = {
+				has_building = brewery_building
+				AND = {
+					root = { has_variable = omni_tavern_occupied_provisions }
+					omni_tavern_occupied_provisions_site = { COUNTRY = root }
+				}
+			}
+		}
+		var:omni_tavern_guest = {
+			is_alive = yes
+			employer = root
+			omni_character_can_visit_city_for = { COUNTRY = root }
+			any_character_unit = {
+				this = root.var:omni_tavern_provision_unit
+				unit_location = root.var:omni_tavern_site
+				unit_size = root.var:omni_tavern_provision_size
+			}
+		}
+	}
+	custom_tooltip = {
+		text = omni_tavern_provision_full_tt
+		var:omni_tavern_provision_unit = { food_percentage < 100 }
+	}
+	custom_tooltip = {
+		text = omni_items.7.recently_provisioned_tt
+		var:omni_tavern_site = { NOT = { has_province_modifier = omni_hostile_city_provisioned_recently } }
+	}
+	custom_tooltip = {
+		text = omni_tavern_poor_tt
+		omni_tavern_guest_has = { GOLD = root.var:omni_tavern_provision_price }
+	}
+}
+
+# Country scope. Check the visitor at the point of entry and on every action.
+omni_tavern_back_room_access = {
+	omni_tavern_guest_is_here = yes
+	var:omni_tavern_site = { has_building = brewery_building }
+	var:omni_tavern_guest = {
+		employer = root
+		omni_character_can_visit_city_for = { COUNTRY = root }
+		OR = {
+			has_trait = corrupt
+			has_trait = deceitful
+		}
+		NOR = {
+			has_trait = honest
+			has_trait = just
+			has_trait = righteous
+		}
+	}
+}
+
+omni_tavern_back_room_active = {
+	custom_tooltip = {
+		text = omni_tavern_back_room_active_status_tt
+		has_variable = omni_tavern_tab
+		var:omni_tavern_tab = 5
+		omni_tavern_back_room_access = yes
+	}
+}
+
+omni_tavern_can_buy_contraband = {
+	omni_tavern_back_room_active = yes
+	custom_tooltip = { text = omni_tavern_stock_selected_tt var:omni_tavern_back_room_topic = 4 }
+	custom_tooltip = {
+		text = omni_tavern_contraband_sold_tt
+		var:omni_tavern_site = { NOT = { has_variable = omni_tavern_sold_$ITEM$ } }
+	}
+	custom_tooltip = {
+		text = omni_tavern_contraband_owned_tt
+		var:omni_tavern_guest = { NOT = { has_item = { item_ID = $ITEM$ } } }
+	}
+	custom_tooltip = {
+		text = omni_tavern_poor_tt
+		omni_tavern_guest_has = { GOLD = $PRICE$ }
+	}
+}
+
+# Province scope. An enemy-owned settlement controlled by the visiting realm.
+omni_tavern_occupied_provisions_site = {
+	has_owner = yes
+	controller = $COUNTRY$
+	NOT = { owner = $COUNTRY$ }
+	NOT = { has_building = brewery_building }
+}
+
+# Character scope.
+omni_tavern_has_occupied_provisions = {
+	is_alive = yes
+	prisoner = no
+	exists = employer
+	any_character_unit = {
+		OR = { is_army = yes is_navy = yes }
+		unit_size > 0
+		unit_location = {
+			omni_tavern_occupied_provisions_site = { COUNTRY = $COUNTRY$ }
+			trigger_if = {
+				limit = { exists = scope:omni_city_view_site }
+				this = scope:omni_city_view_site
+			}
+		}
 	}
 }

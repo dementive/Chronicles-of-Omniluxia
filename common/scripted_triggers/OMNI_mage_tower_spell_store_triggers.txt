@@ -1,11 +1,15 @@
 ﻿# Province scope. Visiting armies and navies follow the same access rules as city visits.
 omni_mage_tower_territory_access = {
+	omni_mage_tower_territory_access_for = { BUYER = scope:omni_city_visitor }
+}
+
+omni_mage_tower_territory_access_for = {
 	has_building = mage_tower_building
 	has_owner = yes
 	OR = {
-		owner = scope:omni_city_visitor.employer
-		controller = scope:omni_city_visitor.employer
-		scope:omni_city_visitor.employer = { has_military_access = prev.owner }
+		owner = $BUYER$.employer
+		controller = $BUYER$.employer
+		$BUYER$.employer = { has_military_access = prev.owner }
 	}
 }
 
@@ -29,11 +33,46 @@ omni_mage_tower_visit_is_current = {
 
 # PRICE names a script value evaluated on the buyer's training.
 omni_mage_tower_can_pay = {
-	scope:omni_city_visitor = {
+	omni_mage_tower_can_pay_for = { BUYER = scope:omni_city_visitor PRICE = $PRICE$ }
+}
+
+omni_mage_tower_can_pay_for = {
+	$BUYER$ = {
 		trigger_if = {
 			limit = { is_ruler = yes }
-			employer = { treasury >= scope:omni_city_visitor.$PRICE$ }
+			employer = { treasury >= $BUYER$.$PRICE$ }
 		}
 		trigger_else = { wealth >= $PRICE$ }
 	}
+}
+# Country scope. The shop is tied to the specific tower and visitor.
+omni_tower_visit_valid = {
+	exists = var:omni_tower_buyer
+	exists = var:omni_tower_site
+	var:omni_tower_buyer = {
+		is_alive = yes
+		employer = root
+		OR = {
+			location = { this = root.var:omni_tower_site }
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { this = root.var:omni_tower_site }
+			}
+		}
+	}
+	var:omni_tower_site = {
+		omni_mage_tower_territory_access_for = { BUYER = root.var:omni_tower_buyer }
+	}
+}
+
+# Country scope. Require the quoted price to match what the buyer would pay now.
+omni_tower_selected_offer_valid = {
+	var:omni_tower_selected = flag:$SPELL$
+	var:omni_tower_site = {
+		has_variable = omni_tower_stock_timer
+		is_target_in_variable_list = { name = omni_tower_books target = flag:$SPELL$ }
+	}
+	var:omni_tower_buyer = { omni_tower_can_learn_$SPELL$ = yes }
+	var:omni_tower_selected_price = var:omni_tower_buyer.omni_tower_price_$SPELL$
+	omni_mage_tower_can_pay_for = { BUYER = root.var:omni_tower_buyer PRICE = omni_tower_price_$SPELL$ }
 }

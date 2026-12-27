@@ -290,6 +290,10 @@ omni_items.7 = {
 			limit = { NOT = { exists = scope:omni_city_visitor } }
 			save_scope_as = omni_city_visitor
 		}
+		if = {
+			limit = { NOT = { exists = scope:omni_city_view_site } }
+			scope:omni_city_visitor = { omni_city_view_resolve_site = yes }
+		}
 		scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = city_visited } }
 	}
 
@@ -323,7 +327,11 @@ omni_items.7 = {
 			is_ruler = yes
 			omni_city_visitor_passes = { CHECK = omni_character_has_local_library } 
 		}
-		trigger_event = { id = omni_items.26 }
+		hidden_effect = { # gui/omni_library.gui
+			scope:omni_city_visitor = {
+				employer = { trigger_event = { id = omni_library.1 } }
+			}
+		}
 	}
 	option = {
 		name = omni_items.7.brewery
@@ -334,6 +342,13 @@ omni_items.7 = {
 				employer = { trigger_event = { id = omni_tavern.1 } }
 			}
 		}
+	}
+	option = {
+		name = omni_tavern_occupied_entry
+		trigger = {
+			scope:omni_city_visitor = { omni_tavern_has_occupied_provisions = { COUNTRY = root.employer } }
+		}
+		hidden_effect = { scope:omni_city_visitor.employer = { trigger_event = { id = omni_tavern.92 } } }
 	}
 	option = {
 		name = omni_items.7.circus
@@ -361,12 +376,18 @@ omni_items.7 = {
 	option = {
 		name = omni_items.7.magic_academy
 		trigger = {
-			OR = {
-				scope:omni_city_visitor = { omni_character_has_local_magic_academy = yes }
-				scope:omni_city_visitor = { has_variable = omni_repeating_spell_study }
-			}
+			scope:omni_city_view_site = { has_building = magic_academy_building }
+			omni_city_view_can_academy = yes
 		}
-		trigger_event = { id = omni_items.13 }
+		hidden_effect = { omni_city_view_go_academy = yes }
+	}
+	option = {
+		name = omni_items.7.manage_magic_study
+		trigger = {
+			scope:omni_city_view_site = { NOT = { has_building = magic_academy_building } }
+			omni_city_view_can_academy = yes
+		}
+		hidden_effect = { omni_city_view_go_academy = yes }
 	}
 	option = {
 		name = omni_items.7.mage_tower
@@ -382,7 +403,7 @@ omni_items.7 = {
 		name = omni_items.7.black_market
 		trigger = {
 			omni_city_visitor_passes = { CHECK = omni_character_can_visit_hostile_city }
-			omni_city_visitor_passes = { CHECK = omni_character_hostile_city_not_recently_provisioned }
+			omni_city_visitor_passes = { CHECK = omni_character_black_market_food_off_cooldown }
 			omni_character_can_afford_black_market_food = yes
 		}
 		show_as_tooltip = {
@@ -396,7 +417,7 @@ omni_items.7 = {
 			if = {
 				limit = {
 					omni_city_visitor_passes = { CHECK = omni_character_can_visit_hostile_city }
-					NOT = { omni_city_visitor_passes = { CHECK = omni_character_hostile_city_not_recently_provisioned } }
+					NOT = { omni_city_visitor_passes = { CHECK = omni_character_black_market_food_off_cooldown } }
 				}
 				custom_tooltip = omni_items.7.recently_provisioned_tt
 			}
@@ -441,11 +462,8 @@ omni_items.7 = {
 		trigger_event = { id = omni_items.7 }
 	}
 	option = {
-		name = omni_siege_supply.visit
-		trigger = {
-			scope:omni_city_visitor = { omni_character_has_siege_basic_market = yes }
-		}
-		trigger_event = { id = omni_siege_supply.1 }
+		name = omni_city_view_overview
+		trigger_event = { id = omni_city_view.1 }
 	}
 	option = {
 		name = omni_items.back
@@ -502,12 +520,12 @@ omni_items.13 = {
 		trigger = { scope:omni_city_visitor = { has_variable = omni_repeating_spell_study } }
 		hidden_effect = {
 			scope:omni_city_visitor = { remove_variable = omni_repeating_spell_study }
-			trigger_event = { id = omni_items.7 }
+			trigger_event = { id = omni_city_view.1 }
 		}
 	}
 	option = {
 		name = omni_items.back
-		trigger_event = { id = omni_items.7 }
+		trigger_event = { id = omni_city_view.1 }
 	}
 	option = {
 		name = omni_items.1.close
@@ -530,14 +548,16 @@ omni_items.16 = {
 			omni_mage_tower_visit_is_current = yes
 			scope:omni_city_visitor = { omni_can_learn_academy_magic = yes }
 		}
-		trigger_event = { id = omni_tower.1 }
+		hidden_effect = {
+			employer = { omni_tower_open_shop = yes }
+		}
 	}
 	option = {
 		name = omni_folk_discovery.tower
 		trigger = { scope:omni_city_visitor = { omni_character_has_folk_teacher = yes } }
 		trigger_event = { id = omni_folk_discovery.1 }
 	}
-	option = { name = omni_items.back trigger_event = { id = omni_items.7 } }
+	option = { name = omni_items.back trigger_event = { id = omni_city_view.1 } }
 	option = { name = omni_items.1.close }
 }
 
@@ -584,7 +604,7 @@ omni_items.26 = {
 	}
 	option = {
 		name = omni_items.back
-		trigger_event = { id = omni_items.7 }
+		trigger_event = { id = omni_city_view.1 }
 	}
 	option = {
 		name = omni_items.1.close
@@ -625,7 +645,7 @@ omni_items.8 = {
 	}
 	option = {
 		name = omni_items.back
-		trigger_event = { id = omni_items.7 }
+		trigger_event = { id = omni_city_view.1 }
 	}
 	option = {
 		name = omni_items.1.close
@@ -635,25 +655,24 @@ omni_items.8 = {
 ### omni_items.9
 omni_items.9 = {
 	type = character_event
-	picture = event_dwarven_hall
-	title = omni_items.9.t
-	desc = omni_items.9.desc
-	left_portrait = scope:omni_city_visitor
-
-	option = {
-		name = go_on_adventure
-		trigger = {
-			is_ruler = yes
-			employer = { omni_adventure_can_start_trigger = yes }
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { NOT = { exists = scope:omni_city_visitor } }
+			save_scope_as = omni_city_visitor
 		}
-		omni_start_adventure_effect = yes
-	}
-	option = {
-		name = omni_items.back
-		trigger_event = { id = omni_items.7 }
-	}
-	option = {
-		name = omni_items.1.close
+		if = {
+			limit = { NOT = { exists = scope:omni_city_view_site } }
+			scope:omni_city_visitor = { omni_city_view_resolve_site = yes }
+		}
+		if = {
+			limit = {
+				exists = scope:omni_city_view_site
+				scope:omni_city_visitor = { is_alive = yes employer = root.employer }
+				omni_city_view_can_guild = yes
+			}
+			employer = { omni_guild_open = yes }
+		}
 	}
 }
 
@@ -733,7 +752,7 @@ omni_items.12 = {
 	}
 	option = {
 		name = omni_items.back
-		trigger_event = { id = omni_items.7 }
+		trigger_event = { id = omni_city_view.1 }
 	}
 	option = {
 		name = omni_items.1.close
@@ -823,12 +842,12 @@ omni_items.2 = {
 
 	immediate = { omni_note_packed_generated_gear = { FILTER = omni_scanned_gear_slot_is_free } }
 
-	option = { name = omni_items.equip_generated_weapon trigger = { country = { has_variable = omni_carried_slot_weapon } } custom_tooltip = omni_items.carried_weapon_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_weapon = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon } } trigger_event = { id = omni_items.2 } }
-	option = { name = omni_items.equip_generated_ranged trigger = { country = { has_variable = omni_carried_slot_ranged } } custom_tooltip = omni_items.carried_ranged_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_ranged = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged } } trigger_event = { id = omni_items.2 } }
-	option = { name = omni_items.equip_generated_armour trigger = { country = { has_variable = omni_carried_slot_armour } } custom_tooltip = omni_items.carried_armour_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_armour = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour } } trigger_event = { id = omni_items.2 } }
-	option = { name = omni_items.equip_generated_shield trigger = { country = { has_variable = omni_carried_slot_shield } } custom_tooltip = omni_items.carried_shield_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_shield = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield } } trigger_event = { id = omni_items.2 } }
-	option = { name = omni_items.equip_generated_emblem trigger = { country = { has_variable = omni_carried_slot_emblem } } custom_tooltip = omni_items.carried_emblem_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_emblem = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem } } trigger_event = { id = omni_items.2 } }
-	option = { name = omni_items.equip_generated_trinket trigger = { country = { has_variable = omni_carried_slot_trinket } } custom_tooltip = omni_items.carried_trinket_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_trinket = yes } } hidden_effect = { omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_weapon trigger = { country = { has_variable = omni_carried_slot_weapon } } custom_tooltip = omni_items.carried_weapon_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_weapon = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_weapon = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_ranged trigger = { country = { has_variable = omni_carried_slot_ranged } } custom_tooltip = omni_items.carried_ranged_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_ranged = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_weapon_ranged = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_armour trigger = { country = { has_variable = omni_carried_slot_armour } } custom_tooltip = omni_items.carried_armour_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_armour = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_armour = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_shield trigger = { country = { has_variable = omni_carried_slot_shield } } custom_tooltip = omni_items.carried_shield_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_shield = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_shield = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_emblem trigger = { country = { has_variable = omni_carried_slot_emblem } } custom_tooltip = omni_items.carried_emblem_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_emblem = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_emblem = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
+	option = { name = omni_items.equip_generated_trinket trigger = { country = { has_variable = omni_carried_slot_trinket } } custom_tooltip = omni_items.carried_trinket_desc show_as_tooltip = { country = { omni_army_show_equipped_omni_carried_slot_trinket = yes } } hidden_effect = { country = { current_ruler = { omni_clear_worn_trinket = yes } } omni_character_equip_carried_slot = { CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket } country = { current_ruler = { omni_resync_ruler_layers = yes } } } trigger_event = { id = omni_items.2 } }
 
 	# Generated gear this character owns, shown when its slot is free. Picking one
 	# opens omni_items.17, which shows its bonuses.

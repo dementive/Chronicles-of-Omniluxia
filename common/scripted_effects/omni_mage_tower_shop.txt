@@ -1,0 +1,131 @@
+﻿# Country scope, opened by the character visit event.
+omni_tower_open_shop = {
+	set_variable = { name = omni_tower_buyer value = scope:omni_city_visitor }
+	set_variable = { name = omni_tower_site value = scope:omni_mage_tower_site }
+	omni_tower_clear_catalog = yes
+	omni_tower_load_stock = yes
+}
+
+omni_tower_clear_row = {
+	if = {
+		limit = { has_variable = omni_tower_row_$ROW$ }
+		remove_variable = omni_tower_row_$ROW$
+		remove_variable = omni_tower_price_row_$ROW$
+		remove_variable = omni_tower_title_row_$ROW$
+		remove_variable = omni_tower_tier_row_$ROW$
+		remove_variable = omni_tower_desc_row_$ROW$
+	}
+}
+
+omni_tower_clear_catalog = {
+	omni_tower_clear_row = { ROW = 1 }
+	omni_tower_clear_row = { ROW = 2 }
+	omni_tower_clear_row = { ROW = 3 }
+	omni_tower_clear_row = { ROW = 4 }
+	omni_tower_clear_row = { ROW = 5 }
+	omni_tower_clear_row = { ROW = 6 }
+	omni_tower_clear_row = { ROW = 7 }
+	omni_tower_clear_row = { ROW = 8 }
+	if = {
+		limit = { has_variable = omni_tower_empty_reason }
+		remove_variable = omni_tower_empty_reason
+	}
+	if = {
+		limit = { has_variable = omni_tower_selected }
+		remove_variable = omni_tower_selected
+		remove_variable = omni_tower_selected_row
+		remove_variable = omni_tower_selected_price
+		remove_variable = omni_tower_selected_title
+		remove_variable = omni_tower_selected_tier
+		remove_variable = omni_tower_selected_desc
+	}
+}
+
+omni_tower_refresh_shop = {
+	omni_tower_clear_catalog = yes
+	if = {
+		limit = { omni_tower_visit_valid = yes }
+		omni_tower_load_stock = yes
+	}
+}
+
+omni_tower_load_stock = {
+	var:omni_tower_site = { omni_refresh_mage_tower_stock = yes }
+	omni_tower_fill_catalog = yes
+	if = {
+		limit = { has_variable = omni_tower_row_1 }
+		omni_tower_pick_row = { ROW = 1 }
+	}
+	# Empty shelf: tell the window why. 1 = no school far enough, 2 = not enough spells, 3 = nothing suitable in stock.
+	else_if = {
+		limit = { var:omni_tower_buyer = { NOT = { omni_sb_any_t2_access = yes } } }
+		set_variable = { name = omni_tower_empty_reason value = 1 }
+	}
+	else_if = {
+		limit = {
+			var:omni_tower_buyer = {
+				NOR = {
+					omni_sb_knows_omnic_t1_count = yes
+					omni_sb_knows_aldic_t1_count = yes
+					omni_sb_knows_amten_t1_count = yes
+					omni_sb_knows_melodian_t1_count = yes
+				}
+			}
+		}
+		set_variable = { name = omni_tower_empty_reason value = 2 }
+	}
+	else = { set_variable = { name = omni_tower_empty_reason value = 3 } }
+}
+
+omni_tower_list_spell = {
+	# Never runs. Only the window reads these text flags, so this tells the game they are used and keeps error.log clean.
+	if = {
+		limit = {
+			always = no
+			var:omni_tower_title_row_1 = flag:omni_sb_spell_$SPELL$
+			var:omni_tower_desc_row_1 = flag:omni_sb_effect_$SPELL$
+			var:omni_tower_tier_row_1 = flag:omni_tower_tier_$TIER$
+		}
+	}
+	if = {
+		limit = {
+			var:omni_tower_site = {
+				has_variable = omni_tower_stock_timer
+				is_target_in_variable_list = { name = omni_tower_books target = flag:$SPELL$ }
+			}
+			var:omni_tower_buyer = { omni_tower_can_learn_$SPELL$ = yes }
+		}
+		# Stock holds at most eight books: four Tier II, three Tier III and one Tier IV.
+		if = { limit = { NOT = { has_variable = omni_tower_row_1 } } omni_tower_write_row = { ROW = 1 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_2 } } omni_tower_write_row = { ROW = 2 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_3 } } omni_tower_write_row = { ROW = 3 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_4 } } omni_tower_write_row = { ROW = 4 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_5 } } omni_tower_write_row = { ROW = 5 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_6 } } omni_tower_write_row = { ROW = 6 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_7 } } omni_tower_write_row = { ROW = 7 SPELL = $SPELL$ TIER = $TIER$ } }
+		else_if = { limit = { NOT = { has_variable = omni_tower_row_8 } } omni_tower_write_row = { ROW = 8 SPELL = $SPELL$ TIER = $TIER$ } }
+	}
+}
+
+omni_tower_write_row = {
+	set_variable = { name = omni_tower_row_$ROW$ value = flag:$SPELL$ }
+	set_variable = { name = omni_tower_title_row_$ROW$ value = flag:omni_sb_spell_$SPELL$ }
+	set_variable = { name = omni_tower_desc_row_$ROW$ value = flag:omni_sb_effect_$SPELL$ }
+	set_variable = { name = omni_tower_tier_row_$ROW$ value = flag:omni_tower_tier_$TIER$ }
+	set_variable = { name = omni_tower_price_row_$ROW$ value = var:omni_tower_buyer.omni_tower_price_$SPELL$ }
+}
+
+omni_tower_pick_row = {
+	set_variable = { name = omni_tower_selected value = var:omni_tower_row_$ROW$ }
+	set_variable = { name = omni_tower_selected_row value = $ROW$ }
+	set_variable = { name = omni_tower_selected_price value = var:omni_tower_price_row_$ROW$ }
+	set_variable = { name = omni_tower_selected_title value = var:omni_tower_title_row_$ROW$ }
+	set_variable = { name = omni_tower_selected_tier value = var:omni_tower_tier_row_$ROW$ }
+	set_variable = { name = omni_tower_selected_desc value = var:omni_tower_desc_row_$ROW$ }
+}
+
+omni_tower_close_shop = {
+	omni_tower_clear_catalog = yes
+	remove_variable = omni_tower_buyer
+	remove_variable = omni_tower_site
+}

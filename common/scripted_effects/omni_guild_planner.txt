@@ -1,0 +1,437 @@
+﻿# Country scope. Shared with the legacy contract board event.
+omni_adventure_draw_destinations = {
+	save_scope_as = adv_realm
+	random_owned_province = {
+		limit = { NOT = { is_capital = yes } }
+		save_scope_as = adventure_province_1
+	}
+	random_owned_province = {
+		limit = {
+			trigger_if = {
+				limit = { exists = scope:adventure_province_1 }
+				NOT = { this = scope:adventure_province_1 }
+			}
+			has_city_status = no
+		}
+		save_scope_as = adventure_province_2
+	}
+	random_owned_province = {
+		limit = {
+			trigger_if = {
+				limit = { exists = scope:adventure_province_1 }
+				NOT = { this = scope:adventure_province_1 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_2 }
+				NOT = { this = scope:adventure_province_2 }
+			}
+			has_city_status = yes
+		}
+		save_scope_as = adventure_province_3
+	}
+	random_owned_province = {
+		limit = {
+			trigger_if = {
+				limit = { exists = scope:adventure_province_1 }
+				NOT = { this = scope:adventure_province_1 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_2 }
+				NOT = { this = scope:adventure_province_2 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_3 }
+				NOT = { this = scope:adventure_province_3 }
+			}
+			OR = {
+				terrain = mountain
+				terrain = hills
+				terrain = forest
+				terrain = jungle
+				terrain = marsh
+				terrain = eldritch_forest
+			}
+		}
+		save_scope_as = adventure_province_4
+	}
+	random_owned_province = {
+		limit = {
+			trigger_if = {
+				limit = { exists = scope:adventure_province_1 }
+				NOT = { this = scope:adventure_province_1 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_2 }
+				NOT = { this = scope:adventure_province_2 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_3 }
+				NOT = { this = scope:adventure_province_3 }
+			}
+			trigger_if = {
+				limit = { exists = scope:adventure_province_4 }
+				NOT = { this = scope:adventure_province_4 }
+			}
+			OR = {
+				trade_goods = soulgems
+				trade_goods = elixir
+				is_holy_site = yes
+				num_of_magic_academy_building >= 1
+			}
+		}
+		save_scope_as = adventure_province_5
+	}
+	capital_scope = { save_scope_as = adventure_province_6 }
+	random_owned_province = {
+		limit = {
+			NOT = { is_capital = yes }
+			has_city_status = no
+			trigger_if = { limit = { exists = scope:adventure_province_2 } NOT = { this = scope:adventure_province_2 } }
+		}
+		save_scope_as = adventure_province_7
+	}
+	random_owned_province = {
+		limit = {
+			NOT = { is_capital = yes }
+			any_neighbor_province = { exists = owner NOT = { owner = scope:adv_realm } }
+		}
+		save_scope_as = adventure_province_8
+	}
+	random_owned_province = {
+		limit = {
+			NOT = { is_capital = yes }
+			trigger_if = { limit = { exists = scope:adventure_province_4 } NOT = { this = scope:adventure_province_4 } }
+			OR = {
+				terrain = mountain
+				terrain = hills
+				terrain = forest
+				terrain = jungle
+				terrain = marsh
+				terrain = eldritch_forest
+			}
+		}
+		save_scope_as = adventure_province_9
+	}
+}
+
+# Character scope, with the party and destination committed.
+omni_adventure_prepare_departure = {
+	omni_tut_hook_departed = yes
+	omni_adventure_mark_party_busy_effect = yes
+	set_variable = { name = adventure_score value = omni_adv_base_score }
+	omni_adventure_count_party_effect = yes
+}
+
+omni_adventure_schedule_departure = {
+	trigger_event = { id = adventure.4 days = { 10 20 } }
+	trigger_event = { id = adventure.5 days = { 60 90 } }
+}
+
+omni_adventure_apply_prep_supplies = {
+	employer = { add_treasury = -80 }
+	set_variable = adventure_supplies
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_supplies }
+}
+
+omni_adventure_apply_prep_scouts = {
+	set_variable = adventure_scouts
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_scouts }
+}
+
+omni_adventure_apply_prep_rituals = {
+	employer = { add_political_influence = -10 }
+	set_variable = adventure_rituals
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_rituals }
+}
+
+omni_adventure_apply_prep_pious = {
+	employer = { add_political_influence = -5 }
+	set_variable = adventure_rituals
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_pious }
+}
+
+omni_adventure_apply_prep_brave = {
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_brave }
+	add_popularity = 8
+}
+
+omni_adventure_apply_prep_cautious = {
+	employer = { add_treasury = -50 }
+	set_variable = adventure_scouts
+	omni_adventure_add_score_effect = { VALUE = omni_adv_prep_cautious }
+}
+
+# Country scope. The draft stays separate from active adventure variables.
+omni_guild_open = {
+	omni_guild_close = yes
+	set_variable = { name = omni_guild_guest value = scope:omni_city_visitor }
+	set_variable = { name = omni_guild_site value = scope:omni_city_view_site }
+	set_variable = { name = omni_guild_prep value = 2 }
+	omni_adventure_draw_destinations = yes
+	omni_adventure_roll_board_effect = yes
+	omni_guild_build_board = yes
+	omni_guild_draw_recruit = { ROW = 1 }
+	omni_guild_draw_recruit = { ROW = 2 }
+	omni_guild_draw_recruit = { ROW = 3 }
+	omni_guild_draw_recruit = { ROW = 4 }
+	omni_guild_draw_recruit = { ROW = 5 }
+	omni_guild_draw_recruit = { ROW = 6 }
+}
+
+omni_guild_draw_recruit = {
+	random_character = {
+		limit = {
+			omni_adventure_companion_candidate_trigger = yes
+			is_ruler = no
+			omni_guild_recruit_not_drawn = yes
+		}
+		save_scope_as = omni_guild_recruit_drawn
+	}
+	if = {
+		limit = { exists = scope:omni_guild_recruit_drawn }
+		set_variable = { name = omni_guild_recruit_$ROW$ value = scope:omni_guild_recruit_drawn }
+		clear_saved_scope = omni_guild_recruit_drawn
+	}
+}
+
+omni_guild_post_contract = {
+	if = {
+		limit = { exists = scope:adventure_province_$PROVINCE$ has_variable = $GATE$ }
+		set_variable = { name = omni_guild_offer_$ID$ value = scope:adventure_province_$PROVINCE$ }
+	}
+}
+
+omni_guild_select_contract = {
+	set_variable = { name = omni_guild_contract value = $ID$ }
+	set_variable = { name = omni_guild_target value = var:omni_guild_offer_$ID$ }
+	set_variable = { name = omni_guild_contract_title value = flag:omni_guild_contract_$ID$ }
+	set_variable = { name = omni_guild_role value = $ROLE$ }
+	set_variable = { name = omni_guild_role_label value = flag:omni_guild_role_$ROLE$ }
+	# Never runs. Only the window reads these text flags, so this tells the game they are used and keeps error.log clean.
+	if = {
+		limit = {
+			always = no
+			var:omni_guild_contract_title = flag:omni_guild_contract_$ID$
+			var:omni_guild_role_label = flag:omni_guild_role_$ROLE$
+		}
+	}
+}
+
+omni_guild_toggle_recruit = {
+	if = {
+		limit = { has_variable = omni_guild_party_1 var:omni_guild_party_1 = scope:recruit }
+		omni_guild_shift_seat = { TO = 1 FROM = 2 }
+		omni_guild_shift_seat = { TO = 2 FROM = 3 }
+		remove_variable = omni_guild_party_3
+	}
+	else_if = {
+		limit = { has_variable = omni_guild_party_2 var:omni_guild_party_2 = scope:recruit }
+		omni_guild_shift_seat = { TO = 2 FROM = 3 }
+		remove_variable = omni_guild_party_3
+	}
+	else_if = {
+		limit = { has_variable = omni_guild_party_3 var:omni_guild_party_3 = scope:recruit }
+		remove_variable = omni_guild_party_3
+	}
+	else_if = {
+		limit = { NOT = { has_variable = omni_guild_party_1 } }
+		set_variable = { name = omni_guild_party_1 value = scope:recruit }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = omni_guild_party_2 } }
+		set_variable = { name = omni_guild_party_2 value = scope:recruit }
+	}
+	else_if = {
+		limit = { NOT = { has_variable = omni_guild_party_3 } }
+		set_variable = { name = omni_guild_party_3 value = scope:recruit }
+	}
+}
+
+omni_guild_shift_seat = {
+	if = {
+		limit = { exists = var:omni_guild_party_$FROM$ }
+		set_variable = { name = omni_guild_party_$TO$ value = var:omni_guild_party_$FROM$ }
+	}
+	else = { remove_variable = omni_guild_party_$TO$ }
+}
+
+# Character scope, from the hidden departure event. Keep the legacy variables
+# expected by the travel, encounter and return events.
+omni_guild_commit_seat = {
+	if = {
+		limit = { exists = employer.var:omni_guild_party_$ROW$ }
+		set_variable = { name = adventure_party_$ROW$ value = employer.var:omni_guild_party_$ROW$ }
+	}
+}
+
+omni_guild_build_board = {
+	omni_guild_post_contract = { ID = 1 PROVINCE = 1 GATE = adventure_board_rescue }
+	omni_arena_forget = { VAR = adventure_board_rescue }
+	omni_guild_post_contract = { ID = 2 PROVINCE = 2 GATE = adventure_board_monster }
+	omni_arena_forget = { VAR = adventure_board_monster }
+	omni_guild_post_contract = { ID = 3 PROVINCE = 3 GATE = adventure_board_intrigue }
+	omni_arena_forget = { VAR = adventure_board_intrigue }
+	omni_guild_post_contract = { ID = 4 PROVINCE = 4 GATE = adventure_board_ruin }
+	omni_arena_forget = { VAR = adventure_board_ruin }
+	omni_guild_post_contract = { ID = 5 PROVINCE = 5 GATE = adventure_board_relic }
+	omni_arena_forget = { VAR = adventure_board_relic }
+	omni_guild_post_contract = { ID = 6 PROVINCE = 6 GATE = adventure_board_escort }
+	omni_arena_forget = { VAR = adventure_board_escort }
+	omni_guild_post_contract = { ID = 7 PROVINCE = 7 GATE = adventure_board_bounty }
+	omni_arena_forget = { VAR = adventure_board_bounty }
+	omni_guild_post_contract = { ID = 8 PROVINCE = 8 GATE = adventure_board_parley }
+	omni_arena_forget = { VAR = adventure_board_parley }
+	omni_guild_post_contract = { ID = 9 PROVINCE = 9 GATE = adventure_board_survey }
+	omni_arena_forget = { VAR = adventure_board_survey }
+	if = {
+		limit = { NOT = { has_variable = adventure_rival_resolved } }
+		omni_guild_post_contract = { ID = 10 PROVINCE = 1 GATE = adventure_rival_clashed }
+	}
+	omni_guild_post_contract = { ID = 11 PROVINCE = 2 GATE = adventure_nemesis_beast }
+	omni_guild_post_contract = { ID = 12 PROVINCE = 1 GATE = adventure_nemesis_captor }
+	omni_guild_post_contract = { ID = 13 PROVINCE = 3 GATE = adventure_nemesis_ledger }
+	if = { limit = { exists = var:omni_guild_offer_1 } omni_guild_select_contract = { ID = 1 ROLE = 4 } }
+	else_if = { limit = { exists = var:omni_guild_offer_2 } omni_guild_select_contract = { ID = 2 ROLE = 1 } }
+	else_if = { limit = { exists = var:omni_guild_offer_3 } omni_guild_select_contract = { ID = 3 ROLE = 4 } }
+	else_if = { limit = { exists = var:omni_guild_offer_4 } omni_guild_select_contract = { ID = 4 ROLE = 2 } }
+	else_if = { limit = { exists = var:omni_guild_offer_5 } omni_guild_select_contract = { ID = 5 ROLE = 3 } }
+	else_if = { limit = { exists = var:omni_guild_offer_6 } omni_guild_select_contract = { ID = 6 ROLE = 1 } }
+	else_if = { limit = { exists = var:omni_guild_offer_7 } omni_guild_select_contract = { ID = 7 ROLE = 2 } }
+	else_if = { limit = { exists = var:omni_guild_offer_8 } omni_guild_select_contract = { ID = 8 ROLE = 4 } }
+	else_if = { limit = { exists = var:omni_guild_offer_9 } omni_guild_select_contract = { ID = 9 ROLE = 3 } }
+	else_if = { limit = { exists = var:omni_guild_offer_10 } omni_guild_select_contract = { ID = 10 ROLE = 4 } }
+	else_if = { limit = { exists = var:omni_guild_offer_11 } omni_guild_select_contract = { ID = 11 ROLE = 1 } }
+	else_if = { limit = { exists = var:omni_guild_offer_12 } omni_guild_select_contract = { ID = 12 ROLE = 4 } }
+	else_if = { limit = { exists = var:omni_guild_offer_13 } omni_guild_select_contract = { ID = 13 ROLE = 4 } }
+}
+
+omni_guild_commit_contract = {
+	if = {
+		limit = { employer = { var:omni_guild_contract = 1 } }
+		set_variable = adventure_contract_rescue
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 2 } }
+		set_variable = adventure_contract_monster
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 3 } }
+		set_variable = adventure_contract_intrigue
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 4 } }
+		set_variable = adventure_contract_ruin
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 5 } }
+		set_variable = adventure_contract_relic
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 6 } }
+		set_variable = adventure_contract_escort
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 7 } }
+		set_variable = adventure_contract_bounty
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 8 } }
+		set_variable = adventure_contract_parley
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 9 } }
+		set_variable = adventure_contract_survey
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 10 } }
+		set_variable = adventure_contract_rescue
+		set_variable = adventure_contract_rival
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 11 } }
+		set_variable = adventure_contract_monster
+		set_variable = adventure_contract_nemesis_beast
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 12 } }
+		set_variable = adventure_contract_rescue
+		set_variable = adventure_contract_nemesis_captor
+	}
+	else_if = {
+		limit = { employer = { var:omni_guild_contract = 13 } }
+		set_variable = adventure_contract_intrigue
+		set_variable = adventure_contract_nemesis_ledger
+	}
+}
+
+omni_guild_clear_party = {
+	omni_arena_forget = { VAR = omni_guild_party_1 }
+	omni_arena_forget = { VAR = omni_guild_party_2 }
+	omni_arena_forget = { VAR = omni_guild_party_3 }
+}
+
+# Country scope. Release the previous hold before reserving a new preparation.
+omni_guild_reserve_prep = {
+	omni_guild_release_prep = yes
+	set_variable = { name = omni_guild_prep value = $PREP$ }
+	set_variable = { name = omni_guild_reserved_gold value = $GOLD$ }
+	set_variable = { name = omni_guild_reserved_influence value = $INFLUENCE$ }
+	add_treasury = -$GOLD$
+	add_political_influence = -$INFLUENCE$
+}
+
+omni_guild_release_prep = {
+	if = {
+		limit = { has_variable = omni_guild_reserved_gold }
+		add_treasury = var:omni_guild_reserved_gold
+		remove_variable = omni_guild_reserved_gold
+	}
+	if = {
+		limit = { has_variable = omni_guild_reserved_influence }
+		add_political_influence = var:omni_guild_reserved_influence
+		remove_variable = omni_guild_reserved_influence
+	}
+}
+
+omni_guild_close = {
+	omni_guild_release_prep = yes
+	omni_guild_clear_party = yes
+	omni_arena_forget = { VAR = omni_guild_guest }
+	omni_arena_forget = { VAR = omni_guild_site }
+	omni_arena_forget = { VAR = omni_guild_contract }
+	omni_arena_forget = { VAR = omni_guild_target }
+	omni_arena_forget = { VAR = omni_guild_contract_title }
+	omni_arena_forget = { VAR = omni_guild_role }
+	omni_arena_forget = { VAR = omni_guild_role_label }
+	omni_arena_forget = { VAR = omni_guild_prep }
+	omni_arena_forget = { VAR = omni_guild_offer_1 }
+	omni_arena_forget = { VAR = omni_guild_offer_2 }
+	omni_arena_forget = { VAR = omni_guild_offer_3 }
+	omni_arena_forget = { VAR = omni_guild_offer_4 }
+	omni_arena_forget = { VAR = omni_guild_offer_5 }
+	omni_arena_forget = { VAR = omni_guild_offer_6 }
+	omni_arena_forget = { VAR = omni_guild_offer_7 }
+	omni_arena_forget = { VAR = omni_guild_offer_8 }
+	omni_arena_forget = { VAR = omni_guild_offer_9 }
+	omni_arena_forget = { VAR = omni_guild_offer_10 }
+	omni_arena_forget = { VAR = omni_guild_offer_11 }
+	omni_arena_forget = { VAR = omni_guild_offer_12 }
+	omni_arena_forget = { VAR = omni_guild_offer_13 }
+	omni_arena_forget = { VAR = omni_guild_recruit_1 }
+	omni_arena_forget = { VAR = omni_guild_recruit_2 }
+	omni_arena_forget = { VAR = omni_guild_recruit_3 }
+	omni_arena_forget = { VAR = omni_guild_recruit_4 }
+	omni_arena_forget = { VAR = omni_guild_recruit_5 }
+	omni_arena_forget = { VAR = omni_guild_recruit_6 }
+}
+
+omni_guild_apply_selected_prep = {
+	# The shared adventure effects collect the actual cost.
+	employer = { omni_guild_release_prep = yes }
+	if = { limit = { employer = { var:omni_guild_prep = 1 } } omni_adventure_apply_prep_supplies = yes }
+	else_if = { limit = { employer = { var:omni_guild_prep = 2 } } omni_adventure_apply_prep_scouts = yes }
+	else_if = { limit = { employer = { var:omni_guild_prep = 3 } } omni_adventure_apply_prep_rituals = yes }
+	else_if = { limit = { employer = { var:omni_guild_prep = 4 } } omni_adventure_apply_prep_pious = yes }
+	else_if = { limit = { employer = { var:omni_guild_prep = 5 } } omni_adventure_apply_prep_brave = yes }
+	else_if = { limit = { employer = { var:omni_guild_prep = 6 } } omni_adventure_apply_prep_cautious = yes }
+}

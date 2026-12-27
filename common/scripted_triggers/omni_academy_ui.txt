@@ -1,0 +1,53 @@
+﻿# Country scope. These checks bind the admission action to the open window and
+# the same student and territory that the city view supplied.
+omni_academy_ui_has_student = {
+	exists = var:omni_academy_ui_student
+	exists = scope:target
+	scope:target = {
+		this = root.var:omni_academy_ui_student
+		is_alive = yes
+		employer = root
+	}
+}
+
+omni_academy_ui_has_local_seat = {
+	exists = var:omni_academy_ui_site
+	var:omni_academy_ui_site = {
+		has_building = magic_academy_building
+		has_owner = yes
+		OR = {
+			owner = root
+			controller = root
+			root = { has_military_access = prev.owner }
+		}
+	}
+	scope:target = {
+		OR = {
+			location = { this = root.var:omni_academy_ui_site }
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = { this = root.var:omni_academy_ui_site }
+			}
+		}
+	}
+}
+
+# Called after the selected student has been validated, before review and payment.
+omni_academy_ui_can_review = {
+	custom_tooltip = {
+		text = omni_academy_ui_need_academy
+		omni_academy_ui_has_local_seat = yes
+	}
+	custom_tooltip = {
+		text = omni_academy_ui_law_block
+		scope:target = { omni_can_learn_academy_magic = yes }
+	}
+	custom_tooltip = {
+		text = omni_academy_ui_course_block
+		scope:target = { NOT = { omni_has_active_magic_study_course = yes } }
+	}
+	custom_tooltip = {
+		text = omni_academy_ui_cooldown_block
+		scope:target = { NOT = { has_variable = omni_studying_magic_cooldown } }
+	}
+}

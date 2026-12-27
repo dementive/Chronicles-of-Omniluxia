@@ -1,0 +1,516 @@
+﻿# Expedition planning window. Travel and encounters start in adventure.11.
+template omni_guild_toggle_companion {
+	enabled = "[GetScriptedGui('omni_guild_toggle').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('recruit', Character.MakeScope ).End )]"
+	onclick = "[GetScriptedGui('omni_guild_toggle').Execute( GuiScope.SetRoot( Player.MakeScope ).AddScope('recruit', Character.MakeScope ).End )]"
+}
+
+types OmniGuildPlanner {
+	type omni_guild_button = button {
+		texture = "gfx/interface/omniluxia/city_view/footer_secondary.dds"
+		spriteType = Corneredtiled spriteborder = { 6 6 }
+		gfxtype = framedbuttongfx framesize = { 200 200 }
+		upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+		clicksound = "event:/SFX/UI/Generic/sfx_ui_generic_click"
+		oversound = "event:/SFX/UI/Generic/sfx_ui_generic_mouse_over"
+		block "Action" {}
+		block "Dispatch" {
+			enabled = "[ScriptedGui.IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
+			onclick = "[ScriptedGui.Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+		}
+		block "Hint" {}
+		widget = {
+			size = { 100% 100% }
+			alwaystransparent = yes
+			block "Selected" { visible = no }
+			icon = {
+				size = { 100% 100% }
+				texture = "gfx/icons/browser/white.dds" color = { 0.66 0.49 0.24 0.26 }
+				alwaystransparent = yes
+			}
+			icon = {
+				position = { 2 3 } size = { 4 82% }
+				texture = "gfx/icons/browser/white.dds" color = { 0.94 0.79 0.48 1 }
+				alwaystransparent = yes
+			}
+		}
+		textbox = {
+			position = { 7 1 } size = { 95% 96% }
+			using = BaseFontM fontsize = 15 fontsize_min = 11
+			fontcolor = { 0.88 0.86 0.80 1 }
+			align = center alwaystransparent = yes
+			block "Label" {}
+		}
+
+	}
+
+	type omni_guild_primary = omni_guild_button {
+		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+		texture = "gfx/interface/omniluxia/city_view/footer_primary.dds"
+	}
+	type omni_guild_heading = textbox {
+		using = HeaderFont fontsize = 21 fontsize_min = 15
+		fontcolor = { 0.86 0.73 0.49 1 }
+		align = left|vcenter alwaystransparent = yes
+	}
+
+	type omni_guild_companion_portrait = widget {
+		size = { 28 42 }
+		visible = "[Character.IsValid]"
+		cpt_button = {
+			blockoverride "Size" { size = { 100% 100% } }
+		}
+		# The portrait's hit area uses the same add/remove action as the card.
+		button = {
+			size = { 100% 100% }
+			texture = "gfx/interface/transparent.dds"
+			using = omni_guild_toggle_companion
+			clicksound = "event:/SFX/UI/Generic/sfx_ui_generic_click"
+			block "CompanionTooltip" {}
+		}
+	}
+
+	type omni_guild_recruit_card = button {
+		size = { 378 46 }
+		texture = "gfx/interface/omniluxia/city_view/footer_secondary.dds"
+		spriteType = Corneredtiled spriteborder = { 6 6 }
+		gfxtype = framedbuttongfx framesize = { 200 200 }
+		upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+		clicksound = "event:/SFX/UI/Generic/sfx_ui_generic_click"
+		oversound = "event:/SFX/UI/Generic/sfx_ui_generic_mouse_over"
+		block "Recruit" {}
+		using = omni_guild_toggle_companion
+		tooltip = "omni_guild_recruit_tt"
+		omni_guild_companion_portrait = {
+			position = { 8 2 }
+			blockoverride "CompanionTooltip" { tooltip = "omni_guild_recruit_tt" }
+		}
+		textbox = {
+			position = { 43 3 } size = { 256 21 }
+			using = BaseFontM fontsize = 16 fontsize_min = 12
+			align = left|vcenter alwaystransparent = yes
+			elide = right
+			text = "[Character.GetNameWithNoTooltip][Character.Custom('omni_adv_wound_tag')]"
+		}
+		textbox = {
+			position = { 43 23 } size = { 324 18 }
+			using = BaseFontM fontsize = 13 fontsize_min = 10
+			align = left|vcenter alwaystransparent = yes
+			text = "[Character.Custom('omni_adv_role_tags')]"
+		}
+		textbox = {
+			position = { 304 3 } size = { 65 21 }
+			using = BaseFontM fontsize = 13 fontcolor = { 0.67 0.85 0.49 1 }
+			align = right|vcenter alwaystransparent = yes
+			text = "omni_guild_recruit_fit"
+			visible = "[GetScriptedGui('omni_guild_fit').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('recruit', Character.MakeScope ).End )]"
+		}
+		icon = {
+			position = { 2 5 } size = { 2 36 }
+			texture = "gfx/icons/browser/white.dds" color = { 0.86 0.73 0.49 1 }
+			alwaystransparent = yes
+			visible = "[GetScriptedGui('omni_guild_selected').IsValid( GuiScope.SetRoot( Player.MakeScope ).AddScope('recruit', Character.MakeScope ).End )]"
+		}
+	}
+
+	type omni_guild_seat = widget {
+		size = { 122 56 }
+		icon = {
+			size = { 100% 100% } texture = "gfx/icons/browser/white.dds" color = { 0.17 0.16 0.14 1 }
+			alwaystransparent = yes
+		}
+		textbox = {
+			position = { 4 2 } size = { 114 52 }
+			using = BaseFontM fontsize = 13 fontsize_min = 10
+			multiline = yes align = center alwaystransparent = yes
+			text = "omni_guild_empty_seat"
+		}
+		omni_guild_button = {
+			size = { 122 56 }
+			blockoverride "Dispatch" { using = omni_guild_toggle_companion }
+			tooltip = "omni_guild_remove_tt"
+			block "Companion" {}
+			blockoverride "Label" {
+				position = { 41 2 } size = { 75 52 }
+				text = "[Character.GetNameWithNoTooltip]"
+				multiline = yes align = left|vcenter
+			}
+			blockoverride "Selected" { visible = yes }
+			omni_guild_companion_portrait = {
+				position = { 7 7 }
+				blockoverride "CompanionTooltip" { tooltip = "omni_guild_remove_tt" }
+			}
+		}
+	}
+
+	type omni_guild_prep_summary = textbox {
+		position = { 432 566 } size = { 620 23 }
+		using = BaseFontM fontsize = 15 fontcolor = { 0.94 0.79 0.48 1 }
+		align = left|vcenter alwaystransparent = yes
+	}
+
+	type omni_guild_planner_window = base_window {
+		name = "omni_guild_planner_window"
+		size = { 1080 706 }
+		movable = yes
+		allow_outside = yes
+		visible = "[And( Player.Exists, Player.MakeScope.Var('omni_guild_guest').IsSet )]"
+		top_window_header_for_layout_centered = {
+			position = { 0 0 } size = { 100% 40 }
+			parentanchor = top|left widgetanchor = top|left
+			blockoverride "Title_text" { text = "omni_guild_title" }
+			blockoverride "White_buttons" {
+				button_close = {
+					clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
+					tooltip = "CLOSE"
+					onclick = "[GetScriptedGui('omni_guild_close_window').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
+				}
+			}
+		}
+		icon = {
+			position = { 8 44 } size = { 1064 653 }
+			texture = "gfx/icons/browser/white.dds"
+			color = { 0.090 0.087 0.077 1 } alwaystransparent = yes
+		}
+		icon = {
+			position = { 415 50 } size = { 436 132 }
+			texture = "gfx/icons/browser/white.dds" color = { 0.16 0.147 0.12 1 } alwaystransparent = yes
+		}
+		widget = {
+			position = { 432 70 } size = { 401 90 }
+			visible = "[Player.MakeScope.Var('omni_guild_contract').IsSet]"
+			textbox = {
+				size = { 401 57 } using = HeaderFont fontsize = 23 fontsize_min = 15 multiline = yes
+				align = left|vcenter text = "omni_guild_selected_contract" alwaystransparent = yes
+			}
+			textbox = {
+				position = { 0 62 } size = { 401 24 }
+				using = BaseFontM fontsize = 15 fontcolor = { 0.69 0.86 0.51 1 }
+				align = left|vcenter text = "omni_guild_selected_role" alwaystransparent = yes
+			}
+		}
+		textbox = {
+			position = { 432 82 } size = { 401 64 }
+			using = BaseFontM fontsize = 16 align = left|vcenter alwaystransparent = yes
+			text = "omni_guild_no_contract"
+			visible = "[Not( Player.MakeScope.Var('omni_guild_contract').IsSet )]"
+		}
+		icon = {
+			position = { 851 50 } size = { 203 132 }
+			texture = "gfx/interface/omniluxia/city_view/inland_guild.dds"
+			alwaystransparent = yes
+		}
+		icon = {
+			position = { 16 50 } size = { 388 132 }
+			texture = "gfx/icons/browser/white.dds" color = { 0.16 0.147 0.12 1 }
+			alwaystransparent = yes
+		}
+		cpt_button = {
+			position = { 22 55 }
+			datacontext = "[Player.GetRuler]"
+			visible = "[Character.IsValid]"
+			blockoverride "Size" { size = { 34 51 } }
+			blockoverride "portrait_button_template_tooltip" { tooltip = "[Character.GetTooltip]" }
+			blockoverride "dragon_portrait_tooltip" { tooltip = "[Character.GetTooltip]" }
+		}
+		omni_guild_heading = { position = { 65 53 } size = { 331 34 } text = "omni_guild_party" }
+		textbox = {
+			position = { 65 84 } size = { 331 22 }
+			using = BaseFontM fontsize = 15 align = left|vcenter
+			alwaystransparent = yes text = "omni_guild_leader"
+		}
+		omni_guild_seat = {
+			position = { 22 112 }
+			datacontext = "[Player.MakeScope.GetVariable('omni_guild_party_1').GetCharacter]"
+			blockoverride "Companion" { visible = "[Player.MakeScope.Var('omni_guild_party_1').IsSet]" }
+		}
+		omni_guild_seat = {
+			position = { 148 112 }
+			datacontext = "[Player.MakeScope.GetVariable('omni_guild_party_2').GetCharacter]"
+			blockoverride "Companion" { visible = "[Player.MakeScope.Var('omni_guild_party_2').IsSet]" }
+		}
+		omni_guild_seat = {
+			position = { 274 112 }
+			datacontext = "[Player.MakeScope.GetVariable('omni_guild_party_3').GetCharacter]"
+			blockoverride "Companion" { visible = "[Player.MakeScope.Var('omni_guild_party_3').IsSet]" }
+		}
+		omni_guild_heading = { position = { 22 190 } size = { 246 32 } text = "omni_guild_recruits" }
+		omni_guild_button = {
+			position = { 272 188 } size = { 128 33 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_reset_party')]" }
+			blockoverride "Label" { text = "omni_guild_clear_party_label" }
+		}
+		omni_guild_recruit_card = {
+			position = { 22 228 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_1').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_1').GetCharacter]"
+			}
+		}
+		omni_guild_recruit_card = {
+			position = { 22 277 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_2').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_2').GetCharacter]"
+			}
+		}
+		omni_guild_recruit_card = {
+			position = { 22 326 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_3').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_3').GetCharacter]"
+			}
+		}
+		omni_guild_recruit_card = {
+			position = { 22 375 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_4').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_4').GetCharacter]"
+			}
+		}
+		omni_guild_recruit_card = {
+			position = { 22 424 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_5').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_5').GetCharacter]"
+			}
+		}
+		omni_guild_recruit_card = {
+			position = { 22 473 }
+			blockoverride "Recruit" {
+				visible = "[Player.MakeScope.Var('omni_guild_recruit_6').IsSet]"
+				datacontext = "[Player.MakeScope.GetVariable('omni_guild_recruit_6').GetCharacter]"
+			}
+		}
+		textbox = {
+			position = { 24 537 } size = { 366 85 }
+			using = BaseFontM fontsize = 15 fontcolor = { 0.87 0.79 0.65 1 }
+			multiline = yes align = left|top alwaystransparent = yes
+			text = "omni_guild_party_terms"
+		}
+		textbox = {
+			position = { 24 231 } size = { 366 60 }
+			using = BaseFontM fontsize = 16 multiline = yes align = left|top
+			visible = "[Not( Player.MakeScope.Var('omni_guild_recruit_1').IsSet )]"
+			text = "omni_guild_no_recruits" alwaystransparent = yes
+		}
+
+		omni_guild_heading = { position = { 424 187 } size = { 618 32 } text = "omni_guild_board" }
+		scrollarea = {
+			position = { 424 222 } size = { 632 208 }
+			scrollbarpolicy_horizontal = always_off
+			scrollbar_vertical = { using = VerticalScrollBar }
+			scrollwidget = {
+				vbox = {
+					spacing = 3
+					ignoreinvisible = yes
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_1').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_1')]" }
+						blockoverride "Label" { text = "omni_guild_offer_1" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.a" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)1' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_2').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_2')]" }
+						blockoverride "Label" { text = "omni_guild_offer_2" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.b" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)2' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_3').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_3')]" }
+						blockoverride "Label" { text = "omni_guild_offer_3" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.c" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)3' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_4').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_4')]" }
+						blockoverride "Label" { text = "omni_guild_offer_4" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.d" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)4' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_5').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_5')]" }
+						blockoverride "Label" { text = "omni_guild_offer_5" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.e" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)5' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_6').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_6')]" }
+						blockoverride "Label" { text = "omni_guild_offer_6" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.f" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)6' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_7').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_7')]" }
+						blockoverride "Label" { text = "omni_guild_offer_7" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.i" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)7' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_8').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_8')]" }
+						blockoverride "Label" { text = "omni_guild_offer_8" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.j" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)8' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_9').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_9')]" }
+						blockoverride "Label" { text = "omni_guild_offer_9" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.k" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)9' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_10').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_10')]" }
+						blockoverride "Label" { text = "omni_guild_offer_10" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.h" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)10' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_11').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_11')]" }
+						blockoverride "Label" { text = "omni_guild_offer_11" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.l" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)11' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_12').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_12')]" }
+						blockoverride "Label" { text = "omni_guild_offer_12" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.m" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)12' )]" }
+					}
+					omni_guild_button = {
+						size = { 602 34 }
+						visible = "[Player.MakeScope.Var('omni_guild_offer_13').IsSet]"
+						blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_contract_13')]" }
+						blockoverride "Label" { text = "omni_guild_offer_13" align = left|vcenter }
+						blockoverride "Hint" { tooltip = "adventure.2.n" }
+						blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_contract').GetValue, '(CFixedPoint)13' )]" }
+					}
+				}
+			}
+		}
+		omni_guild_heading = { position = { 424 436 } size = { 618 32 } text = "omni_guild_preparation" }
+		omni_guild_button = {
+			position = { 424 474 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_1')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_1" }
+			blockoverride "Hint" { tooltip = "adventure_preparation_supplies_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)1' )]" }
+		}
+		omni_guild_button = {
+			position = { 636 474 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_2')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_2" }
+			blockoverride "Hint" { tooltip = "adventure_preparation_scouts_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)2' )]" }
+		}
+		omni_guild_button = {
+			position = { 848 474 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_3')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_3" }
+			blockoverride "Hint" { tooltip = "adventure_preparation_rituals_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)3' )]" }
+		}
+		omni_guild_button = {
+			position = { 424 520 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_4')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_4" }
+			blockoverride "Hint" { tooltip = "omni_guild_pious_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)4' )]" }
+		}
+		omni_guild_button = {
+			position = { 636 520 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_5')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_5" }
+			blockoverride "Hint" { tooltip = "omni_guild_brave_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)5' )]" }
+		}
+		omni_guild_button = {
+			position = { 848 520 }
+			size = { 204 38 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_prep_6')]" }
+			blockoverride "Label" { text = "omni_guild_prep_label_6" }
+			blockoverride "Hint" { tooltip = "omni_guild_cautious_tt" }
+			blockoverride "Selected" { visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)6' )]" }
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_1"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)1' )]"
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_2"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)2' )]"
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_3"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)3' )]"
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_4"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)4' )]"
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_5"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)5' )]"
+		}
+		omni_guild_prep_summary = {
+			text = "omni_guild_prep_selected_6"
+			visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_guild_prep').GetValue, '(CFixedPoint)6' )]"
+		}
+		textbox = {
+			position = { 432 589 } size = { 620 21 }
+			using = BaseFontM fontsize = 14 fontcolor = { 0.87 0.79 0.65 1 }
+			align = left|vcenter alwaystransparent = yes
+			text = "omni_guild_prep_balances"
+		}
+		icon = {
+			position = { 20 614 } size = { 1040 1 }
+			texture = "gfx/icons/browser/white.dds" color = { 0.67 0.52 0.28 0.7 }
+			alwaystransparent = yes
+		}
+		omni_guild_button = {
+			position = { 24 631 } size = { 154 44 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_back')]" }
+			blockoverride "Label" { text = "omni_guild_back_label" }
+		}
+		textbox = {
+			position = { 193 631 } size = { 618 44 }
+			using = BaseFontM fontsize = 15 fontsize_min = 12 fontcolor = { 0.96 0.71 0.54 1 }
+			multiline = yes align = right|vcenter alwaystransparent = yes
+			text = "omni_guild_blocked"
+			visible = "[Not( GetScriptedGui('omni_guild_depart').IsValid( GuiScope.SetRoot( Player.MakeScope ).End ) )]"
+		}
+		omni_guild_primary = {
+			position = { 828 631 } size = { 224 44 }
+			blockoverride "Action" { datacontext = "[GetScriptedGui('omni_guild_depart')]" }
+			blockoverride "Label" { text = "omni_guild_depart_label" }
+			blockoverride "Hint" { tooltip = "omni_guild_depart_tt" }
+		}
+	}
+}

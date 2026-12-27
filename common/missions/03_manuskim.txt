@@ -73,13 +73,17 @@
         allow = {
             treasury >= 40
             manpower >= 2
+            owns = 4992
+            p:4992 = { has_building = military_building }
         }
         on_completion = {
+            hidden_effect = { omni_nw_manuskim_captain_effect = yes }
             add_treasury = -40
             create_unit = {
                 navy = no
                 name = "The Broken Links"
-                location = capital_scope
+                location = root.capital_scope
+                set_as_commander = scope:manuskim_captain
                 hidden_effect = {
                     add_subunit = light_infantry
                     add_subunit = light_infantry
@@ -137,7 +141,19 @@
         on_completion = {
             add_treasury = -30
             add_political_influence = -10
-            p:4992 = { random_pops_in_province = { limit = { pop_type = slaves } set_pop_type = freemen } }
+            custom_tooltip = manuskim_state_freed_tt
+            hidden_effect = {
+                p:4992 = {
+                    state = {
+                        every_state_province = {
+                            every_pops_in_province = {
+                                limit = { OR = { pop_type = slaves pop_type = serfs } }
+                                set_pop_type = freemen
+                            }
+                        }
+                    }
+                }
+            }
             p:4992 = { create_state_pop = freemen }
             trigger_event = me_manuskim.4
         }
@@ -203,8 +219,8 @@
             add_political_influence = -15
             create_country_treasure = {
                 key = "treasure_manuskim"
-                icon = "treasure_architecture"
-                modifier = { local_output_modifier = 0.08 local_research_points_modifier = 0.1 }
+                icon = "treasure_fetters_of_woden"
+                modifier = { local_freemen_happyness = 0.1 local_research_points_modifier = 0.1 }
             }
             trigger_event = me_manuskim.7
         }
@@ -348,8 +364,8 @@
         allow = {
             owns = 5454
             owns = 5362
-            owns = 5073
-            owns = 5146
+            owns_or_subject_owns = 5073
+            owns_or_subject_owns = 5146
             owns = 5485
             owns = 5403
             owns = 4992
@@ -362,6 +378,17 @@
             war = no
             stability >= 50
             is_subject = no
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = manuskim_gathering_tt
+                    any_unit = {
+                        is_army = yes
+                        unit_location = p:4992
+                        any_sub_unit = { count >= 10 }
+                    }
+                }
+            }
         }
         on_completion = {
             add_country_modifier = { name = manuskim_free duration = -1 }
@@ -385,6 +412,167 @@
                 }
             }
             trigger_event = me_manuskim.12
+        }
+    }
+
+    03_manuskim_task_13 = {
+        icon = "task_expansion"
+        requires = { 03_manuskim_task_4 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5403
+                    province_id = 5454
+                }
+            }
+        }
+        allow = {
+            treasury >= 40
+            is_subject = no
+            p:5454 = { owner = c:AS3 }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:AS3 }
+                owns_or_subject_owns = 5454
+            }
+        }
+        on_completion = {
+            add_treasury = -40
+            custom_tooltip = manuskim_road_tt
+            hidden_effect = {
+                p:5403 = {
+                    while = {
+                        count = 2
+                        if = {
+                            limit = { any_pops_in_province = { pop_type = serfs } NOT = { owner = root } }
+                            random_pops_in_province = {
+                                limit = { pop_type = serfs }
+                                set_pop_type = freemen
+                                move_pop = p:4992
+                            }
+                        }
+                    }
+                }
+                p:5454 = {
+                    while = {
+                        count = 2
+                        if = {
+                            limit = { any_pops_in_province = { pop_type = serfs } }
+                            random_pops_in_province = {
+                                limit = { pop_type = serfs }
+                                set_pop_type = freemen
+                                move_pop = p:4992
+                            }
+                        }
+                    }
+                }
+                c:AS3 = { trigger_event = { id = me_southwatch.25 days = 20 } }
+            }
+            trigger_event = me_manuskim.20
+        }
+    }
+
+    03_manuskim_task_14 = {
+        icon = "task_apollo"
+        requires = { 03_manuskim_task_7 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 4992 } }
+        allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = manuskim_no_slaves_tt
+                    NOT = { any_owned_province = { num_of_slaves >= 1 } }
+                }
+            }
+            treasury >= 50
+        }
+        on_completion = {
+            add_treasury = -50
+            trigger_event = me_manuskim.21
+        }
+    }
+
+    03_manuskim_task_15 = {
+        icon = "task_diplomatic"
+        requires = { 03_manuskim_task_2 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 5146 } }
+        allow = {
+            political_influence >= 20
+            NOT = { war_with = c:SG6 }
+            trigger_if = {
+                limit = { is_ai = no }
+                c:SG6 = { opinion = { target = ROOT value >= 40 } }
+            }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:SG6 }
+                c:SG6 = { is_subject_of = root }
+                owns_or_subject_owns = 5146
+            }
+        }
+        on_completion = {
+            add_political_influence = -20
+            trigger_event = me_manuskim.22
+        }
+    }
+
+    03_manuskim_task_16 = {
+        icon = "task_political"
+        requires = { 03_manuskim_task_6 }
+        duration = 40
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_manuskim_oath
+            var:omni_nw_manuskim_oath = 1
+        }
+        allow = {
+            treasury >= 100
+            war = no
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = manuskim_companies_home_tt
+                    any_unit = {
+                        is_army = yes
+                        unit_location = p:4992
+                        any_sub_unit = { count >= 5 }
+                    }
+                }
+            }
+        }
+        on_completion = {
+            trigger_event = me_manuskim.23
+        }
+    }
+
+    03_manuskim_task_17 = {
+        icon = "task_political"
+        requires = { 03_manuskim_task_8 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_manuskim_oath
+            var:omni_nw_manuskim_oath = 2
+        }
+        highlight = { scope:province = { province_id = 4992 } }
+        allow = {
+            stability >= 50
+            war = no
+            trigger_if = {
+                limit = { is_ai = no }
+                p:4992 = { num_of_freemen >= 10 }
+            }
+        }
+        on_completion = {
+            trigger_event = me_manuskim.24
         }
     }
 }

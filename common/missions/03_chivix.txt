@@ -60,15 +60,24 @@
         allow = {
             manpower >= 4
             treasury >= 60
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_need_iron_tt
+                    omni_nw_has_trade_good = { GOOD = iron }
+                }
+            }
         }
 
         on_completion = {
+            hidden_effect = { omni_nw_chivix_drillmaster_effect = yes }
             add_treasury = -60
             add_manpower = -2
             create_unit = {
                 navy = no
                 name = "Chivix Brood-Spears"
-                location = capital_scope
+                location = root.capital_scope
+                set_as_commander = scope:chivix_drillmaster
                 hidden_effect = {
                     add_subunit = light_infantry
                     add_subunit = light_infantry
@@ -126,7 +135,11 @@
 
         allow = {
             political_influence >= 25
-            stability >= 40
+            trigger_if = {
+                limit = { is_ai = no }
+                has_this_omen = deity:omen_the_hive_concord_culture
+            }
+            trigger_else = { stability >= 40 }
         }
 
         on_completion = {
@@ -135,9 +148,10 @@
                 force_add_trait = pious
                 add_zeal = 1
             }
-            add_research = {
-                technology = religious_tech
-                value = 25
+            custom_tooltip = chivix_cantor_mage_tt
+            hidden_effect = {
+                omni_nw_chivix_cantor_effect = yes
+                scope:chivix_cantor = { omni_nw_court_mage_effect = { SCHOOL = illusionist } }
             }
             trigger_event = me_chivix.4
         }
@@ -156,10 +170,30 @@
         }
 
         allow = {
-            owns = 6361
+            OR = {
+                owns = 6361
+                custom_tooltip = {
+                    text = chivix_hkkru_oath_tt
+                    exists = c:Q05
+                    c:Q05 = { is_subject_of = root }
+                    political_influence >= 50
+                    military_experience >= 10
+                }
+            }
         }
 
         on_completion = {
+            if = {
+                limit = {
+                    NOT = { owns = 6361 }
+                    exists = c:Q05
+                    c:Q05 = { is_subject_of = root }
+                }
+                add_political_influence = -50
+                add_military_experience = -10
+                custom_tooltip = chivix_hkkru_absorbed_tt
+                hidden_effect = { omni_nw_absorb_subject_effect = { TAG = Q05 } }
+            }
             add_military_experience = 12
             current_ruler = {
                 add_martial = 1
@@ -224,6 +258,16 @@
                 create_state_pop = slaves
                 create_state_pop = slaves
             }
+            custom_tooltip = chivix_galleries_road_tt
+            hidden_effect = {
+                omni_nw_lay_road_effect = { FROM = 6531 TO = 1041 }
+                omni_nw_lay_road_effect = { FROM = 1041 TO = 2585 }
+                omni_nw_lay_road_effect = { FROM = 2585 TO = 6377 }
+                omni_nw_lay_road_effect = { FROM = 6377 TO = 6328 }
+                omni_nw_lay_road_effect = { FROM = 6531 TO = 6425 }
+                omni_nw_lay_road_effect = { FROM = 6425 TO = 115 }
+                omni_nw_lay_road_effect = { FROM = 115 TO = 6361 }
+            }
             trigger_event = me_chivix.7
         }
     }
@@ -239,15 +283,23 @@
             capital_scope = {
                 civilization_value >= 35
             }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_need_amber_tt
+                    omni_nw_has_trade_good = { GOOD = amber }
+                }
+            }
         }
 
         on_completion = {
             add_treasury = -225
             create_country_treasure = {
                 key = "treasure_chivix_amber_diadem"
-                icon = "treasure_architecture"
+                icon = "cr_treasure_crown_of_amisos_01"
                 modifier = {
-                    local_output_modifier = 0.08
+                    local_output_modifier = 0.1
+                    local_goods_from_slaves = -1
                     local_slaves_happyness = 0.05
                 }
             }
@@ -394,6 +446,131 @@
                 }
             }
             trigger_event = me_chivix.12
+        }
+    }
+
+    03_chivix_task_13 = {
+        icon = "task_dying_gaul"
+        requires = { 03_chivix_task_4 }
+        duration = 120
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 1004 } }
+        allow = {
+            treasury >= 75
+            owns = 1004
+            trigger_if = {
+                limit = { is_ai = no }
+                p:1004 = { num_of_slaves >= 3 }
+            }
+        }
+        on_completion = {
+            add_treasury = -75
+            trigger_event = me_chivix.20
+        }
+    }
+
+    03_chivix_task_14 = {
+        icon = "task_economical"
+        requires = { 03_chivix_task_7 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        allow = {
+            treasury >= 100
+            capital_scope = { num_of_slaves >= 12 }
+            NOT = { war_with = c:Q31 }
+        }
+        bypass = {
+            NOT = { exists = c:Q31 }
+        }
+        on_completion = {
+            trigger_event = me_chivix.21
+        }
+    }
+
+    03_chivix_task_15 = {
+        icon = "task_diplomatic"
+        requires = { 03_chivix_task_6 }
+        duration = 120
+        ai_chance = { factor = 5 }
+        allow = {
+            political_influence >= 30
+            NOT = { war_with = c:Q04 }
+            trigger_if = {
+                limit = { is_ai = no }
+                c:Q04 = { opinion = { target = ROOT value >= 25 } }
+            }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:Q04 }
+                c:Q04 = { is_subject_of = root }
+            }
+        }
+        on_completion = {
+            add_political_influence = -30
+            trigger_event = me_chivix.22
+        }
+    }
+
+    03_chivix_task_16 = {
+        icon = "task_battle"
+        requires = { 03_chivix_task_5 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_chivix_submission
+            var:omni_nw_chivix_submission = 1
+        }
+        highlight = { scope:province = { province_id = 6361 } }
+        allow = {
+            owns = 6361
+            war = no
+            manpower >= 3
+        }
+        on_completion = {
+            trigger_event = me_chivix.23
+        }
+    }
+
+    03_chivix_task_17 = {
+        icon = "task_artemis"
+        requires = { 03_chivix_task_5 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_chivix_submission
+            var:omni_nw_chivix_submission = 2
+        }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 6361
+                    province_id = 6748
+                }
+            }
+        }
+        allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = chivix_scouts_together_tt
+                    any_unit = {
+                        is_army = yes
+                        any_sub_unit = {
+                            count >= 3
+                            sub_unit_type = horse_archers
+                        }
+                    }
+                }
+            }
+            military_experience >= 5
+        }
+        bypass = {
+            owns_or_subject_owns = 6748
+        }
+        on_completion = {
+            add_military_experience = -5
+            trigger_event = me_chivix.24
         }
     }
 }

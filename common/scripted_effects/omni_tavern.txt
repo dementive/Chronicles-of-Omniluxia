@@ -36,6 +36,7 @@ omni_tavern_open = {
 		set_variable = { name = omni_tavern_die_4 value = 4 }
 		set_variable = { name = omni_tavern_cards value = 0 }
 		set_variable = { name = omni_tavern_war value = 0 }
+		omni_tavern_quote_provisions = yes
 		omni_tavern_find_keeper = yes
 		set_variable = { name = omni_tavern_game value = 1 }
 		omni_tavern_liar_open = yes
@@ -189,10 +190,17 @@ omni_tavern_clear = {
 	omni_tavern_forget_card = { SLOT = 2 }
 	omni_tavern_forget_card = { SLOT = 3 }
 	omni_tavern_forget_card = { SLOT = 4 }
+	omni_tavern_forget = { VAR = omni_tavern_back_room_topic }
+	omni_tavern_forget = { VAR = omni_tavern_back_room_rumor }
+	omni_tavern_forget = { VAR = omni_tavern_occupied_provisions }
 	omni_tavern_forget = { VAR = omni_tavern_tab }
 	omni_tavern_forget = { VAR = omni_tavern_guest }
 	omni_tavern_forget = { VAR = omni_tavern_site }
 	omni_tavern_forget = { VAR = omni_tavern_price }
+	omni_tavern_forget = { VAR = omni_tavern_provision_unit }
+	omni_tavern_forget = { VAR = omni_tavern_provision_price }
+	omni_tavern_forget = { VAR = omni_tavern_provision_food }
+	omni_tavern_forget = { VAR = omni_tavern_provision_size }
 	omni_tavern_forget = { VAR = omni_tavern_scene }
 	omni_tavern_forget = { VAR = omni_tavern_stake }
 	omni_tavern_forget = { VAR = omni_tavern_throw }
@@ -441,4 +449,53 @@ omni_tavern_settle = {
 	change_variable = { name = omni_tavern_cheer_kind add = var:omni_tavern_cheer_side }
 	set_variable = { name = omni_tavern_cheer value = var:omni_tavern_cheer_kind }
 	omni_tavern_forget = { VAR = omni_tavern_cheer_kind }
+}
+
+# Quote one unit at the saved tavern site when opening the window.
+omni_tavern_quote_provisions = {
+	var:omni_tavern_guest = {
+		random_character_unit = {
+			limit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_size > 0
+				unit_location = root.var:omni_tavern_site
+			}
+			save_scope_as = omni_tavern_quoted_unit
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_tavern_quoted_unit }
+		set_variable = { name = omni_tavern_provision_unit value = scope:omni_tavern_quoted_unit }
+		set_variable = { name = omni_tavern_provision_size value = scope:omni_tavern_quoted_unit.unit_size }
+		set_variable = { name = omni_tavern_provision_price value = scope:omni_tavern_quoted_unit.omni_tavern_unit_provision_price }
+		set_variable = { name = omni_tavern_provision_food value = scope:omni_tavern_quoted_unit.omni_hostile_city_full_food_svalue }
+	}
+}
+
+omni_tavern_open_occupied_provisions = {
+	omni_tavern_clear = yes
+	scope:omni_city_visitor = {
+		random_character_unit = {
+			limit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_size > 0
+				unit_location = {
+					omni_tavern_occupied_provisions_site = { COUNTRY = root }
+					trigger_if = {
+						limit = { exists = scope:omni_city_view_site }
+						this = scope:omni_city_view_site
+					}
+				}
+			}
+			unit_location = { save_scope_as = omni_tavern_occupied_site }
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_tavern_occupied_site }
+		set_variable = { name = omni_tavern_guest value = scope:omni_city_visitor }
+		set_variable = { name = omni_tavern_site value = scope:omni_tavern_occupied_site }
+		set_variable = omni_tavern_occupied_provisions
+		set_variable = { name = omni_tavern_tab value = 6 }
+		omni_tavern_quote_provisions = yes
+	}
 }

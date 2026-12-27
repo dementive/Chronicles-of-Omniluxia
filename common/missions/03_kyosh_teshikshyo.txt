@@ -46,6 +46,7 @@
             area:outer_mushroom_isles_area = {
                 add_provincial_claim_effect = yes
             }
+            every_subject = { add_opinion = { target = root modifier = opinion_loyal_subject } }
             trigger_event = me_mui.1
         }
     }
@@ -58,6 +59,13 @@
         allow = {
             treasury >= 75
             stability >= 45
+            trigger_if = {
+                limit = { is_ai = no }
+                any_character = {
+                    has_office = office_physician
+                    finesse >= 7
+                }
+            }
         }
 
         on_completion = {
@@ -67,6 +75,12 @@
                 add_zeal = 1
             }
             add_legitimacy = 10
+            current_ruler = { add_health = 15 }
+            custom_tooltip = mui_physician_mage_tt
+            hidden_effect = {
+                omni_nw_mui_physician_effect = yes
+                scope:mui_physician = { omni_nw_court_mage_effect = { SCHOOL = druid } }
+            }
             trigger_event = me_mui.2
         }
     }
@@ -84,11 +98,13 @@
         }
 
         on_completion = {
+            hidden_effect = { omni_nw_mui_captain_effect = yes }
             add_treasury = -75
             create_unit = {
                 navy = no
                 name = "Yokoshkyo Cap-Guard"
-                location = capital_scope
+                location = root.capital_scope
+                set_as_commander = scope:mui_captain
                 hidden_effect = {
                     add_subunit = light_infantry
                     add_subunit = light_infantry
@@ -154,8 +170,21 @@
 
         on_completion = {
             add_treasury = -150
-            add_2_free_province_investments = yes
+            add_1_free_province_investments = yes
             capital_scope = { add_civilization_value = 5 }
+            custom_tooltip = mui_causeways_road_tt
+            hidden_effect = {
+                omni_nw_lay_road_effect = { FROM = 4673 TO = 4664 }
+                omni_nw_lay_road_effect = { FROM = 4664 TO = 4478 }
+                omni_nw_lay_road_effect = { FROM = 4478 TO = 4414 }
+                omni_nw_lay_road_effect = { FROM = 4673 TO = 4808 }
+                omni_nw_lay_road_effect = { FROM = 4808 TO = 4741 }
+                omni_nw_lay_road_effect = { FROM = 4741 TO = 4636 }
+                omni_nw_lay_road_effect = { FROM = 4808 TO = 4897 }
+                omni_nw_lay_road_effect = { FROM = 4897 TO = 4862 }
+                omni_nw_lay_road_effect = { FROM = 4673 TO = 4592 }
+                omni_nw_lay_road_effect = { FROM = 4592 TO = 4481 }
+            }
             trigger_event = me_mui.5
         }
     }
@@ -169,6 +198,10 @@
         allow = {
             political_influence >= 30
             stability >= 50
+            any_owned_province = {
+                count >= 2
+                has_building = library_building
+            }
         }
 
         on_completion = {
@@ -277,9 +310,9 @@
             add_treasury = -225
             create_country_treasure = {
                 key = "treasure_mui_spore_lantern"
-                icon = "treasure_architecture"
+                icon = "cr_treasure_lamp_of_diogenes_01"
                 modifier = {
-                    local_research_points_modifier = 0.08
+                    local_research_points_modifier = 0.1
                     local_happiness_for_same_religion_modifier = 0.05
                 }
             }
@@ -304,6 +337,13 @@
                 has_building = temple_building
                 has_no_ongoing_construction = yes
             }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = mui_monyo_loyal_tt
+                    NOT = { any_subject = { has_subject_loyalty < 50 } }
+                }
+            }
         }
 
         on_completion = {
@@ -312,7 +352,7 @@
                     name = mui_great_caphall_mod
                     duration = -1
                 }
-                add_building_level = temple_building
+                add_building_level = court_building
                 add_building_level = library_building
                 create_state_pop = nobles
                 create_state_pop = citizen
@@ -425,6 +465,127 @@
                 duration = -1
             }
             trigger_event = me_mui.13
+        }
+    }
+
+    03_mui_task_14 = {
+        icon = "task_atlas"
+        requires = { 03_mui_task_3 }
+        duration = 180
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 4717 } }
+        allow = {
+            owns = 4717
+            treasury >= 200
+            trigger_if = {
+                limit = { is_ai = no }
+                any_owned_province = {
+                    count >= 3
+                    num_of_port_building >= 1
+                }
+            }
+        }
+        on_completion = {
+            add_treasury = -100
+            trigger_event = me_mui.20
+        }
+    }
+
+    03_mui_task_15 = {
+        icon = "task_political"
+        requires = { 03_mui_task_1 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        allow = {
+            war = no
+            political_influence >= 25
+            trigger_if = {
+                limit = { is_ai = no }
+                any_subject = {
+                    count >= 2
+                    has_subject_loyalty >= 50
+                }
+            }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:MU2 }
+                NOT = { exists = c:MU3 }
+                c:MU2 = { NOT = { is_subject_of = root } }
+                c:MU3 = { NOT = { is_subject_of = root } }
+            }
+        }
+        on_completion = {
+            add_political_influence = -25
+            trigger_event = me_mui.21
+        }
+    }
+
+    03_mui_task_16 = {
+        icon = "task_viza"
+        requires = { 03_mui_task_2 }
+        duration = 120
+        ai_chance = { factor = 5 }
+        allow = {
+            political_influence >= 20
+            legitimacy >= 50
+            trigger_if = {
+                limit = { is_ai = no }
+                any_character = {
+                    has_any_office = yes
+                    zeal >= 8
+                }
+            }
+        }
+        on_completion = {
+            add_political_influence = -20
+            trigger_event = me_mui.22
+        }
+    }
+
+    03_mui_task_17 = {
+        icon = "task_religion"
+        requires = { 03_mui_task_6 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_mui_canon
+            var:omni_nw_mui_canon = 1
+        }
+        highlight = { scope:province = { province_id = 4414 } }
+        allow = {
+            owns = 4414
+            political_influence >= 20
+            stability >= 40
+        }
+        on_completion = {
+            add_political_influence = -20
+            trigger_event = me_mui.23
+        }
+    }
+
+    03_mui_task_18 = {
+        icon = "task_diplomatic"
+        requires = { 03_mui_task_6 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_mui_canon
+            var:omni_nw_mui_canon = 2
+        }
+        allow = {
+            treasury >= 80
+            NOT = { war_with = c:MU1 }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:MU1 }
+                owns_or_subject_owns = 4127
+            }
+        }
+        on_completion = {
+            add_treasury = -80
+            trigger_event = me_mui.24
         }
     }
 }

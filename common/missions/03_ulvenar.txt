@@ -69,15 +69,21 @@
         allow = {
             manpower >= 4
             treasury >= 50
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { state = { has_state_food >= 200 } }
+            }
         }
 
         on_completion = {
+            hidden_effect = { omni_nw_ulvenar_captain_effect = yes }
             add_treasury = -50
             add_manpower = -2
             create_unit = {
                 navy = no
                 name = "Ulvenar Frost-Runners"
-                location = capital_scope
+                location = root.capital_scope
+                set_as_commander = scope:ulvenar_captain
                 hidden_effect = {
                     add_subunit = light_infantry
                     add_subunit = light_infantry
@@ -156,7 +162,14 @@
 
         allow = {
             political_influence >= 25
-            stability >= 40
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_chiefs_loyal_tt
+                    omni_nw_clan_chiefs_loyal = yes
+                }
+            }
+            trigger_else = { stability >= 40 }
         }
 
         on_completion = {
@@ -165,9 +178,10 @@
                 force_add_trait = assertive
                 add_martial = 1
             }
-            add_research = {
-                technology = military_tech
-                value = 25
+            custom_tooltip = ulvenar_singer_mage_tt
+            hidden_effect = {
+                omni_nw_ulvenar_singer_effect = yes
+                scope:ulvenar_singer = { omni_nw_court_mage_effect = { SCHOOL = druid } }
             }
             trigger_event = me_ulvenar.5
         }
@@ -190,6 +204,10 @@
             capital_scope = { has_building = military_building }
             owns_or_subject_owns_area = nw_r018_area_05
             political_influence >= 25
+        }
+
+        bypass = {
+            owns_or_subject_owns_area = nw_r018_area_01
         }
 
         on_completion = {
@@ -218,7 +236,21 @@
 
         on_completion = {
             add_treasury = -175
-            add_2_free_province_investments = yes
+            add_1_free_province_investments = yes
+            custom_tooltip = ulvenar_trails_road_tt
+            hidden_effect = {
+                omni_nw_lay_road_effect = { FROM = 3335 TO = 306 }
+                omni_nw_lay_road_effect = { FROM = 3335 TO = 6557 }
+                omni_nw_lay_road_effect = { FROM = 6557 TO = 2618 }
+                omni_nw_lay_road_effect = { FROM = 2618 TO = 3086 }
+                omni_nw_lay_road_effect = { FROM = 3086 TO = 6246 }
+                omni_nw_lay_road_effect = { FROM = 3335 TO = 1122 }
+                omni_nw_lay_road_effect = { FROM = 1122 TO = 3499 }
+                omni_nw_lay_road_effect = { FROM = 3499 TO = 3498 }
+                omni_nw_lay_road_effect = { FROM = 3498 TO = 3944 }
+                omni_nw_lay_road_effect = { FROM = 3944 TO = 1392 }
+                omni_nw_lay_road_effect = { FROM = 1392 TO = 6601 }
+            }
             trigger_event = me_ulvenar.7
         }
     }
@@ -240,10 +272,10 @@
             add_treasury = -225
             create_country_treasure = {
                 key = "treasure_ulvenar_silver_horn"
-                icon = "treasure_architecture"
+                icon = "treasure_it_gallic_bronze_carnyx"
                 modifier = {
                     local_manpower_modifier = 0.1
-                    local_defensive = 0.05
+                    local_defensive = 0.1
                 }
             }
             trigger_event = me_ulvenar.8
@@ -276,7 +308,7 @@
                     name = ulvenar_moon_cairn_mod
                     duration = -1
                 }
-                add_building_level = temple_building
+                add_building_level = forum_building
                 add_building_level = fortress_building
                 create_state_pop = nobles
                 create_state_pop = freemen
@@ -390,6 +422,103 @@
                 }
             }
             trigger_event = me_ulvenar.12
+        }
+    }
+
+    03_ulvenar_task_13 = {
+        icon = "task_battle"
+        requires = { 03_ulvenar_task_2 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        allow = {
+            current_ruler = {
+                OR = {
+                    martial >= 8
+                    popularity >= 60
+                }
+            }
+        }
+        on_completion = {
+            trigger_event = me_ulvenar.20
+        }
+    }
+
+    03_ulvenar_task_14 = {
+        icon = "task_calm"
+        requires = { 03_ulvenar_task_1 }
+        duration = 180
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 306 } }
+        allow = {
+            war = no
+            owns = 306
+        }
+        bypass = {
+            NOT = { exists = c:Q16 }
+        }
+        on_completion = {
+            trigger_event = me_ulvenar.21
+        }
+    }
+
+    03_ulvenar_task_15 = {
+        icon = "task_economical"
+        requires = { 03_ulvenar_task_7 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        allow = {
+            treasury >= 75
+            trigger_if = {
+                limit = { is_ai = no }
+                any_owned_province = {
+                    count >= 5
+                    trade_goods = amber
+                }
+            }
+        }
+        on_completion = {
+            trigger_event = me_ulvenar.22
+        }
+    }
+
+    03_ulvenar_task_16 = {
+        icon = "task_artemis"
+        requires = { 03_ulvenar_task_5 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_ulvenar_pact
+            var:omni_nw_ulvenar_pact = 1
+        }
+        highlight = { scope:province = { province_id = 6601 } }
+        allow = {
+            owns = 6601
+            manpower >= 2
+        }
+        on_completion = {
+            trigger_event = me_ulvenar.23
+        }
+    }
+
+    03_ulvenar_task_17 = {
+        icon = "task_happiness"
+        requires = { 03_ulvenar_task_5 }
+        duration = 120
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_ulvenar_pact
+            var:omni_nw_ulvenar_pact = 2
+        }
+        allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { state = { has_state_food >= 300 } }
+            }
+            political_influence >= 15
+        }
+        on_completion = {
+            add_political_influence = -15
+            trigger_event = me_ulvenar.24
         }
     }
 }

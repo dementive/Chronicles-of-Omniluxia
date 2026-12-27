@@ -58,17 +58,36 @@
         ai_chance = { factor = 10 }
 
         allow = {
-            manpower >= 4
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = zsskarath_marsh_muster_tt
+                    any_unit = {
+                        is_army = yes
+                        unit_location = {
+                            owner = root
+                            OR = {
+                                terrain = marsh
+                                terrain = spore_mire
+                            }
+                        }
+                        any_sub_unit = { count >= 4 }
+                    }
+                }
+            }
+            trigger_else = { manpower >= 4 }
             treasury >= 50
         }
 
         on_completion = {
+            hidden_effect = { omni_nw_zsskarath_captain_effect = yes }
             add_treasury = -50
             add_manpower = -2
             create_unit = {
                 navy = no
                 name = "Zsskarath Sun-Scales"
-                location = capital_scope
+                location = root.capital_scope
+                set_as_commander = scope:zsskarath_captain
                 hidden_effect = {
                     add_subunit = light_infantry
                     add_subunit = light_infantry
@@ -147,7 +166,11 @@
 
         allow = {
             political_influence >= 25
-            stability >= 40
+            trigger_if = {
+                limit = { is_ai = no }
+                has_this_omen = deity:omen_first_scale_culture
+            }
+            trigger_else = { stability >= 40 }
         }
 
         on_completion = {
@@ -156,9 +179,10 @@
                 force_add_trait = zealous
                 add_zeal = 1
             }
-            add_research = {
-                technology = religious_tech
-                value = 25
+            custom_tooltip = zsskarath_priest_mage_tt
+            hidden_effect = {
+                omni_nw_zsskarath_priest_effect = yes
+                scope:zsskarath_priest = { omni_nw_court_mage_effect = { SCHOOL = druid } }
             }
             trigger_event = me_zsskarath.5
         }
@@ -213,7 +237,16 @@
 
         on_completion = {
             add_treasury = -175
-            add_2_free_province_investments = yes
+            add_1_free_province_investments = yes
+            custom_tooltip = zsskarath_causeways_road_tt
+            hidden_effect = {
+                omni_nw_lay_road_effect = { FROM = 2331 TO = 1540 }
+                omni_nw_lay_road_effect = { FROM = 1540 TO = 6564 }
+                omni_nw_lay_road_effect = { FROM = 6564 TO = 6397 }
+                omni_nw_lay_road_effect = { FROM = 2331 TO = 6570 }
+                omni_nw_lay_road_effect = { FROM = 6570 TO = 1524 }
+                omni_nw_lay_road_effect = { FROM = 1524 TO = 6805 }
+            }
             trigger_event = me_zsskarath.7
         }
     }
@@ -229,16 +262,23 @@
             capital_scope = {
                 civilization_value >= 30
             }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_need_jade_tt
+                    omni_nw_has_trade_good = { GOOD = jade }
+                }
+            }
         }
 
         on_completion = {
             add_treasury = -225
             create_country_treasure = {
                 key = "treasure_zsskarath_jade_scale"
-                icon = "treasure_architecture"
+                icon = "jadeartifact1"
                 modifier = {
                     local_defensive = 0.1
-                    local_manpower_modifier = 0.08
+                    local_manpower_modifier = 0.12
                 }
             }
             trigger_event = me_zsskarath.8
@@ -302,7 +342,7 @@
                     name = zsskarath_sun_altar_mod
                     duration = -1
                 }
-                add_building_level = temple_building
+                add_building_level = forum_building
                 add_building_level = academy_building
                 create_state_pop = nobles
                 create_state_pop = citizen
@@ -327,6 +367,13 @@
             military_experience >= 20
             political_influence >= 35
             stability >= 50
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_chiefs_loyal_tt
+                    omni_nw_clan_chiefs_loyal = yes
+                }
+            }
         }
 
         on_completion = {
@@ -373,6 +420,126 @@
                 }
             }
             trigger_event = me_zsskarath.12
+        }
+    }
+
+    03_zsskarath_task_13 = {
+        icon = "task_calm"
+        requires = { 03_zsskarath_task_5 }
+        duration = 1825
+        ai_chance = { factor = 5 }
+        highlight = { scope:province = { province_id = 1540 } }
+        allow = {
+            owns = 1540
+            political_influence >= 20
+        }
+        on_start = {
+            add_political_influence = -20
+            trigger_event = me_zsskarath.20
+        }
+        on_completion = {
+            trigger_event = me_zsskarath.21
+        }
+    }
+
+    03_zsskarath_task_14 = {
+        icon = "task_heracles"
+        requires = { 03_zsskarath_task_2 }
+        duration = 60
+        ai_chance = { factor = 5 }
+        allow = {
+            current_ruler = { popularity >= 50 }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_chiefs_loyal_tt
+                    omni_nw_clan_chiefs_loyal = yes
+                }
+            }
+        }
+        on_completion = {
+            trigger_event = me_zsskarath.22
+        }
+    }
+
+    03_zsskarath_task_15 = {
+        icon = "task_happiness"
+        requires = { 03_zsskarath_task_7 }
+        duration = 180
+        ai_chance = { factor = 5 }
+        allow = {
+            treasury >= 100
+            trigger_if = {
+                limit = { is_ai = no }
+                any_owned_province = {
+                    count >= 3
+                    OR = {
+                        terrain = marsh
+                        terrain = spore_mire
+                    }
+                    total_population >= 8
+                }
+            }
+        }
+        on_completion = {
+            add_treasury = -75
+            trigger_event = me_zsskarath.23
+        }
+    }
+
+    03_zsskarath_task_16 = {
+        icon = "task_religion"
+        requires = { 03_zsskarath_task_5 }
+        duration = 90
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_zsskarath_shedding
+            var:omni_nw_zsskarath_shedding = 1
+        }
+        highlight = { scope:province = { province_id = 6376 } }
+        allow = {
+            political_influence >= 25
+            NOT = { war_with = c:Q38 }
+            trigger_if = {
+                limit = { is_ai = no }
+                c:Q38 = { opinion = { target = ROOT value >= 50 } }
+            }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:Q38 }
+                owns_or_subject_owns = 6376
+            }
+        }
+        on_completion = {
+            add_political_influence = -25
+            trigger_event = me_zsskarath.24
+        }
+    }
+
+    03_zsskarath_task_17 = {
+        icon = "task_apollo"
+        requires = { 03_zsskarath_task_5 }
+        duration = 120
+        ai_chance = { factor = 5 }
+        potential = {
+            has_variable = omni_nw_zsskarath_shedding
+            var:omni_nw_zsskarath_shedding = 2
+        }
+        allow = {
+            treasury >= 150
+            capital_scope = { civilization_value >= 30 }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = zsskarath_need_dye_tt
+                    omni_nw_has_trade_good = { GOOD = dye }
+                }
+            }
+        }
+        on_completion = {
+            add_treasury = -75
+            trigger_event = me_zsskarath.25
         }
     }
 }

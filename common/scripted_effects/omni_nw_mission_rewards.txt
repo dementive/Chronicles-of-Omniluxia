@@ -1,0 +1,139 @@
+﻿# Shared rewards for the eight New World mission trees.
+# These make the trees pay out what their events describe, instead of gold, influence and tech.
+
+# Country scope. Enslaves COUNT pops in province ID and marches them to our capital.
+# Never strips a territory below four pops, and never takes mages.
+omni_nw_carry_off_effect = {
+    p:$ID$ = {
+        while = {
+            count = $COUNT$
+            if = {
+                limit = {
+                    total_population >= 5
+                    any_pops_in_province = {
+                        NOT = { pop_type = slaves }
+                        NOT = { pop_type = mages }
+                    }
+                }
+                random_pops_in_province = {
+                    limit = {
+                        NOT = { pop_type = slaves }
+                        NOT = { pop_type = mages }
+                    }
+                    set_pop_type = slaves
+                    move_pop = root.capital_scope
+                }
+            }
+        }
+    }
+}
+
+# Country scope. Integrates a conquered culture at once and keeps it content for twenty years.
+omni_nw_charter_culture_effect = {
+    random_country_culture = {
+        limit = { is_culture = $CULTURE$ }
+        set_country_culture_right = citizen
+        add_country_culture_modifier = {
+            name = omni_nw_chartered_people_mod
+            duration = 7300
+        }
+    }
+}
+
+# Country scope. Turns every slave and serf in the realm into freemen.
+omni_nw_free_the_realm_effect = {
+    every_owned_province = {
+        limit = { any_pops_in_province = { OR = { pop_type = slaves pop_type = serfs } } }
+        every_pops_in_province = {
+            limit = { OR = { pop_type = slaves pop_type = serfs } }
+            set_pop_type = freemen
+        }
+    }
+}
+
+# Character scope. A mission character takes up magic with a starting kit. No effect on existing mages.
+omni_nw_court_mage_effect = {
+    if = {
+        limit = { NOT = { has_trait = mage_trait } }
+        omni_nw_init_mage_in_school = { SCHOOL = $SCHOOL$ }
+    }
+}
+
+# Country scope. Lays a road between two neighboring territories if we or a subject hold the first.
+omni_nw_lay_road_effect = {
+    p:$FROM$ = {
+        if = {
+            limit = {
+                exists = owner
+                OR = {
+                    owner = root
+                    owner = { is_subject_of = root }
+                }
+            }
+            add_road_towards = $TO$
+        }
+    }
+}
+
+# Country scope. A small independent AI neighbor of at most MAX territories submits as our subject.
+omni_nw_submit_effect = {
+    if = {
+        limit = {
+            exists = c:$TAG$
+            c:$TAG$ = {
+                is_ai = yes
+                is_subject = no
+                num_of_cities <= $MAX$
+                NOT = { war_with = root }
+                NOT = { this = root }
+            }
+        }
+        make_subject = {
+            target = c:$TAG$
+            type = $TYPE$
+        }
+    }
+}
+
+# Country scope. Takes a subject's territories under direct rule.
+omni_nw_absorb_subject_effect = {
+    if = {
+        limit = {
+            exists = c:$TAG$
+            c:$TAG$ = { is_subject_of = root }
+        }
+        c:$TAG$ = { every_owned_province = { set_owned_by = root } }
+    }
+}
+
+# Country scope. The clan chiefs are honored before the realm.
+omni_nw_honor_clan_chiefs_effect = {
+    every_character = {
+        limit = { is_clan_chief = yes }
+        add_loyalty = chieftan_title_grant
+    }
+}
+
+# Country scope. Tutkamud leaves the hollow at Yadjar. Five cohorts, against the nine of the summoning
+# spell, using the same registration so he is tracked, portrayed and scarred like any bound dragon.
+omni_nw_raise_tutkamud_effect = {
+    if = {
+        limit = { NOT = { any_country_sub_unit = { sub_unit_type = omni_dragon } } }
+        root.capital_scope = { save_scope_as = omni_dragon_capital }
+        create_unit = {
+            name = omni_wyrm_tutkamud
+            location = scope:omni_dragon_capital
+            sub_unit = omni_dragon
+            save_scope_as = omni_bound_dragon
+        }
+        scope:omni_bound_dragon = {
+            while = { count = 4 add_subunit = omni_dragon }
+            every_sub_unit = {
+                limit = { sub_unit_type = omni_dragon }
+                add_subunit_strength = 1
+            }
+            add_morale = 10
+            omni_dragon_register_army = yes
+        }
+    }
+}

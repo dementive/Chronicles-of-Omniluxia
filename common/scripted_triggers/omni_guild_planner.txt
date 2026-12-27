@@ -1,0 +1,119 @@
+﻿# Character scope. Shared by the planner and expeditions already in the event chain.
+omni_adventure_can_prepare_supplies = { employer = { treasury >= 80 } }
+omni_adventure_can_prepare_scouts = { always = yes }
+omni_adventure_can_prepare_rituals = { employer = { political_influence >= 10 } }
+omni_adventure_can_prepare_pious = { has_trait = pious employer = { political_influence >= 5 } }
+omni_adventure_can_prepare_brave = { has_trait = brave }
+omni_adventure_can_prepare_cautious = { has_trait = cautious employer = { treasury >= 50 } }
+
+# Country scope. The city visit can outlast a ruler, a building or a truce.
+omni_guild_can_plan_departure = {
+	has_variable = omni_guild_guest
+	exists = current_ruler
+	custom_tooltip = {
+		text = omni_guild_ruler_tt
+		current_ruler = { this = prev.var:omni_guild_guest }
+	}
+	custom_tooltip = {
+		text = adventure_at_guild_tt
+		exists = var:omni_guild_site
+		var:omni_guild_site = {
+			has_building = adventurer_guild_building
+			this = prev.current_ruler.location
+		}
+	}
+	custom_tooltip = { text = omni_guild_peace_tt war = no }
+	omni_adventure_can_start_trigger = yes
+}
+
+omni_guild_seat_valid = {
+	trigger_if = {
+		limit = { has_variable = omni_guild_party_$ROW$ }
+		exists = var:omni_guild_party_$ROW$
+		var:omni_guild_party_$ROW$ = {
+			employer = prev
+			is_ruler = no
+			omni_adventure_companion_candidate_trigger = yes
+		}
+	}
+}
+
+omni_guild_recruit_selected = {
+	OR = {
+		AND = { has_variable = omni_guild_party_1 var:omni_guild_party_1 = scope:recruit }
+		AND = { has_variable = omni_guild_party_2 var:omni_guild_party_2 = scope:recruit }
+		AND = { has_variable = omni_guild_party_3 var:omni_guild_party_3 = scope:recruit }
+	}
+}
+
+omni_guild_recruit_fits = {
+	exists = scope:recruit
+	has_variable = omni_guild_role
+	OR = {
+		AND = { var:omni_guild_role = 1 scope:recruit = { omni_adventure_role_warrior_trigger = yes } }
+		AND = { var:omni_guild_role = 2 scope:recruit = { omni_adventure_role_scout_trigger = yes } }
+		AND = { var:omni_guild_role = 3 scope:recruit = { omni_adventure_role_scholar_trigger = yes } }
+		AND = { var:omni_guild_role = 4 scope:recruit = { omni_adventure_role_diplomat_trigger = yes } }
+	}
+}
+
+omni_guild_can_depart = {
+	omni_guild_can_plan_departure = yes
+	custom_tooltip = {
+		text = omni_guild_contract_required_tt
+		has_variable = omni_guild_contract
+		exists = var:omni_guild_target
+		var:omni_guild_target = { owner = prev }
+		omni_guild_contract_followup_valid = yes
+	}
+	custom_tooltip = {
+		text = omni_guild_party_invalid_tt
+		omni_guild_seat_valid = { ROW = 1 }
+		omni_guild_seat_valid = { ROW = 2 }
+		omni_guild_seat_valid = { ROW = 3 }
+	}
+	custom_tooltip = {
+		text = omni_guild_prep_invalid_tt
+		has_variable = omni_guild_prep
+		omni_guild_prep_valid = yes
+	}
+}
+
+# Character scope while the guild draws its roster.
+omni_guild_recruit_not_drawn = {
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_1 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_1 } }
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_2 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_2 } }
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_3 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_3 } }
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_4 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_4 } }
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_5 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_5 } }
+	trigger_if = { limit = { exists = scope:adv_realm.var:omni_guild_recruit_6 } NOT = { this = scope:adv_realm.var:omni_guild_recruit_6 } }
+}
+
+omni_guild_roster_contains_recruit = {
+	OR = {
+		AND = { has_variable = omni_guild_recruit_1 var:omni_guild_recruit_1 = scope:recruit }
+		AND = { has_variable = omni_guild_recruit_2 var:omni_guild_recruit_2 = scope:recruit }
+		AND = { has_variable = omni_guild_recruit_3 var:omni_guild_recruit_3 = scope:recruit }
+		AND = { has_variable = omni_guild_recruit_4 var:omni_guild_recruit_4 = scope:recruit }
+		AND = { has_variable = omni_guild_recruit_5 var:omni_guild_recruit_5 = scope:recruit }
+		AND = { has_variable = omni_guild_recruit_6 var:omni_guild_recruit_6 = scope:recruit }
+	}
+}
+
+omni_guild_contract_followup_valid = {
+	trigger_if = { limit = { var:omni_guild_contract = 10 } has_variable = adventure_rival_clashed NOT = { has_variable = adventure_rival_resolved } }
+	trigger_if = { limit = { var:omni_guild_contract = 11 } has_variable = adventure_nemesis_beast }
+	trigger_if = { limit = { var:omni_guild_contract = 12 } has_variable = adventure_nemesis_captor }
+	trigger_if = { limit = { var:omni_guild_contract = 13 } has_variable = adventure_nemesis_ledger }
+}
+
+omni_guild_prep_valid = {
+	OR = {
+		AND = { var:omni_guild_prep = 1 omni_guild_available_gold >= 80 }
+		AND = { var:omni_guild_prep = 2 current_ruler = { omni_adventure_can_prepare_scouts = yes } }
+		AND = { var:omni_guild_prep = 3 omni_guild_available_influence >= 10 }
+		AND = { var:omni_guild_prep = 4 omni_guild_available_influence >= 5 current_ruler = { has_trait = pious } }
+		AND = { var:omni_guild_prep = 5 current_ruler = { omni_adventure_can_prepare_brave = yes } }
+		AND = { var:omni_guild_prep = 6 omni_guild_available_gold >= 50 current_ruler = { has_trait = cautious } }
+	}
+}
