@@ -457,11 +457,12 @@ def closeup(sheets, town):
 					position = {{ {MAP_WIDTH-52} {y} }} size = {{ 40 40 }}
 					enabled = "[GetScriptedGui('{PREFIX}{name}').IsValid( {ROOT_CONTEXT} )]"
 					blockoverride "Execute" {{ onclick = "[{execute(name)}]" }}
-					blockoverride "Hint" {{ tooltip = "{PREFIX}{name}_tt" }}
+					blockoverride "Hint" {{ tooltip = "{hint}" }}
 					blockoverride "FooterTypography" {{ fontsize = 24 }}
-					blockoverride "Label" {{ text = "{PREFIX}{name}" }}
+					blockoverride "Label" {{ text = "{sign}" }}
 				}}
-''' for name, y in (("zoom_in", MAP_HEIGHT-96), ("zoom_out", MAP_HEIGHT-52)))
+''' for name, sign, hint, y in (("zoom_in", "+", "Zoom in", MAP_HEIGHT-96),
+                                             ("zoom_out", "-", "Zoom out", MAP_HEIGHT-52)))
     keys = [sheet.key for sheet in sheets]
     contents = (base_maps(keys, "near", ("100%", "100%")) + ground()
                 + "".join(painted_places(i, sheet) for i, sheet in enumerate(sheets)) + town.layer(equals, near=True))
@@ -1064,10 +1065,6 @@ def localization(town):
     labels = {
         "overview": "‹  City Map",
         "overview_tt": "Return to the full city map.",
-        "zoom_in": "+",
-        "zoom_in_tt": "Zoom in.",
-        "zoom_out": "-",
-        "zoom_out_tt": "Zoom out.",
         "more": "More Visits",
         "more_tt": "Read the arrival account and see other visits and local actions.",
         "watch_post": "Watch Post",
