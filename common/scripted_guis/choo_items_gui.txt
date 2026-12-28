@@ -3653,3 +3653,56 @@ omni_character_city_button = {
 		}
 	}
 }
+
+# Unit panel only. A levy commander can have a personal location and
+# several commanded units. Only this unit determines the destination.
+omni_unit_city_button = {
+	scope = unit
+	saved_scopes = { player }
+
+	is_shown = {
+		exists = scope:player
+		unit_owner = { this = scope:player }
+		OR = { is_army = yes is_navy = yes }
+		exists = commander
+		trigger_if = {
+			limit = { exists = commander }
+			commander = { is_alive = yes employer = scope:player }
+			unit_location = { has_owner = yes }
+			OR = {
+				unit_location = {
+					OR = {
+						owner = scope:player
+						controller = scope:player
+						scope:player = { has_military_access = prev.owner }
+					}
+				}
+				# Same restricted visitor roles as hostile city entry.
+				commander = { OR = { is_ruler = yes is_general = yes is_governor = yes } }
+			}
+		}
+	}
+
+	is_valid = {
+		exists = commander
+		trigger_if = {
+			limit = { exists = commander }
+			commander = {
+				custom_tooltip = { text = omni_character_city_disloyal_tt loyalty > 33 }
+				custom_tooltip = { text = omni_character_away_tt omni_character_is_present = yes }
+			}
+		}
+	}
+
+	effect = {
+		hidden_effect = {
+			commander = { save_scope_as = omni_city_visitor }
+			unit_location = { save_scope_as = omni_city_view_site }
+			# Preselecting a site bypasses the normal new-visit reset.
+			scope:player = {
+				omni_city_view_forget_place = yes
+				current_ruler = { trigger_event = { id = omni_city_view.1 } }
+			}
+		}
+	}
+}
