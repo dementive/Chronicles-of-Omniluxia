@@ -57,13 +57,41 @@ types OmniCityAtlas {
 		texture = "gfx/interface/transparent.dds" filter_mouse = right
 	}
 
+	# Hover text of a great wonder: its name, then the description and bonuses the game itself gives it.
+	type city_wonder_tooltip = flowcontainer {
+		using = GeneralTooltipSetup direction = vertical ignoreinvisible = yes
+		container = {
+			widget = { using = DefaultTooltipBackground size = { 100% 100% } }
+			flowcontainer = {
+				direction = vertical ignoreinvisible = yes spacing = 6 margin = { 18 16 }
+				datacontext = "[Player.MakeScope.GetVariable('omni_city_view_territory').GetProvince.GetGreatWork]"
+				textbox = {
+					autoresize = yes multiline = yes max_width = 380
+					using = HeaderFont fontsize = 18 fontcolor = { 0.98 0.79 0.36 1 } align = left|nobaseline
+					text = "[GreatWork.GetName]"
+				}
+				flowcontainer = {
+					direction = vertical ignoreinvisible = yes spacing = 6 datamodel = "[GreatWork.GetEffects]"
+					item = {
+						textbox = {
+							visible = "[GreatWorkEffectSelection.IsSet]"
+							autoresize = yes multiline = yes max_width = 380
+							using = BaseFontM fontsize = 15 align = left|nobaseline
+							text = "[GetGreatWorkEffectTooltip(GreatWorkEffectSelection.GetEffect, GreatWorkEffectSelection.GetEffectTier, Player.MakeScope.GetVariable('omni_city_view_territory').GetProvince)]"
+						}
+					}
+				}
+			}
+		}
+	}
+
 	type city_atlas_wonder_card = button {
 		texture = "gfx/interface/omniluxia/city_view/wonder_card.dds"
 		spriteType = Corneredtiled spriteborder = { 6 6 }
 		gfxtype = framedbuttongfx framesize = { 64 64 }
 		upframe = 1 overframe = 2 downframe = 2 disableframe = 1
 		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
-		tooltip = "omni_city_view_wonder_tt"
+		tooltipwidget = { city_wonder_tooltip = {} }
 		textbox = {
 			size = { 100% 100% }
 			using = HeaderFont fontsize = 15 fontsize_min = 12
@@ -2494,7 +2522,7 @@ types OmniCityAtlas {
 		down = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_focus').GetValue, '(CFixedPoint)43' )]"
 	}
 	type city_near_wonder = city_plot {
-		tooltip = "omni_city_view_wonder_tt"
+		tooltipwidget = { city_wonder_tooltip = {} }
 		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
 		onclick = "[GetScriptedGui('omni_city_view_focus_wonder').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
 		onrightclick = "[GetScriptedGui('omni_city_view_look_wonder').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
@@ -16059,7 +16087,7 @@ types OmniCityAtlas {
 			}
 			widget = {
 				size = { 976 738 }
-				visible = "[And( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena').GetValue, '(CFixedPoint)1' ), Not( Player.MakeScope.Var('omni_city_view_arena_setup').IsSet ) )]"
+				visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena').GetValue, '(CFixedPoint)1' )]"
 				city_atlas_footer_primary = {
 					position = { 226 684 } size = { 140 38 }
 					blockoverride "Execute" { onclick = "[GetScriptedGui('omni_city_view_arena_duel').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" }
@@ -16094,59 +16122,6 @@ types OmniCityAtlas {
 					enabled = "[GetScriptedGui('omni_city_view_arena_tournament').IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
 					blockoverride "Hint" { tooltip = "omni_city_view_arena_tournament_tt" }
 					blockoverride "Label" { text = "omni_city_view_arena_tournament" }
-				}
-			}
-			widget = {
-				size = { 976 738 }
-				visible = "[Player.MakeScope.Var('omni_city_view_arena_setup').IsSet]"
-				icon = {
-					position = { 6 276 } size = { 964 398 }
-					texture = "gfx/interface/base_parts/background_black_texture.dds"
-					spriteType = Corneredtiled spriteborder = { 12 12 } alwaystransparent = yes
-				}
-				omni_arena_lobby = {
-					position = { -12 -48 }
-					visible = "[Or( EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)1' ), EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)2' ) )]"
-					blockoverride "LobbyNavigation" { }
-				}
-				omni_joust_lobby = {
-					position = { -12 -48 }
-					visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)3' )]"
-					blockoverride "LobbyNavigation" { }
-				}
-				omni_race_lobby = {
-					position = { -12 -48 }
-					visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)4' )]"
-					blockoverride "LobbyNavigation" { }
-				}
-				omni_race_lanes = {
-					position = { -12 -48 }
-					visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)4' )]"
-				}
-				textbox = {
-					position = { 168 362 } size = { 640 80 }
-					visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)5' )]"
-					text = "omni_city_view_arena_tournament_prompt"
-					using = HeaderFont fontsize = 20 multiline = yes align = center
-					alwaystransparent = yes
-				}
-				city_atlas_footer_secondary = {
-					position = { 370 684 } size = { 236 38 }
-					blockoverride "Execute" { onclick = "[GetScriptedGui('omni_city_view_arena_cancel').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" }
-					enabled = "[GetScriptedGui('omni_city_view_arena_cancel').IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
-					blockoverride "Hint" { tooltip = "omni_city_view_arena_cancel_tt" }
-					blockoverride "Label" { text = "omni_city_view_arena_cancel" }
-				}
-				widget = {
-					size = { 976 738 }
-					visible = "[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_arena_setup').GetValue, '(CFixedPoint)5' )]"
-					city_atlas_footer_primary = {
-						position = { 702 684 } size = { 254 38 }
-						blockoverride "Execute" { onclick = "[GetScriptedGui('omni_city_view_arena_confirm').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]" }
-						enabled = "[GetScriptedGui('omni_city_view_arena_confirm').IsValid( GuiScope.SetRoot( Player.MakeScope ).End )]"
-						blockoverride "Hint" { tooltip = "omni_city_view_arena_confirm_tt" }
-						blockoverride "Label" { text = "omni_city_view_arena_confirm" }
-					}
 				}
 			}
 			flowcontainer = {
@@ -17823,7 +17798,7 @@ types OmniCityAtlas {
 			}
 		}
 		widget = {
-			size = { 976 738 } visible = "[Not( Player.MakeScope.Var('omni_city_view_arena_setup').IsSet )]" alwaystransparent = yes
+			size = { 976 738 } alwaystransparent = yes
 			icon = { position = { 9 637 } size = { 66 96 } texture = "gfx/interface/omniluxia/city_view/stat_card.dds" spriteType = Corneredtiled spriteborder = { 6 6 } alwaystransparent = yes }
 			widget = {
 				position = { 12 640 } size = { 60 90 }

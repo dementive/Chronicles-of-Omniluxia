@@ -437,55 +437,14 @@ def sailing_ship():
 
 
 def arena_controls():
-    setup = has("arena_setup")
-
-    def control(action, x, width):
-        name = "arena_" + action
-        return action_button(x, 684, width, name, PREFIX + name,
-                             PREFIX + name + "_tt", f"GetScriptedGui('{PREFIX}{name}').IsValid( {ROOT_CONTEXT} )",
-                             primary=action != "cancel")
-
-    buttons = "".join(control(action, FOOT + i * 146, 140)
+    """One button for each activity. Each closes the map and opens its own window (omni_city_view.13)."""
+    buttons = "".join(action_button(FOOT + i * 146, 684, 140, f"arena_{action}", f"{PREFIX}arena_{action}", f"{PREFIX}arena_{action}_tt",
+                                    f"GetScriptedGui('{PREFIX}arena_{action}').IsValid( {ROOT_CONTEXT} )", primary=True)
                       for i, action in enumerate(("duel", "watch", "joust", "race", "tournament")))
-    lobbies = (
-        ("omni_arena_lobby", f"Or( {equals('arena_setup', 1)}, {equals('arena_setup', 2)} )"),
-        ("omni_joust_lobby", equals("arena_setup", 3)),
-        ("omni_race_lobby", equals("arena_setup", 4)),
-    )
-    panels = "".join(f'''			{kind} = {{
-				position = {{ -12 -48 }}
-				visible = "[{shown}]"
-				blockoverride "LobbyNavigation" {{ }}
-			}}
-''' for kind, shown in lobbies)
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }}
-			visible = "[And( {equals('arena', 1)}, Not( {setup} ) )]"
+			visible = "[{equals('arena', 1)}]"
 {indent(buttons, chr(9))}		}}
-		widget = {{
-			size = {{ 976 {WINDOW_HEIGHT} }}
-			visible = "[{setup}]"
-			icon = {{
-				position = {{ 6 276 }} size = {{ 964 398 }}
-				texture = "gfx/interface/base_parts/background_black_texture.dds"
-				spriteType = Corneredtiled spriteborder = {{ 12 12 }} alwaystransparent = yes
-			}}
-{panels}			omni_race_lanes = {{
-				position = {{ -12 -48 }}
-				visible = "[{equals('arena_setup', 4)}]"
-			}}
-			textbox = {{
-				position = {{ 168 362 }} size = {{ 640 80 }}
-				visible = "[{equals('arena_setup', 5)}]"
-				text = "{PREFIX}arena_tournament_prompt"
-				using = HeaderFont fontsize = 20 multiline = yes align = center
-				alwaystransparent = yes
-			}}
-{indent(control("cancel", 370, 236), chr(9))}			widget = {{
-				size = {{ 976 {WINDOW_HEIGHT} }}
-				visible = "[{equals('arena_setup', 5)}]"
-{indent(control("confirm", 702, 254), chr(9)*2)}			}}
-		}}
 '''
 
 
@@ -866,9 +825,9 @@ def window_script(sheets, town):
     panels = "".join(district_panel(d, town) for d in DISTRICTS) + shrine_panel() + wonder_panel(town) + stroll_panel(town) + ruin_panel(town)
     panels += "".join(plain_panel(work, town) for work in town.plain)
     go_back = action_button(84, 684, 128, "overview", PREFIX + "overview", PREFIX + "overview_tt", shortcut="previous_window")
-    # The visitor keeps their corner everywhere but under an arena setup, which has portraits of its own.
+    # The visitor keeps their corner everywhere.
     fx, fy, fw, fh = FACE
-    face = (f'\t\twidget = {{\n\t\t\tsize = {{ 976 {WINDOW_HEIGHT} }} visible = "[Not( {has("arena_setup")} )]" alwaystransparent = yes\n'
+    face = (f'\t\twidget = {{\n\t\t\tsize = {{ 976 {WINDOW_HEIGHT} }} alwaystransparent = yes\n'
             f'\t\t\ticon = {{ position = {{ {fx-3} {fy-3} }} size = {{ {fw+6} {fh+6} }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}\n'
             + indent(person((fx, fy), (fw, fh), "guest"), chr(9)*3) + "\t\t}\n")
     plaque = f"Or( Player.MakeScope.Var('omni_festival_kind').IsSet, Or( {equals('scene', SIEGE)}, {equals('scene', HELD)} ) )"
@@ -945,13 +904,41 @@ def window_script(sheets, town):
 		texture = "gfx/interface/transparent.dds" filter_mouse = right
 	}}
 
+	# Hover text of a great wonder: its name, then the description and bonuses the game itself gives it.
+	type city_wonder_tooltip = flowcontainer {{
+		using = GeneralTooltipSetup direction = vertical ignoreinvisible = yes
+		container = {{
+			widget = {{ using = DefaultTooltipBackground size = {{ 100% 100% }} }}
+			flowcontainer = {{
+				direction = vertical ignoreinvisible = yes spacing = 6 margin = {{ 18 16 }}
+				datacontext = "[Player.MakeScope.GetVariable('omni_city_view_territory').GetProvince.GetGreatWork]"
+				textbox = {{
+					autoresize = yes multiline = yes max_width = 380
+					using = HeaderFont fontsize = 18 fontcolor = {{ 0.98 0.79 0.36 1 }} align = left|nobaseline
+					text = "[GreatWork.GetName]"
+				}}
+				flowcontainer = {{
+					direction = vertical ignoreinvisible = yes spacing = 6 datamodel = "[GreatWork.GetEffects]"
+					item = {{
+						textbox = {{
+							visible = "[GreatWorkEffectSelection.IsSet]"
+							autoresize = yes multiline = yes max_width = 380
+							using = BaseFontM fontsize = 15 align = left|nobaseline
+							text = "[GetGreatWorkEffectTooltip(GreatWorkEffectSelection.GetEffect, GreatWorkEffectSelection.GetEffectTier, Player.MakeScope.GetVariable('omni_city_view_territory').GetProvince)]"
+						}}
+					}}
+				}}
+			}}
+		}}
+	}}
+
 	type city_atlas_wonder_card = button {{
 		texture = "{TEXTURE_DIR}/wonder_card.dds"
 		spriteType = Corneredtiled spriteborder = {{ 6 6 }}
 		gfxtype = framedbuttongfx framesize = {{ 64 64 }}
 		upframe = 1 overframe = 2 downframe = 2 disableframe = 1
 		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"
-		tooltip = "{PREFIX}wonder_tt"
+		tooltipwidget = {{ city_wonder_tooltip = {{}} }}
 		textbox = {{
 			size = {{ 100% 100% }}
 			using = HeaderFont fontsize = 15 fontsize_min = 12
@@ -1019,7 +1006,7 @@ def gui_actions(town):
 }}
 '''
     open_now = f"has_variable = {PREFIX}guest has_variable = {PREFIX}territory"
-    whole_city = (f"{PREFIX}cancel_arena_setup = yes omni_arena_forget = {{ VAR = {PREFIX}focus }} "
+    whole_city = (f"omni_arena_forget = {{ VAR = {PREFIX}focus }} "
                   f"omni_arena_forget = {{ VAR = {PREFIX}zoom }}")
     at_zoom = lambda value: f"has_variable = {PREFIX}zoom var:{PREFIX}zoom = {value}"
     middle = look_at((WORLD_WIDTH/2, WORLD_HEIGHT/2))
@@ -1259,7 +1246,7 @@ def atlas_selection(town, sheets):
 
 
 ARENA_EVENT = '''
-# Open the chosen activity's setup while the city map stays visible.
+# One of the arena's five buttons. Like every other place, the map closes and the activity opens in its own window.
 omni_city_view.13 = {
 	type = country_event
 	hidden = yes
@@ -1267,27 +1254,29 @@ omni_city_view.13 = {
 		if = {
 			limit = {
 				omni_city_view_arena_visit_valid = yes
-				has_variable = omni_city_view_arena_setup
+				has_variable = omni_city_view_arena_activity
 				OR = {
-					AND = { var:omni_city_view_arena_setup = 1 omni_city_view_arena_can_duel = yes }
+					AND = { var:omni_city_view_arena_activity = 1 omni_city_view_arena_can_duel = yes }
 					AND = {
 						OR = {
-							var:omni_city_view_arena_setup = 2
-							var:omni_city_view_arena_setup = 3
-							var:omni_city_view_arena_setup = 4
+							var:omni_city_view_arena_activity = 2
+							var:omni_city_view_arena_activity = 3
+							var:omni_city_view_arena_activity = 4
 						}
 						omni_city_view_arena_local = yes
 					}
-					AND = { var:omni_city_view_arena_setup = 5 omni_city_view_arena_can_host = yes }
+					AND = { var:omni_city_view_arena_activity = 5 omni_city_view_arena_can_host = yes }
 				}
 			}
 			if = {
 				limit = { omni_city_view_arena_local = yes }
 				scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = leisure_visited } }
 			}
-			omni_city_view_open_arena_setup = yes
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			omni_city_view_go_arena = yes
 		}
-		else = { omni_city_view_cancel_arena_setup = yes }
+		omni_arena_forget = { VAR = omni_city_view_arena_activity }
 	}
 }
 '''
@@ -1336,7 +1325,7 @@ omni_city_view.91 = {
 }
 ''']
     for d in DISTRICTS:
-        if d.key == "arena":                # its lobbies open over the map, which stays
+        if d.key == "arena":                # five buttons, one event
             out.append(ARENA_EVENT)
             continue
         out.append(f'''
@@ -1375,12 +1364,7 @@ def localization(town):
         "arena_race": "Races",
         "arena_race_tt": "Choose the race, watch or ride, and set an optional wager.",
         "arena_tournament": "Royal Tournament",
-        "arena_tournament_tt": "Requires your ruler in an owned city at peace, 100 personal gold, and no tournament cooldown.",
-        "arena_cancel": "Back to Activities",
-        "arena_cancel_tt": "Discard these choices and return to the arena activities.",
-        "arena_confirm": "Pay 100 Gold",
-        "arena_confirm_tt": "Pay from the ruler’s personal wealth and start the tournament preparations.",
-        "arena_tournament_prompt": "Host a royal tournament here for 100 personal gold? The tournament begins in 30 days.",
+        "arena_tournament_tt": "Requires your ruler in an owned city at peace, 100 personal gold, and no tournament cooldown. Calling it off after the announcement costs popularity.",
         "overview": "‹  City Map",
         "overview_tt": "Return to the full city map.\\n#Y Backspace#! does the same.",
         "zoom_in_tt": "Look closer.",
@@ -1403,7 +1387,6 @@ def localization(town):
         "enter_shrine": "Open Religion  ›",
         "enter_shrine_tt": "Close the map and open the religion screen, where treasures are moved between holy sites.",
         "wonder": "Great Wonder",
-        "wonder_tt": "#T Great Wonder#!\\nSee its picture and everything it grants you.",
         "wonder_about": "A great wonder keeps blessing whoever holds the land it stands on.",
         "stroll": "Looking Around",
         "stroll_about": "Right-click anywhere to move there. Click a building to visit it.",

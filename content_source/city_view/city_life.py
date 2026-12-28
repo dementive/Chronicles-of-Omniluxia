@@ -60,7 +60,7 @@ NOW = {
               "[Province.GetTradeRoutesFromPopsTooltip]"),),
 }
 
-RESIDENT = "location = scope:omni_city_view_site"
+RESIDENT = "location = scope:omni_city_view_here"
 CITIZENS = "owner = {{ ordered_character = {{\n\t\t\tlimit = {{ {who} }}\n\t\t\torder_by = {by} max = 5 check_range_bounds = no\n\t\t\t{remember}\n\t\t}} }}"
 REMEMBER = PREFIX+"remember_person = yes"
 # Work: heading, line for an empty row, and how to find them from the territory.
@@ -72,7 +72,7 @@ PEOPLE = {
     "school": ("Sharpest minds in the city", "Nobody of note is in the city.", CITIZENS.format(
         who=f"prisoner = no {RESIDENT}", by="finesse", remember=REMEMBER)),
     "tribunal": ("Held prisoner here", "The cells are empty.", CITIZENS.format(
-        who=f"prisoner = yes OR = {{ {RESIDENT} scope:omni_city_view_site = {{ is_capital = yes }} }}", by="prominence", remember=REMEMBER)),
+        who=f"prisoner = yes OR = {{ {RESIDENT} scope:omni_city_view_here = {{ is_capital = yes }} }}", by="prominence", remember=REMEMBER)),
 }
 
 
@@ -87,7 +87,7 @@ COURT = f'''		governor_or_ruler = {{ save_temporary_scope_as = omni_city_view_go
 				set_variable = {{ name = {PREFIX}in_person value = 1 }}
 			}}
 			if = {{
-				limit = {{ scope:omni_city_view_site = {{ is_capital = yes }} }}
+				limit = {{ scope:omni_city_view_here = {{ is_capital = yes }} }}
 				set_variable = {{ name = {PREFIX}seat value = 1 }}
 			}}
 		}}
@@ -174,7 +174,7 @@ def gather_people(work):
     find = COURT if work == "palace" else f"\t\t{PEOPLE[work][2]}\n"
     return f'''	{PREFIX}forget_people = yes
 	var:{PREFIX}territory = {{
-		save_temporary_scope_as = omni_city_view_site
+		save_temporary_scope_as = omni_city_view_here
 {find}	}}
 '''
 

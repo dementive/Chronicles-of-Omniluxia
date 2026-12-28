@@ -9,6 +9,7 @@ omni_city_view_arena_visit_valid = {
 	var:omni_city_view_guest = {
 		is_alive = yes
 		employer = root
+		omni_character_is_present = yes
 		OR = {
 			location = root.var:omni_city_view_territory
 			any_character_unit = {
@@ -22,25 +23,36 @@ omni_city_view_arena_visit_valid = {
 omni_city_view_arena_ready = {
 	omni_city_view_arena_visit_valid = yes
 	NOR = {
-		has_variable = omni_city_view_arena_setup
 		has_variable = omni_arena_stage
 		has_variable = omni_joust_stage
 		has_variable = omni_race_stage
 	}
 }
 
+# The buttons are checked with the country as root, so root.employer must not be used here. The guest's presence is
+# checked in omni_city_view_arena_visit_valid. This asks whether the pinned city lets them in.
 omni_city_view_arena_local = {
-	var:omni_city_view_guest = { omni_character_can_visit_city = yes }
+	var:omni_city_view_territory = {
+		has_owner = yes
+		OR = {
+			owner = root
+			controller = root
+			root = { has_military_access = prev.owner }
+		}
+	}
 }
 
 omni_city_view_arena_can_duel = {
 	var:omni_city_view_guest = { omni_arena_can_fight = yes }
 	OR = {
 		omni_city_view_arena_local = yes
-		var:omni_city_view_guest = {
-			is_ruler = no
-			omni_character_can_visit_hostile_city = yes
-			omni_character_hostile_city_has_arena = yes
+		# Masked, in a city that would not let them in.
+		AND = {
+			var:omni_city_view_territory = { has_owner = yes }
+			var:omni_city_view_guest = {
+				is_ruler = no
+				OR = { is_general = yes is_governor = yes }
+			}
 		}
 	}
 }

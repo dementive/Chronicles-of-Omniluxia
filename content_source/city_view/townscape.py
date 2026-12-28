@@ -357,10 +357,11 @@ class Townscape:
         """Tooltip and clicks shared by a building's two buttons, on the city map and up close."""
         if work in SUBURBS:
             return [f'tooltip = "{PREFIX}work_suburb_tt"']
-        hint = (f"{PREFIX}{work}_{'tt' if work in ('folk', 'shrine', 'gate', 'wonder') else 'hint'}"
-                if work in VISIT_IDS or work == "wonder" or work in self.ledger.works else f"{PREFIX}work_{work.split('_')[0]}_tt")
+        hint = (f"{PREFIX}{work}_{'tt' if work in ('folk', 'shrine', 'gate') else 'hint'}"
+                if work in VISIT_IDS or work in self.ledger.works else f"{PREFIX}work_{work.split('_')[0]}_tt")
         act = lambda name: f"[GetScriptedGui('{PREFIX}{name}_{work}').Execute( GuiScope.SetRoot( Player.MakeScope ).End )]"
-        return [f'tooltip = "{hint}"', 'clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"',
+        tip = 'tooltipwidget = { city_wonder_tooltip = {} }' if work == "wonder" else f'tooltip = "{hint}"'
+        return [tip, 'clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_primary"',
                 f'onclick = "{act("focus")}"', f'onrightclick = "{act("look")}"']
 
     @staticmethod

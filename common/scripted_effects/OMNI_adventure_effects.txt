@@ -327,6 +327,57 @@ omni_adventure_mark_party_busy_effect = {
 	}
 }
 
+# Country scope, from adventure.12. A city window can be open while the party sets out from the guild. Whoever has left is
+# no longer in it. A bout already being fought is fought to the end, but its window will not start another.
+omni_adventure_close_city_windows = {
+	omni_adventure_close_window_of = { GUEST = omni_city_view_guest CLOSE = omni_city_view_close }
+	omni_adventure_close_window_of = { GUEST = omni_tavern_guest CLOSE = omni_tavern_clear }
+	omni_adventure_close_window_of = { GUEST = omni_lib_guest CLOSE = omni_lib_clear }
+	omni_adventure_close_window_of = { GUEST = omni_tower_buyer CLOSE = omni_tower_close_shop }
+	omni_adventure_close_window_of = { GUEST = omni_academy_ui_student CLOSE = omni_academy_ui_close }
+	omni_adventure_close_window_of = { GUEST = omni_race_visitor CLOSE = omni_race_clear }
+	# The armory shows anybody's gear from anywhere. Only the market is a place.
+	if = {
+		limit = { has_variable = omni_armory_shop_host }
+		omni_adventure_close_window_of = { GUEST = omni_armory_char CLOSE = omni_armory_close }
+	}
+	if = {
+		limit = {
+			has_variable = omni_joust_stage
+			OR = { var:omni_joust_stage = 1 var:omni_joust_stage = 3 }
+			has_variable = omni_joust_visitor
+			exists = var:omni_joust_visitor
+			var:omni_joust_visitor = { omni_character_is_present = no }
+		}
+		omni_royal_tournament_finish_joust = yes
+		omni_joust_clear = yes
+	}
+	if = {
+		limit = {
+			has_variable = omni_arena_stage
+			OR = { var:omni_arena_stage = 1 var:omni_arena_stage = 4 }
+			NOT = { has_variable = omni_arena_chiefs }
+		}
+		omni_adventure_close_window_of = { GUEST = omni_arena_spectator CLOSE = omni_arena_clear }
+		if = {
+			# Two others are fighting in a bout that is only watched.
+			limit = { NOT = { has_variable = omni_arena_mode } }
+			omni_adventure_close_window_of = { GUEST = omni_arena_fighter CLOSE = omni_arena_clear }
+		}
+	}
+}
+
+omni_adventure_close_window_of = {
+	if = {
+		limit = {
+			has_variable = $GUEST$
+			exists = var:$GUEST$
+			var:$GUEST$ = { omni_character_is_present = no }
+		}
+		$CLOSE$ = yes
+	}
+}
+
 # Contract first (adventure.2), then the party (adventure.1) so the party
 # screen can say which candidates suit the job, then preparations (adventure.3).
 omni_start_adventure_effect = {

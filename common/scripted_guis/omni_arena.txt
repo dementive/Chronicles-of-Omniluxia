@@ -87,7 +87,8 @@ omni_arena_stake_25 = {
 	scope = country
 	is_shown = { omni_arena_in_lobby = yes }
 	is_valid = {
-		custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 25 } }
+		trigger_if = { limit = { has_variable = omni_arena_fighter } custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 25 } } }
+		trigger_else = { always = no }
 	}
 	effect = { hidden_effect = { set_variable = { name = omni_arena_stake value = 25 } } }
 	ai_is_valid = { always = no }
@@ -96,7 +97,8 @@ omni_arena_stake_100 = {
 	scope = country
 	is_shown = { omni_arena_in_lobby = yes }
 	is_valid = {
-		custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 100 } }
+		trigger_if = { limit = { has_variable = omni_arena_fighter } custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 100 } } }
+		trigger_else = { always = no }
 	}
 	effect = { hidden_effect = { set_variable = { name = omni_arena_stake value = 100 } } }
 	ai_is_valid = { always = no }
@@ -105,7 +107,8 @@ omni_arena_stake_250 = {
 	scope = country
 	is_shown = { omni_arena_in_lobby = yes }
 	is_valid = {
-		custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 250 } }
+		trigger_if = { limit = { has_variable = omni_arena_fighter } custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= 250 } } }
+		trigger_else = { always = no }
 	}
 	effect = { hidden_effect = { set_variable = { name = omni_arena_stake value = 250 } } }
 	ai_is_valid = { always = no }
@@ -126,10 +129,6 @@ omni_arena_begin_button = {
 		omni_arena_both_standing = yes
 	}
 	is_valid = {
-		trigger_if = {
-			limit = { has_variable = omni_city_view_arena_setup }
-			omni_city_view_arena_visit_valid = yes
-		}
 		OR = {
 			AND = {
 				has_variable = omni_arena_mode
@@ -143,14 +142,23 @@ omni_arena_begin_button = {
 				has_variable = omni_arena_mode
 				trigger_if = { limit = { has_variable = omni_arena_mode } custom_tooltip = { text = omni_arena_spectating_tt var:omni_arena_mode = 2 } }
 				custom_tooltip = { text = omni_arena_spectate_poor_tt var:omni_arena_stake <= omni_arena_spectate_max_stake }
+				# The chiefs' duel is reported to the ruler wherever they are.
+				trigger_if = {
+					limit = { has_variable = omni_arena_spectator NOT = { has_variable = omni_arena_chiefs } }
+					custom_tooltip = { text = omni_character_away_tt var:omni_arena_spectator = { omni_character_is_present = yes } }
+				}
 			}
 			AND = {
-				var:omni_arena_fighter = { omni_arena_can_fight = yes omni_arena_strong_enough = yes }
-				custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= root.var:omni_arena_stake } }
+				has_variable = omni_arena_fighter
+				trigger_if = {
+					limit = { has_variable = omni_arena_fighter }
+					var:omni_arena_fighter = { omni_arena_can_fight = yes omni_arena_strong_enough = yes }
+					custom_tooltip = { text = omni_arena_poor_tt var:omni_arena_fighter = { wealth >= root.var:omni_arena_stake } }
+				}
 			}
 		}
 	}
-	effect = { hidden_effect = { omni_arena_begin = yes omni_city_view_launch_arena_activity = yes } }
+	effect = { hidden_effect = { omni_arena_begin = yes } }
 	ai_is_valid = { always = no }
 }
 omni_arena_press = {

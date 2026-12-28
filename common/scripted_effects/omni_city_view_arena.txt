@@ -1,7 +1,7 @@
-﻿# Initialize the existing lobbies with the pinned city and visitor.
-omni_city_view_open_arena_setup = {
+﻿# Country scope, from omni_city_view.13, with the map already closed. Opens the window of the activity that was picked.
+omni_city_view_go_arena = {
 	if = {
-		limit = { var:omni_city_view_arena_setup = 1 }
+		limit = { var:omni_city_view_arena_activity = 1 }
 		omni_arena_open = yes
 		if = {
 			limit = {
@@ -13,61 +13,38 @@ omni_city_view_open_arena_setup = {
 		}
 	}
 	else_if = {
-		limit = { var:omni_city_view_arena_setup = 2 }
+		limit = { var:omni_city_view_arena_activity = 2 }
 		omni_arena_open_spectate = yes
 	}
 	else_if = {
-		limit = { var:omni_city_view_arena_setup = 3 }
+		limit = { var:omni_city_view_arena_activity = 3 }
 		omni_joust_open = yes
 	}
 	else_if = {
-		limit = { var:omni_city_view_arena_setup = 4 }
+		limit = { var:omni_city_view_arena_activity = 4 }
 		omni_race_open = yes
 	}
+	else = {
+		# The announcement, where the ruler pays or calls it off. The same as the city menu (omni_items.12).
+		scope:omni_city_view_site = { save_scope_as = omni_tournament_city }
+		scope:omni_city_visitor = { set_variable = { name = omni_joust_cooldown days = 3650 } }
+		trigger_event = { id = me_zorgoomni.43 }
+	}
 	if = {
+		# Nothing could be opened, so the visitor is left where they were.
 		limit = {
-			NOT = { var:omni_city_view_arena_setup = 5 }
+			NOT = { var:omni_city_view_arena_activity = 5 }
 			NOR = {
 				has_variable = omni_arena_stage
 				has_variable = omni_joust_stage
 				has_variable = omni_race_stage
 			}
 		}
-		omni_city_view_cancel_arena_setup = yes
+		current_ruler = { trigger_event = { id = omni_city_view.1 } }
 	}
 }
 
-omni_city_view_cancel_arena_setup = {
-	if = {
-		limit = { has_variable = omni_city_view_arena_setup }
-		if = {
-			limit = { OR = { var:omni_city_view_arena_setup = 1 var:omni_city_view_arena_setup = 2 } }
-			omni_arena_clear = yes
-		}
-		else_if = {
-			limit = { var:omni_city_view_arena_setup = 3 }
-			omni_joust_clear = yes
-		}
-		else_if = {
-			limit = { var:omni_city_view_arena_setup = 4 }
-			omni_race_clear = yes
-		}
-		remove_variable = omni_city_view_arena_setup
-	}
-}
-
-# Called after Begin. Drop the setup marker before closing the city so the
-# close effect leaves the newly started activity alone.
-omni_city_view_launch_arena_activity = {
-	if = {
-		limit = { has_variable = omni_city_view_arena_setup }
-		remove_variable = omni_city_view_arena_setup
-		omni_city_view_remember_place = yes
-		omni_city_view_close = yes
-	}
-}
-
-# Shared by the original tournament event and the city-map confirmation.
+# The ruler pays for the tournament (me_zorgoomni.43).
 omni_schedule_royal_tournament = {
 	current_ruler = {
 		add_gold = -100
@@ -89,11 +66,10 @@ omni_schedule_royal_tournament = {
 			}
 		}
 	}
-	trigger_event = { id =  me_zorgoomni.45 days = 30 }
+	trigger_event = { id = me_zorgoomni.116 days = 30 }
 }
 
 omni_city_view_stroll_to = {
-	omni_city_view_cancel_arena_setup = yes
 	set_variable = { name = omni_city_view_focus value = $FOCUS$ }
 }
 
@@ -107,7 +83,6 @@ omni_royal_tournament_open_joust = {
 				has_variable = omni_joust_stage
 				has_variable = omni_race_stage
 				has_variable = omni_arena_stage
-				has_variable = omni_city_view_arena_setup
 			}
 		}
 		current_ruler = { save_scope_as = omni_city_visitor }
