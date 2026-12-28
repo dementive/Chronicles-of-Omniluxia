@@ -1,0 +1,360 @@
+﻿namespace = omni_festival
+
+# Festivals in Visit City (common/scripted_effects/omni_festival.txt). Each plays before the city map opens,
+# once per festival and city, and again when the player clicks its name under the map.
+#   1 funeral, 2 harvest, 3 the city's yearly fair, 90 to 95 console tests. The signature feasts are in events/omni_feasts.txt.
+
+# A ruler has died. The dead are shown on the right.
+omni_festival.1 = {
+	type = character_event
+	title = omni_festival.1.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site.owner = scope:omni_city_visitor.employer scope:omni_city_view_site = { is_capital = yes } }
+				desc = omni_festival.1.desc_home_capital
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site.owner = scope:omni_city_visitor.employer }
+				desc = omni_festival.1.desc_home
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { is_capital = yes } }
+				desc = omni_festival.1.desc_capital
+			}
+			desc = omni_festival.1.desc_town
+		}
+	}
+	picture = omni_zorgo_temple_rite
+	left_portrait = scope:omni_city_visitor
+	right_portrait = scope:omni_festival_dead
+
+	immediate = {
+		scope:omni_city_view_site.owner = {
+			save_scope_as = omni_festival_host
+			var:omni_mourning = { save_scope_as = omni_festival_dead }
+		}
+		scope:omni_city_view_site = { set_variable = { name = omni_festival_funeral_seen value = scope:omni_festival_dead days = 40 } }
+	}
+
+	option = {
+		name = omni_festival.1.offering
+		trigger = {
+			omni_festival_visitor_has = { GOLD = 20 }
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_funeral_joined } }
+		}
+		scope:omni_city_visitor = { add_gold = -20 }
+		omni_festival_be_remembered = { POPULARITY = 5 OPINION = omni_festival_condolences }
+		hidden_effect = {
+			scope:omni_city_view_site = { set_variable = { name = omni_festival_funeral_joined value = 1 days = 31 } }
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+	option = {
+		name = omni_festival.1.wake
+		trigger = {
+			scope:omni_city_view_site = { has_building = brewery_building }
+			omni_city_view_can_tavern = yes
+		}
+		custom_tooltip = omni_festival.1.wake_tt
+		hidden_effect = { trigger_event = { id = omni_city_view.14 } }
+	}
+	option = {
+		name = omni_festival.walk
+		show_as_tooltip = {
+			if = {
+				limit = { scope:omni_city_view_site = { has_building = commerce_building } }
+				custom_tooltip = omni_festival_market_closed_tt
+			}
+		}
+		hidden_effect = { trigger_event = { id = omni_city_view.1 } }
+	}
+}
+
+# The harvest is in.
+omni_festival.2 = {
+	type = character_event
+	title = omni_festival.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_land_is_dry = yes } }
+				desc = omni_festival.2.desc_dry
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_land_is_wet = yes } }
+				desc = omni_festival.2.desc_wet
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_land_is_cold = yes } }
+				desc = omni_festival.2.desc_cold
+			}
+			desc = omni_festival.2.desc_field
+		}
+	}
+	picture = omni_wine_feast_dancing
+	left_portrait = scope:omni_city_visitor
+
+	immediate = {
+		scope:omni_city_view_site = { set_variable = { name = omni_festival_harvest_seen value = 1 days = 40 } }
+	}
+
+	option = {
+		name = omni_festival.2.eat
+		trigger = {
+			omni_festival_visitor_has = { GOLD = 5 }
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_harvest_joined } }
+		}
+		scope:omni_city_visitor = { add_gold = -5 }
+		if = {
+			limit = { scope:omni_city_visitor = { health < 100 } }
+			scope:omni_city_visitor = { add_health = { value = omni_festival_meal_heal } }
+		}
+		omni_festival_be_remembered = { POPULARITY = 1 OPINION = omni_festival_shared_table }
+		hidden_effect = {
+			scope:omni_city_view_site = { set_variable = { name = omni_festival_harvest_joined value = 1 days = 40 } }
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+	option = {
+		name = omni_festival.2.barrel
+		trigger = {
+			omni_festival_visitor_has = { GOLD = 25 }
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_harvest_joined } }
+		}
+		scope:omni_city_visitor = { add_gold = -25 }
+		omni_festival_be_remembered = { POPULARITY = 5 OPINION = omni_festival_generous_guest }
+		hidden_effect = {
+			scope:omni_city_view_site = { set_variable = { name = omni_festival_harvest_joined value = 1 days = 40 } }
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+	option = {
+		name = omni_festival.market
+		trigger = {
+			scope:omni_city_view_site = { has_building = commerce_building }
+			omni_city_view_can_market = yes
+		}
+		custom_tooltip = omni_festival_sale_tt
+		hidden_effect = { trigger_event = { id = omni_city_view.12 } }
+	}
+	option = {
+		name = omni_festival.walk
+		hidden_effect = { trigger_event = { id = omni_city_view.1 } }
+	}
+}
+
+# The city shows off whatever it is known for. The first visit during a fair finds the market freshly stocked.
+omni_festival.3 = {
+	type = character_event
+	title = omni_festival.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_drink = yes } }
+				desc = omni_festival.3.desc_drink
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_herd = yes } }
+				desc = omni_festival.3.desc_herd
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_craft = yes } }
+				desc = omni_festival.3.desc_craft
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_cloth = yes } }
+				desc = omni_festival.3.desc_cloth
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_rare = yes } }
+				desc = omni_festival.3.desc_rare
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_timber = yes } }
+				desc = omni_festival.3.desc_timber
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_magic = yes } }
+				desc = omni_festival.3.desc_magic
+			}
+			triggered_desc = {
+				trigger = { scope:omni_city_view_site = { omni_festival_fair_is_food = yes } }
+				desc = omni_festival.3.desc_food
+			}
+			desc = omni_festival.3.desc_other
+		}
+	}
+	picture = omni_busy_market
+	left_portrait = scope:omni_city_visitor
+
+	immediate = {
+		scope:omni_city_view_site = {
+			if = {
+				limit = { NOT = { has_variable = omni_festival_fair_seen } }
+				omni_arena_forget = { VAR = omni_market_restock_timer }
+			}
+			set_variable = { name = omni_festival_fair_seen value = 1 days = 40 }
+		}
+	}
+
+	option = {
+		name = omni_festival.3.judge
+		trigger = {
+			scope:omni_city_visitor = { finesse >= 8 }
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_fair_joined } }
+		}
+		omni_festival_be_remembered = { POPULARITY = 3 OPINION = omni_festival_shared_table }
+		hidden_effect = {
+			scope:omni_city_view_site = { set_variable = { name = omni_festival_fair_joined value = 1 days = 40 } }
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+	option = {
+		name = omni_festival.3.prize
+		trigger = {
+			omni_festival_visitor_has = { GOLD = 30 }
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_fair_joined } }
+		}
+		scope:omni_city_visitor = { add_gold = -30 }
+		omni_festival_be_remembered = { POPULARITY = 6 OPINION = omni_festival_generous_guest }
+		hidden_effect = {
+			scope:omni_city_view_site = { set_variable = { name = omni_festival_fair_joined value = 1 days = 40 } }
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+	option = {
+		name = omni_festival.market
+		trigger = {
+			scope:omni_city_view_site = { has_building = commerce_building }
+			omni_city_view_can_market = yes
+		}
+		custom_tooltip = omni_festival_sale_tt
+		hidden_effect = { trigger_event = { id = omni_city_view.12 } }
+	}
+	option = {
+		name = omni_festival.walk
+		hidden_effect = { trigger_event = { id = omni_city_view.1 } }
+	}
+}
+
+# Console tests. Each holds a festival in every city for fifteen days, so the prices, the closed market and the
+# line under the map can be tried too, and starts the ruler's visit to wherever the ruler is.
+omni_festival.91 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		current_ruler = { omni_city_view_resolve_site = yes }
+		scope:omni_city_view_site.owner = {
+			set_variable = { name = omni_mourning value = root.current_ruler days = 30 }
+			set_variable = { name = omni_mourning_realm value = 1 days = 10 }
+		}
+		set_variable = { name = omni_festival_test value = 1 days = 15 }
+		current_ruler = {
+			add_gold = 100
+			omni_city_view_resolve_site = yes
+			scope:omni_city_view_site = {
+				omni_arena_forget = { VAR = omni_festival_funeral_seen }
+				omni_arena_forget = { VAR = omni_festival_funeral_joined }
+			}
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+}
+
+omni_festival.92 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		set_variable = { name = omni_festival_test value = 2 days = 15 }
+		current_ruler = {
+			add_gold = 100
+			omni_city_view_resolve_site = yes
+			scope:omni_city_view_site = {
+				omni_arena_forget = { VAR = omni_festival_harvest_seen }
+				omni_arena_forget = { VAR = omni_festival_harvest_joined }
+			}
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+}
+
+omni_festival.93 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		set_variable = { name = omni_festival_test value = 3 days = 15 }
+		current_ruler = {
+			add_gold = 100
+			omni_city_view_resolve_site = yes
+			scope:omni_city_view_site = {
+				omni_arena_forget = { VAR = omni_festival_fair_seen }
+				omni_arena_forget = { VAR = omni_festival_fair_joined }
+			}
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+}
+
+# The signature feast of the people in the ruler's city.
+omni_festival.94 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		omni_arena_forget = { VAR = omni_feast_test_number }
+		set_variable = { name = omni_festival_test value = 4 days = 15 }
+		current_ruler = {
+			add_gold = 100
+			omni_city_view_resolve_site = yes
+			scope:omni_city_view_site = {
+				omni_arena_forget = { VAR = omni_feast_seen }
+				omni_arena_forget = { VAR = omni_feast_joined }
+				omni_arena_forget = { VAR = omni_feast_tapped }
+			}
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+}
+
+# The next signature feast in the list, wherever the ruler is. Run it again for the one after.
+omni_festival.95 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		omni_feast_next_test = yes
+		set_variable = { name = omni_festival_test value = 4 days = 15 }
+		current_ruler = {
+			add_gold = 100
+			omni_city_view_resolve_site = yes
+			scope:omni_city_view_site = {
+				omni_arena_forget = { VAR = omni_feast_seen }
+				omni_arena_forget = { VAR = omni_feast_joined }
+				omni_arena_forget = { VAR = omni_feast_tapped }
+			}
+			trigger_event = { id = omni_city_view.1 }
+		}
+	}
+}
+
+# Says what the calendar believes, to compare with the date at the top of the screen.
+omni_festival.90 = {
+	type = country_event
+	title = omni_festival.90.t
+	desc = omni_festival.90.desc
+	picture = omni_busy_market
+	left_portrait = current_ruler
+
+	immediate = { set_variable = { name = omni_festival_half value = omni_festival_half_month } }
+
+	option = {
+		name = omni_festival.90.a
+		custom_tooltip = omni_festival.90.a_tt
+		hidden_effect = { omni_festival_set_calendar = yes }
+	}
+	option = { name = omni_festival.90.b }
+}

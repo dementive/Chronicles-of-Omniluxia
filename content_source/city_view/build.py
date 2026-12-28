@@ -371,6 +371,14 @@ def district_panel(district, town):
     names = [(label, "")]
     if district.key == "gate":                  # a village has guards on the road instead
         names = [(label, f' visible = "[Not( {in_village()} )]"'), (PREFIX + "watch_post", f' visible = "[{in_village()}]"')]
+    shut = "" if district.key != "market" else f'''		textbox = {{
+			position = {{ 160 702 }} size = {{ 530 34 }}
+			multiline = yes
+			using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
+			visible = "[{equals(district.key, 3)}]"
+			text = "{label}_closed" alwaystransparent = yes
+		}}
+'''
     details = "".join(f'''		textbox = {{
 			position = {{ 160 683 }} size = {{ 530 20 }}
 			using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter
@@ -401,7 +409,7 @@ def district_panel(district, town):
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }}
 			visible = "[{equals('focus', district.id)}]"
-{indent(details + enter + card_side(town.ledger.card(district.key, TEXTURE_DIR, variable, equals)), chr(9))}		}}
+{indent(details + shut + enter + card_side(town.ledger.card(district.key, TEXTURE_DIR, variable, equals)), chr(9))}		}}
 '''
 
 
@@ -685,6 +693,11 @@ def window_script(sheets, town):
 {indent(base_maps(keys, "overview", (MAP_WIDTH, MAP_HEIGHT)) + sailing_ship() + town.layer(equals), chr(9))}			city_weather = {{}}
 {indent("".join(map_labels(i, sheet) for i, sheet in enumerate(sheets)), chr(9))}		}}
 '''
+    # The festival the city is holding (common/scripted_effects/omni_festival.txt), at the right of the footer.
+    festival = ('''		widget = {
+			position = { 500 684 } size = { 460 38 } visible = "[Player.MakeScope.Var('omni_festival_kind').IsSet]"
+''' + indent(action_button(0, 0, 460, "festival", "[Player.Custom('omni_festival_plaque')]",
+                            "[Player.Custom('omni_festival_plaque_tt')]", primary=True), chr(9)) + "\t\t}\n")
     province = f"Player.MakeScope.GetVariable('{PREFIX}territory').GetProvince"
     visitor = f"Player.MakeScope.GetVariable('{PREFIX}guest').GetCharacter"
     panels = "".join(district_panel(d, town) for d in DISTRICTS) + shrine_panel() + wonder_panel(town) + stroll_panel(town) + ruin_panel(town)
@@ -776,7 +789,7 @@ def window_script(sheets, town):
 				text = "[{province}.GetRank.GetName]  ·  [{province}.GetCulture.GetName]"
 				alwaystransparent = yes
 			}}
-		}}
+{indent(festival, chr(9))}		}}
 {panels}		widget = {{
 			size = {{ 150 {WINDOW_HEIGHT} }}
 			visible = "[{has('focus')}]"
@@ -815,6 +828,9 @@ def gui_actions(town):
     for name, event in (("more", "omni_city_view.2"), ("items", "omni_items.1")):
         out.append(button(name, open_now + " exists = current_ruler",
                           f"{PREFIX}save_visit = yes {PREFIX}close = yes current_ruler = {{ trigger_event = {{ id = {event} }} }}"))
+    out.append(button("festival", open_now + " has_variable = omni_festival_kind exists = current_ruler",
+                      f"{PREFIX}save_visit = yes {PREFIX}close = yes omni_festival_find = {{ SITE = scope:omni_city_view_site }} "
+                      "current_ruler = { omni_festival_tell = yes }"))
     out.append(button("focus_shrine", open_now + f" has_variable = {PREFIX}shrine",
                       f"set_variable = {{ name = {PREFIX}focus value = {VISIT_IDS['shrine']} }} {PREFIX}aim_shrine = yes"))
     out.append(button("focus_wonder", open_now + f" has_variable = {PREFIX}wonder",
@@ -862,6 +878,12 @@ def status_effects(town):
 			{PREFIX}can_{d.key} = yes
 		}}
 		employer = {{ set_variable = {{ name = {var} value = 1 }} }}
+	}}
+''')
+        if d.key == "market":
+            out.append(f'''	else_if = {{
+		limit = {{ scope:omni_city_view_site = {{ {d.presence} omni_festival_market_is_closed = yes }} }}
+		employer = {{ set_variable = {{ name = {var} value = 3 }} }}
 	}}
 ''')
         if d.presence:
@@ -1104,6 +1126,7 @@ def localization(town):
             if d.key == "arena"
             else "This building exists. The visitor must be here and have access to this territory."
         )
+    labels["market_closed"] = "[Player.Custom('omni_festival_market_note')]"
     labels.update(town.localization())
     labels.update({f"wonder_caption_{key}": name for key, name in WONDER_LABELS.items()})
     return "l_english:\n" + "".join(f' {PREFIX}{key}:0 "{value}"\n' for key, value in labels.items())

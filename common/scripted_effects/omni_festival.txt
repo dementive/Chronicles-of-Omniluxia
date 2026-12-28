@@ -1,0 +1,164 @@
+﻿# Festivals in Visit City. Everything is worked out when a player walks in, so it costs nothing in between.
+#   omni_cal_1 to omni_cal_23   the date, on each player's country, set every January
+#   omni_mourning               the dead ruler, on the country that lost them, for thirty days
+#   omni_mourning_realm         ten days, for the cities outside the capital
+#   omni_festival_kind          what the last city looked at is holding: 1 funeral, 2 harvest, 3 fair, 4 the signature feast
+#                               of its people. Unset for nothing.
+#   omni_festival_feast         which feast, numbered as in events/omni_feasts.txt. Set for kind 4 only.
+#   omni_festival_site          that city
+#   omni_festival_half          the half-month it was looked at
+#   omni_festival_fair          on the territory: the half-month of its yearly fair, settled on the first visit
+
+# Country scope, on the first of January.
+omni_festival_set_calendar = {
+	set_variable = { name = omni_cal_year value = 1 days = 366 }
+	set_variable = { name = omni_cal_1 value = 1 days = 15 }
+	set_variable = { name = omni_cal_2 value = 1 days = 31 }
+	set_variable = { name = omni_cal_3 value = 1 days = 46 }
+	set_variable = { name = omni_cal_4 value = 1 days = 59 }
+	set_variable = { name = omni_cal_5 value = 1 days = 74 }
+	set_variable = { name = omni_cal_6 value = 1 days = 90 }
+	set_variable = { name = omni_cal_7 value = 1 days = 105 }
+	set_variable = { name = omni_cal_8 value = 1 days = 120 }
+	set_variable = { name = omni_cal_9 value = 1 days = 135 }
+	set_variable = { name = omni_cal_10 value = 1 days = 151 }
+	set_variable = { name = omni_cal_11 value = 1 days = 166 }
+	set_variable = { name = omni_cal_12 value = 1 days = 181 }
+	set_variable = { name = omni_cal_13 value = 1 days = 196 }
+	set_variable = { name = omni_cal_14 value = 1 days = 212 }
+	set_variable = { name = omni_cal_15 value = 1 days = 227 }
+	set_variable = { name = omni_cal_16 value = 1 days = 243 }
+	set_variable = { name = omni_cal_17 value = 1 days = 258 }
+	set_variable = { name = omni_cal_18 value = 1 days = 273 }
+	set_variable = { name = omni_cal_19 value = 1 days = 288 }
+	set_variable = { name = omni_cal_20 value = 1 days = 304 }
+	set_variable = { name = omni_cal_21 value = 1 days = 319 }
+	set_variable = { name = omni_cal_22 value = 1 days = 334 }
+	set_variable = { name = omni_cal_23 value = 1 days = 349 }
+}
+
+# Country scope. SITE is the territory being visited.
+omni_festival_find = {
+	omni_arena_forget = { VAR = omni_festival_kind }
+	omni_arena_forget = { VAR = omni_festival_feast }
+	set_variable = { name = omni_festival_site value = $SITE$ }
+	if = {
+		limit = {
+			NOT = { is_tutorial_active = yes }
+			$SITE$ = { omni_festival_city_is_settled = yes }
+		}
+		if = {
+			limit = { has_variable = omni_festival_test }
+			set_variable = { name = omni_festival_half value = omni_festival_half_month }
+			set_variable = { name = omni_festival_kind value = var:omni_festival_test }
+			if = {
+				limit = { var:omni_festival_test = 4 }
+				omni_feast_look_up = { SITE = $SITE$ }
+				if = {
+					limit = { has_variable = omni_feast_test_number }
+					set_variable = { name = omni_festival_feast value = var:omni_feast_test_number }
+				}
+			}
+		}
+		else_if = {
+			limit = { $SITE$ = { omni_festival_in_mourning = yes } }
+			set_variable = { name = omni_festival_kind value = 1 }
+		}
+		# Older saves have no calendar until their next January.
+		else_if = {
+			limit = { has_variable = omni_cal_year }
+			set_variable = { name = omni_festival_half value = omni_festival_half_month }
+			$SITE$ = { omni_festival_choose_fair = yes }
+			save_temporary_scope_as = omni_festival_calendar
+			if = {
+				limit = { $SITE$ = { omni_festival_harvest_is_now = { COUNTRY = scope:omni_festival_calendar } } }
+				set_variable = { name = omni_festival_kind value = 2 }
+			}
+			else = {
+				omni_feast_look_up = { SITE = $SITE$ }
+				if = {
+					limit = {
+						has_variable = omni_festival_feast
+						var:omni_feast_half = var:omni_festival_half
+					}
+					set_variable = { name = omni_festival_kind value = 4 }
+					# A trade fair in the same two weeks moves to early November for good, so that the city keeps both.
+					$SITE$ = {
+						if = {
+							limit = { var:omni_festival_fair = scope:omni_festival_calendar.var:omni_festival_half }
+							set_variable = { name = omni_festival_fair value = 21 }
+						}
+					}
+				}
+				else = {
+					omni_arena_forget = { VAR = omni_festival_feast }
+					if = {
+						limit = {
+							$SITE$ = {
+								has_city_status = yes
+								var:omni_festival_fair = scope:omni_festival_calendar.var:omni_festival_half
+							}
+						}
+						set_variable = { name = omni_festival_kind value = 3 }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Territory scope. Any half-month from March to early November that no harvest uses.
+omni_festival_choose_fair = {
+	if = {
+		limit = { NOT = { has_variable = omni_festival_fair } }
+		random_list = {
+			1 = { set_variable = { name = omni_festival_fair value = 5 } }
+			1 = { set_variable = { name = omni_festival_fair value = 6 } }
+			1 = { set_variable = { name = omni_festival_fair value = 7 } }
+			1 = { set_variable = { name = omni_festival_fair value = 9 } }
+			1 = { set_variable = { name = omni_festival_fair value = 10 } }
+			1 = { set_variable = { name = omni_festival_fair value = 11 } }
+			1 = { set_variable = { name = omni_festival_fair value = 12 } }
+			1 = { set_variable = { name = omni_festival_fair value = 13 } }
+			1 = { set_variable = { name = omni_festival_fair value = 15 } }
+			1 = { set_variable = { name = omni_festival_fair value = 16 } }
+			1 = { set_variable = { name = omni_festival_fair value = 20 } }
+			1 = { set_variable = { name = omni_festival_fair value = 21 } }
+		}
+	}
+}
+
+# Ruler event scope, after omni_festival_find. Tells the player what is going on in the city.
+omni_festival_tell = {
+	if = {
+		limit = { employer = { omni_festival_kind_is = { KIND = 1 } } }
+		trigger_event = { id = omni_festival.1 }
+	}
+	else_if = {
+		limit = { employer = { omni_festival_kind_is = { KIND = 2 } } }
+		trigger_event = { id = omni_festival.2 }
+	}
+	else_if = {
+		limit = { employer = { omni_festival_kind_is = { KIND = 3 } } }
+		trigger_event = { id = omni_festival.3 }
+	}
+	else_if = {
+		limit = { employer = { omni_feast_is_on = yes } }
+		omni_feast_tell = yes
+	}
+	# It ended while the map was open.
+	else = { trigger_event = { id = omni_city_view.1 } }
+}
+
+# Event scope. At home the crowd remembers the visitor. Abroad, their hosts do.
+omni_festival_be_remembered = {
+	if = {
+		limit = { scope:omni_city_view_site.owner = scope:omni_city_visitor.employer }
+		scope:omni_city_visitor = { add_popularity = $POPULARITY$ }
+	}
+	else = {
+		scope:omni_city_view_site.owner = {
+			add_opinion = { modifier = $OPINION$ target = scope:omni_city_visitor.employer }
+		}
+	}
+}

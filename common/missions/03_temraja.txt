@@ -14,6 +14,7 @@
     abort = {}
     on_start = {
         start_mission_ai_effect = yes
+        omni_temraja_appoint_cantor_effect = yes
     }
     on_abort = {
         custom_tooltip = general_mission_cooldown_tt
@@ -28,38 +29,19 @@
         }
     }
 
-    # Row 1 (2 openers): Black-Water Charter (claims settled X10 Cozcoz in nw_r001_area_04, 0 uncol!) & Silent Boats
+    # Row 1: raise the army, and send settlers into the plague-emptied valleys
     03_temraja_task_1 = {
-        icon = "task_political"
-        duration = 30
-        ai_chance = { factor = 10 }
-
-        allow = {
-            political_influence >= 15
-        }
-
-        on_completion = {
-            add_political_influence = -15
-            area:nw_r001_area_04 = {
-                add_provincial_claim_effect = yes
-            }
-            area:nw_r002_area_04 = {
-                add_provincial_claim_effect = yes
-            }
-            trigger_event = me_temraja.1
-        }
-    }
-
-    03_temraja_task_2 = {
         icon = "task_battle"
         duration = 60
         ai_chance = { factor = 10 }
-
         allow = {
             manpower >= 4
             treasury >= 100
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { has_building = military_building }
+            }
         }
-
         on_completion = {
             hidden_effect = { omni_nw_temraja_captain_effect = yes }
             add_treasury = -100
@@ -72,33 +54,64 @@
                 hidden_effect = {
                     add_subunit = heavy_infantry
                     add_subunit = heavy_infantry
-                    add_subunit = light_cavalry
-                    add_subunit = light_cavalry
+                    add_subunit = light_infantry
+                    add_subunit = light_infantry
                     add_subunit = archers
                     add_food = 100
                     add_morale = 2
                 }
             }
+            area:nw_r001_area_04 = {
+                add_provincial_claim_effect = yes
+            }
+            area:nw_r002_area_04 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_temraja.1
+        }
+    }
+
+    03_temraja_task_2 = {
+        icon = "task_zeus_cornucopia"
+        duration = 30
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = nw_r001_area_02
+                    is_in_area = nw_r001_area_03
+                    is_in_area = nw_r001_area_05
+                    is_in_area = nw_r001_area_07
+                    is_in_area = nw_r001_area_09
+                    is_in_area = nw_r001_area_10
+                }
+            }
+        }
+        allow = {
+            political_influence >= 15
+        }
+        on_completion = {
+            add_political_influence = -15
+            add_country_modifier = { name = temraja_lantern_settlers_mod duration = 3650 }
             trigger_event = me_temraja.2
         }
     }
 
-    # Row 2 (3 tasks): Take settled X10 Cozcoz holding in reg_001 (nw_r001_area_04, 0 uncol!), Counting-Houses, Twilight Liturgies
+    # Row 2: the Vale and the drowned dead; iron and the empty palace
     03_temraja_task_3 = {
         icon = "task_conquest"
-        requires = { 03_temraja_task_1 03_temraja_task_2 }
+        requires = { 03_temraja_task_1 }
         ai_chance = { factor = 10 }
-
         highlight = {
             scope:province = {
-                is_in_area = nw_r001_area_04
+                OR = {
+                    is_in_area = nw_r001_area_04
+                }
             }
         }
-
         allow = {
             owns_or_subject_owns_area = nw_r001_area_04
         }
-
         on_completion = {
             add_military_experience = 12
             trigger_event = me_temraja.3
@@ -106,83 +119,134 @@
     }
 
     03_temraja_task_4 = {
-        icon = "task_economical"
+        icon = "task_religion"
         requires = { 03_temraja_task_1 }
+        duration = 60
         ai_chance = { factor = 10 }
-
-        highlight = {
-            scope:province = {
-                province_id = 6724
-            }
-        }
-
         allow = {
-            capital_scope = {
-                OR = {
-                    has_building = commerce_building
-                    has_building = workshop_building
+            political_influence >= 50
+            trigger_if = {
+                limit = { is_ai = no }
+                war = yes
+                has_this_omen = deity:omen_twilight_throne_war
+                custom_tooltip = {
+                    text = temraja_cantor_zeal_tt
+                    any_character = {
+                        has_priest_office_trigger = yes
+                        zeal >= 7
+                        loyalty >= 60
+                    }
                 }
-                has_no_ongoing_construction = yes
             }
+            trigger_else = { stability >= 40 }
         }
-
         on_completion = {
-            capital_scope = {
-                add_permanent_province_modifier = {
-                    name = temraja_counting_houses_mod
-                    duration = -1
+            add_political_influence = -50
+            custom_tooltip = temraja_cantor_mage_tt
+            hidden_effect = {
+                omni_temraja_seat_cantor_effect = yes
+                omni_nw_temraja_cantor_effect = yes
+                scope:temraja_cantor = {
+                    omni_nw_court_mage_effect = { SCHOOL = necromancer }
+                    set_variable = necromancer_t3_unlocked_var
+                    omni_restore_school_trait = yes
+                    refill_character_magic_to_max = yes
                 }
-                add_building_level = commerce_building
-                create_state_pop = citizen
-                create_state_pop = citizen
             }
             trigger_event = me_temraja.4
         }
     }
 
     03_temraja_task_5 = {
-        icon = "task_religion"
-        requires = { 03_temraja_task_1 }
-        duration = 60
+        icon = "task_economical"
+        requires = { 03_temraja_task_2 }
+        duration = 90
         ai_chance = { factor = 10 }
-
-        allow = {
-            political_influence >= 25
-            stability >= 40
-            trigger_if = {
-                limit = { is_ai = no }
-                any_character = {
-                    has_any_office = yes
-                    zeal >= 8
-                }
-                any_character = {
-                    has_any_office = yes
-                    finesse >= 8
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 6724
+                    province_id = 2013
+                    province_id = 6778
+                    province_id = 6458
                 }
             }
         }
-
-        on_completion = {
-            add_political_influence = -25
-            current_ruler = {
-                force_add_trait = crafty
-                add_finesse = 1
+        allow = {
+            treasury >= 150
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    num_of_military_building >= 2
+                    num_of_slaves >= 6
+                    free_building_slots >= 1
+                }
+                custom_tooltip = {
+                    text = temraja_three_iron_tt
+                    any_owned_province = {
+                        count >= 3
+                        trade_goods = iron
+                    }
+                }
             }
-            custom_tooltip = temraja_cantor_mage_tt
-            hidden_effect = {
-                omni_nw_temraja_cantor_effect = yes
-                scope:temraja_cantor = { omni_nw_court_mage_effect = { SCHOOL = necromancer } }
+        }
+        on_completion = {
+            add_treasury = -150
+            capital_scope = {
+                add_permanent_province_modifier = { name = temraja_green_forges_mod duration = -1 }
+                add_building_level = foundry_building
+                create_state_pop = freemen
+                create_state_pop = freemen
             }
             trigger_event = me_temraja.5
         }
     }
 
-    # Row 3 (4 tasks): Break Cozcoz (1834) & claim Q17 Tenmari (nw_r002_area_01), Black-Water Factors, Eclipse Astrolabe, Twilight Exchange
     03_temraja_task_6 = {
+        icon = "task_atlas"
+        requires = { 03_temraja_task_2 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = nw_r001_area_02
+                    is_in_area = nw_r001_area_03
+                    is_in_area = nw_r001_area_05
+                    is_in_area = nw_r001_area_07
+                    is_in_area = nw_r001_area_09
+                    is_in_area = nw_r001_area_10
+                }
+            }
+        }
+        allow = {
+            owns = 804
+            custom_tooltip = {
+                text = temraja_eight_valleys_tt
+                any_owned_province = {
+                    count >= 8
+                    OR = {
+                        is_in_area = nw_r001_area_02
+                        is_in_area = nw_r001_area_03
+                        is_in_area = nw_r001_area_05
+                        is_in_area = nw_r001_area_07
+                        is_in_area = nw_r001_area_09
+                        is_in_area = nw_r001_area_10
+                    }
+                }
+            }
+        }
+        on_completion = {
+            add_country_modifier = { name = temraja_new_villages_mod duration = -1 }
+            add_1_free_province_investments = yes
+            trigger_event = me_temraja.6
+        }
+    }
+
+    # Row 3: Cozcoz and the lower dock
+    03_temraja_task_7 = {
         icon = "task_conquest"
         requires = { 03_temraja_task_3 }
         ai_chance = { factor = 10 }
-
         highlight = {
             scope:province = {
                 OR = {
@@ -192,151 +256,191 @@
                 }
             }
         }
-
         allow = {
             owns_or_subject_owns = 1834
             OR = {
                 owns_or_subject_owns = 3990
                 owns_or_subject_owns = 6627
             }
-            owns_or_subject_owns_area = nw_r001_area_04
         }
-
         on_completion = {
-            add_political_influence = 25
+            add_military_experience = 10
+            current_ruler = { add_popularity = 10 }
             custom_tooltip = temraja_reg002_claims_tt
             hidden_effect = {
                 region:new_world_region_002 = {
                     every_region_province = { add_claim = root }
                 }
             }
-            trigger_event = me_temraja.6
-        }
-    }
-
-    03_temraja_task_7 = {
-        icon = "task_atlas"
-        requires = { 03_temraja_task_4 }
-        duration = 90
-        ai_chance = { factor = 10 }
-
-        allow = {
-            war = no
-            treasury >= 200
-            capital_scope = {
-                has_building = workshop_building
-                num_of_commerce_building >= 2
-            }
-        }
-
-        on_completion = {
-            add_treasury = -200
-            add_2_free_province_investments = yes
             trigger_event = me_temraja.7
         }
     }
 
     03_temraja_task_8 = {
-        icon = "task_apollo"
-        requires = { 03_temraja_task_5 }
-        duration = 180
+        icon = "task_golem_guardian"
+        requires = { 03_temraja_task_4 }
+        duration = 60
         ai_chance = { factor = 10 }
-
-        allow = {
-            treasury >= 250
-            capital_scope = {
-                civilization_value >= 40
-            }
-            trigger_if = {
-                limit = { is_ai = no }
-                custom_tooltip = {
-                    text = omni_nw_need_base_metals_tt
-                    omni_nw_has_trade_good = { GOOD = base_metals }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 6724
                 }
             }
         }
-
-        on_completion = {
-            add_treasury = -250
-            create_country_treasure = {
-                key = "treasure_temraja_eclipse_astrolabe"
-                icon = "cr_treasure_map_of_the_world_01"
-                modifier = {
-                    commerce_value = 0.1
-                    local_research_points_modifier = 0.1
+        allow = {
+            manpower >= 3
+            treasury >= 50
+            trigger_if = {
+                limit = { is_ai = no }
+                num_of_ships >= 3
+                custom_tooltip = {
+                    text = temraja_general_martial_tt
+                    any_character = {
+                        is_general = yes
+                        is_mercenary = no
+                        is_ruler = no
+                        martial >= 8
+                    }
                 }
             }
+        }
+        on_completion = {
             trigger_event = me_temraja.8
         }
     }
 
+    # Row 4: the masked council and the Crystal Vault
     03_temraja_task_9 = {
-        icon = "task_happiness"
-        requires = { 03_temraja_task_4 03_temraja_task_5 }
+        icon = "task_diplomatic"
+        requires = { 03_temraja_task_7 }
+        duration = 120
         ai_chance = { factor = 10 }
-
-        highlight = {
-            scope:province = {
-                province_id = 6724
-            }
+        bypass = {
+            NOT = { exists = c:Q17 }
         }
-
         allow = {
-            capital_scope = {
-                civilization_value >= 45
-                has_building = forum_building
-                has_building = commerce_building
-                has_no_ongoing_construction = yes
+            political_influence >= 40
+            treasury >= 100
+            trigger_if = {
+                limit = {
+                    is_ai = no
+                    exists = c:Q17
+                }
+                NOT = { war_with = c:Q17 }
+                custom_tooltip = {
+                    text = temraja_chancellor_tt
+                    any_character = {
+                        OR = {
+                            has_office = office_foreign_minister
+                            has_office = office_praetor
+                            has_office = office_arbitrator
+                        }
+                        charisma >= 8
+                        loyalty >= 60
+                    }
+                }
             }
         }
-
         on_completion = {
-            capital_scope = {
-                add_permanent_province_modifier = {
-                    name = temraja_twilight_exchange_mod
-                    duration = -1
-                }
-                add_building_level = commerce_building
-                add_building_level = library_building
-                set_trade_goods = spices
-                create_state_pop = nobles
-                create_state_pop = citizen
-            }
-            current_ruler = {
-                force_add_trait = founder
-                add_charisma = 1
-            }
+            add_political_influence = -40
+            add_treasury = -100
             trigger_event = me_temraja.9
         }
     }
 
-    # Row 4 (2 tasks): Shatter Tenmari (50), Velvet Ledger
     03_temraja_task_10 = {
-        icon = "task_expansion"
-        requires = { 03_temraja_task_6 }
+        icon = "task_apollo"
+        requires = { 03_temraja_task_4 03_temraja_task_7 }
         ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 6314
+                }
+            }
+        }
+        allow = {
+            owns_or_subject_owns = 6314
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = temraja_cantor_loyal_tt
+                    any_character = {
+                        has_priest_office_trigger = yes
+                        loyalty >= 70
+                    }
+                }
+            }
+        }
+        on_completion = {
+            add_military_experience = 10
+            current_ruler = { add_zeal = 1 }
+            trigger_event = me_temraja.10
+        }
+    }
 
+    # Row 5: the gate at Cozpahal and Tenmari itself
+    03_temraja_task_11 = {
+        icon = "task_calm"
+        requires = { 03_temraja_task_9 }
+        ai_chance = { factor = 10 }
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 6608
+                    province_id = 6362
+                }
+            }
+        }
+        bypass = {
+            OR = {
+                NOT = { exists = c:Q17 }
+                owns_or_subject_owns = 6608
+            }
+        }
+        allow = {
+            war_with = c:Q17
+            p:6608 = { owner = c:Q17 }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = temraja_kaanteol_tt
+                    p:6362 = {
+                        OR = {
+                            owner = root
+                            controller = root
+                        }
+                    }
+                }
+            }
+        }
+        on_completion = {
+            trigger_event = me_temraja.11
+        }
+    }
+
+    03_temraja_task_12 = {
+        icon = "task_expansion"
+        requires = { 03_temraja_task_10 }
+        ai_chance = { factor = 10 }
         highlight = {
             scope:province = {
                 OR = {
                     province_id = 50
                     province_id = 467
                     province_id = 1107
-                    province_id = 6314
                 }
             }
         }
-
         allow = {
             owns_or_subject_owns = 50
             OR = {
                 owns_or_subject_owns = 467
                 owns_or_subject_owns = 1107
-                owns_or_subject_owns = 6314
             }
             owns_or_subject_owns = 1834
         }
-
         on_completion = {
             add_military_experience = 20
             add_aggressive_expansion = -6
@@ -345,46 +449,16 @@
                 add_martial = 1
                 add_popularity = 10
             }
-            trigger_event = me_temraja.10
+            trigger_event = me_temraja.12
         }
     }
 
-    03_temraja_task_11 = {
-        icon = "task_diplomatic"
-        requires = { 03_temraja_task_7 03_temraja_task_8 03_temraja_task_9 }
-        duration = 120
-        ai_chance = { factor = 10 }
-
-        allow = {
-            capital_scope = {
-                num_of_commerce_building >= 3
-                has_building = academy_building
-            }
-            political_influence >= 40
-            treasury >= 250
-            stability >= 50
-        }
-
-        on_completion = {
-            add_political_influence = -40
-            add_treasury = -250
-            add_innovation = 2
-            add_research = {
-                technology = civic_tech
-                value = 30
-            }
-            add_1_free_province_investments = yes
-            trigger_event = me_temraja.11
-        }
-    }
-
-    # Row 5: Capstone -> Owns settled Tenmari & Cozcoz cores (0 uncol!) and guides straight into nw_jade_kingdom!
-    03_temraja_task_12 = {
+    # Row 6: finale, leads into form_jade_kingdom
+    03_temraja_task_13 = {
         icon = "task_heracles"
-        requires = { 03_temraja_task_10 03_temraja_task_11 }
+        requires = { 03_temraja_task_5 03_temraja_task_6 03_temraja_task_12 }
         final = yes
         ai_chance = { factor = 10 }
-
         highlight = {
             scope:province = {
                 OR = {
@@ -395,151 +469,31 @@
                 }
             }
         }
-
         allow = {
             war = no
-            stability >= 50
+            stability >= 60
+            trigger_if = {
+                limit = { is_ai = no is_monarchy = yes }
+                legitimacy >= 70
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { total_population >= 30 }
+            }
             owns_or_subject_owns_area = nw_r001_area_04
             owns_or_subject_owns_area = nw_r002_area_01
             owns_or_subject_owns_area = nw_r002_area_07
             owns_or_subject_owns = 1834
         }
-
         on_completion = {
-            add_country_modifier = {
-                name = temraja_eternal_dusk_mod
-                duration = -1
-            }
+            add_country_modifier = { name = temraja_eternal_dusk_mod duration = -1 }
             custom_tooltip = temraja_reg001_claims_tt
             hidden_effect = {
                 region:new_world_region_001 = {
                     every_region_province = { add_claim = root }
                 }
             }
-            trigger_event = me_temraja.12
-        }
-    }
-
-    03_temraja_task_13 = {
-        icon = "task_zeus_cornucopia"
-        requires = { 03_temraja_task_4 }
-        duration = 60
-        ai_chance = { factor = 5 }
-        allow = {
-            treasury >= 80
-            trigger_if = {
-                limit = { is_ai = no }
-                capital_scope = { state = { has_state_food >= 400 } }
-            }
-        }
-        on_completion = {
-            trigger_event = me_temraja.20
-        }
-    }
-
-    03_temraja_task_14 = {
-        icon = "task_golem_guardian"
-        requires = { 03_temraja_task_2 }
-        duration = 60
-        ai_chance = { factor = 5 }
-        highlight = { scope:province = { province_id = 6724 } }
-        allow = {
-            manpower >= 3
-            treasury >= 50
-            trigger_if = {
-                limit = { is_ai = no }
-                custom_tooltip = {
-                    text = temraja_dock_company_tt
-                    any_unit = {
-                        is_army = yes
-                        unit_location = p:6724
-                        any_sub_unit = { count >= 3 }
-                    }
-                }
-            }
-        }
-        on_completion = {
-            trigger_event = me_temraja.21
-        }
-    }
-
-    03_temraja_task_15 = {
-        icon = "task_shiva"
-        requires = { 03_temraja_task_5 }
-        duration = 120
-        ai_chance = { factor = 5 }
-        allow = {
-            political_influence >= 40
-            trigger_if = {
-                limit = { is_ai = no }
-                any_character = {
-                    has_any_office = yes
-                    charisma >= 8
-                }
-            }
-        }
-        bypass = {
-            NOT = { exists = c:Q17 }
-        }
-        on_completion = {
-            add_political_influence = -40
-            trigger_event = me_temraja.22
-        }
-    }
-
-    03_temraja_task_16 = {
-        icon = "task_conquest"
-        requires = { 03_temraja_task_7 }
-        ai_chance = { factor = 5 }
-        potential = {
-            has_variable = omni_nw_temraja_debts
-            var:omni_nw_temraja_debts = 1
-        }
-        highlight = { scope:province = { province_id = 6608 } }
-        allow = {
-            treasury >= 50
-            war_with = c:Q17
-            p:6608 = { owner = c:Q17 }
-        }
-        bypass = {
-            OR = {
-                NOT = { exists = c:Q17 }
-                owns_or_subject_owns = 6608
-            }
-        }
-        on_completion = {
-            add_treasury = -50
-            trigger_event = me_temraja.23
-        }
-    }
-
-    03_temraja_task_17 = {
-        icon = "task_economical"
-        requires = { 03_temraja_task_7 }
-        duration = 60
-        ai_chance = { factor = 5 }
-        potential = {
-            has_variable = omni_nw_temraja_debts
-            var:omni_nw_temraja_debts = 2
-        }
-        allow = {
-            treasury >= 200
-            trigger_if = {
-                limit = { is_ai = no }
-                custom_tooltip = {
-                    text = temraja_houses_agree_tt
-                    NOT = {
-                        any_character = {
-                            is_head_of_family = yes
-                            loyalty < 60
-                        }
-                    }
-                }
-            }
-        }
-        on_completion = {
-            add_treasury = -150
-            trigger_event = me_temraja.24
+            trigger_event = me_temraja.13
         }
     }
 }

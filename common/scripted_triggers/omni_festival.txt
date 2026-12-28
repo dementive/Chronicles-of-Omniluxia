@@ -1,0 +1,151 @@
+﻿# Festivals. Province scope unless noted.
+
+# Nobody celebrates with an army at the gate, under another country's garrison, or three months after a sack.
+omni_festival_city_is_settled = {
+	has_owner = yes
+	controller = owner
+	has_siege = no
+	NOT = { has_variable = omni_city_unsettled }
+}
+
+# The capital mourns a dead ruler for thirty days, and the rest of the country for ten.
+omni_festival_in_mourning = {
+	owner = {
+		has_variable = omni_mourning
+		exists = var:omni_mourning
+	}
+	OR = {
+		is_capital = yes
+		owner = { has_variable = omni_mourning_realm }
+	}
+}
+
+# With scope:omni_city_visitor saved. The tutorial sends the player to a market, so that one never shuts.
+omni_festival_market_is_closed = {
+	omni_festival_city_is_settled = yes
+	OR = {
+		omni_festival_in_mourning = yes
+		scope:omni_city_visitor.employer = { omni_feast_shuts_market = yes }
+	}
+	scope:omni_city_visitor.employer = { NOT = { is_tutorial_active = yes } }
+}
+
+omni_festival_land_is_dry = {
+	OR = { terrain = desert terrain = desert_hills terrain = oasis terrain = flood_plain }
+}
+omni_festival_land_is_wet = {
+	OR = { terrain = jungle terrain = marsh terrain = mushroom_forest terrain = spore_mire terrain = cavern }
+}
+omni_festival_land_is_cold = {
+	OR = { terrain = tundra terrain = glacier terrain = taiga terrain = mountain }
+}
+
+# COUNTRY holds the calendar. Late April in the desert, late July in the wet lands, early September
+# where the snow comes early, and early October everywhere else.
+omni_festival_harvest_is_now = {
+	state = { has_state_food > low_state_food }
+	trigger_if = {
+		limit = { omni_festival_land_is_dry = yes }
+		$COUNTRY$ = { var:omni_festival_half = 8 }
+	}
+	trigger_else_if = {
+		limit = { omni_festival_land_is_wet = yes }
+		$COUNTRY$ = { var:omni_festival_half = 14 }
+	}
+	trigger_else_if = {
+		limit = { omni_festival_land_is_cold = yes }
+		$COUNTRY$ = { var:omni_festival_half = 17 }
+	}
+	trigger_else = {
+		$COUNTRY$ = { var:omni_festival_half = 19 }
+	}
+}
+
+# What the city makes, sorted by how its fair is described.
+omni_festival_fair_is_drink = {
+	OR = { trade_goods = wine trade_goods = liquor trade_goods = tea trade_goods = coffee }
+}
+omni_festival_fair_is_herd = {
+	OR = { trade_goods = horses trade_goods = steppe_horses trade_goods = cattle trade_goods = camel trade_goods = elephants }
+}
+omni_festival_fair_is_craft = {
+	OR = {
+		trade_goods = iron trade_goods = base_metals trade_goods = precious_metals trade_goods = stone
+		trade_goods = marble trade_goods = glass trade_goods = porcelain trade_goods = earthware
+	}
+}
+omni_festival_fair_is_cloth = {
+	OR = {
+		trade_goods = cloth trade_goods = silk trade_goods = leather trade_goods = fur trade_goods = hemp
+		trade_goods = dye trade_goods = woad
+	}
+}
+omni_festival_fair_is_rare = {
+	OR = {
+		trade_goods = gems trade_goods = amber trade_goods = jade trade_goods = lapis trade_goods = incense
+		trade_goods = myrrh trade_goods = cinnabar trade_goods = spices trade_goods = saffron
+		trade_goods = silphium trade_goods = opium trade_goods = tobacco
+	}
+}
+omni_festival_fair_is_timber = {
+	OR = { trade_goods = wood trade_goods = cedar trade_goods = hardwood }
+}
+omni_festival_fair_is_magic = {
+	OR = { trade_goods = soulgems trade_goods = elixir }
+}
+omni_festival_fair_is_food = {
+	OR = {
+		trade_goods = grain trade_goods = vegetables trade_goods = fish trade_goods = meat trade_goods = wild_game
+		trade_goods = cheese trade_goods = honey trade_goods = olive trade_goods = dates trade_goods = sugar
+	}
+}
+
+# Country scope, after omni_festival_find.
+omni_festival_kind_is = {
+	has_variable = omni_festival_kind
+	var:omni_festival_kind = $KIND$
+}
+
+# Country scope, after omni_festival_find. The city's prices are down.
+omni_festival_has_sale = {
+	OR = {
+		omni_festival_kind_is = { KIND = 2 }
+		omni_festival_kind_is = { KIND = 3 }
+		omni_feast_has_sale = yes
+	}
+}
+
+# Country scope, after omni_festival_find. The visitors have not heard about this festival yet.
+omni_festival_is_news = {
+	has_variable = omni_festival_kind
+	OR = {
+		AND = {
+			var:omni_festival_kind = 1
+			scope:omni_city_view_site = {
+				NOT = {
+					AND = {
+						has_variable = omni_festival_funeral_seen
+						var:omni_festival_funeral_seen = owner.var:omni_mourning
+					}
+				}
+			}
+		}
+		AND = {
+			var:omni_festival_kind = 2
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_harvest_seen } }
+		}
+		AND = {
+			var:omni_festival_kind = 3
+			scope:omni_city_view_site = { NOT = { has_variable = omni_festival_fair_seen } }
+		}
+		AND = {
+			omni_feast_is_on = yes
+			scope:omni_city_view_site = { NOT = { has_variable = omni_feast_seen } }
+		}
+	}
+}
+
+# Event scope, with the visit saved.
+omni_festival_visitor_has = {
+	scope:omni_city_visitor = { wealth >= $GOLD$ }
+}

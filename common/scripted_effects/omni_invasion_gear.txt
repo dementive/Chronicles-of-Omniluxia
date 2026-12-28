@@ -1,0 +1,181 @@
+﻿# Zorg, Dissolved and Revant gear does not exist for the world until the invasion that brings it.
+# Until then it is left out of every list that shops, starting kits, AI buyers and loot draw from, so waiting
+# costs nothing at run time. zorg.1 and revant.1 release it.
+
+omni_unseal_zorg_gear = {
+	if = {
+		limit = { NOT = { has_global_variable = omni_zorg_gear_unsealed } }
+		set_global_variable = { name = omni_zorg_gear_unsealed value = 1 }
+		# Saves from before the seal can hold it already.
+		if = {
+			limit = { NOT = { is_target_in_global_variable_list = { name = item_common_rarity target = flag:item_gen_zorg_1 } } }
+			omni_add_zorg_gear_to_loot = yes
+		}
+		if = {
+			limit = { NOT = { is_target_in_global_variable_list = { name = omni_gen_unit_light_infantry target = flag:item_gen_zorg_1 } } }
+			omni_add_zorg_gear_to_unit_markets = yes
+		}
+	}
+}
+
+omni_unseal_revant_gear = {
+	if = {
+		limit = { NOT = { has_global_variable = omni_revant_gear_unsealed } }
+		set_global_variable = { name = omni_revant_gear_unsealed value = 1 }
+		if = {
+			limit = { NOT = { is_target_in_global_variable_list = { name = item_common_rarity target = flag:item_gen_dissolved_1 } } }
+			omni_add_revant_gear_to_loot = yes
+		}
+		if = {
+			limit = { NOT = { is_target_in_global_variable_list = { name = omni_gen_unit_light_infantry target = flag:item_gen_dissolved_1 } } }
+			omni_add_revant_gear_to_unit_markets = yes
+		}
+	}
+}
+
+# COUNTRY scope, omni_item_registry.2, once per save made before the seal. Gear of an invasion that has already
+# begun is left alone. The rest leaves the lists, the shops and everybody's hands.
+omni_settle_invasion_gear = {
+	if = {
+		limit = { OR = { has_global_variable = zorg_invasion has_global_variable = omni_zorg_last_landing } }
+		omni_unseal_zorg_gear = yes
+	}
+	else = { omni_drop_gear_from_lists = { CULT = omni_gen_cult_zorg } }
+	if = {
+		limit = { has_global_variable = revant_invasion }
+		omni_unseal_revant_gear = yes
+	}
+	else = {
+		omni_drop_gear_from_lists = { CULT = omni_gen_cult_dissolved }
+		omni_drop_gear_from_lists = { CULT = omni_gen_cult_dissolved_revant }
+	}
+	every_country = {
+		limit = { exists = current_ruler }
+		omni_seal_realm_slot = { SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon }
+		omni_seal_realm_slot = { SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged }
+		omni_seal_realm_slot = { SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour }
+		omni_seal_realm_slot = { SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield }
+		omni_seal_realm_slot = { SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem }
+		omni_seal_realm_slot = { SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket }
+		omni_seal_carried_slot = { CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket }
+		if = {
+			limit = { has_variable_list = omni_realm_strip_queue }
+			current_ruler = { trigger_event = { id = omni_item_dispatch.4 } }
+		}
+		every_character = {
+			limit = { has_variable_list = item_list }
+			if = {
+				limit = { NOT = { has_global_variable = omni_zorg_gear_unsealed } }
+				omni_seal_held_gear = { POOL = omni_gen_pool_zorg_common RARITY = item_common_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_zorg_uncommon RARITY = item_uncommon_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_zorg_rare RARITY = item_rare_rarity }
+			}
+			if = {
+				limit = { NOT = { has_global_variable = omni_revant_gear_unsealed } }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_common RARITY = item_common_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_uncommon RARITY = item_uncommon_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_rare RARITY = item_rare_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_revant_common RARITY = item_common_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_revant_uncommon RARITY = item_uncommon_rarity }
+				omni_seal_held_gear = { POOL = omni_gen_pool_dissolved_revant_rare RARITY = item_rare_rarity }
+			}
+		}
+	}
+	# The pools told the sweep above which rarity to hand back, so they are emptied last.
+	if = {
+		limit = { NOT = { has_global_variable = omni_zorg_gear_unsealed } }
+		clear_global_variable_list = omni_gen_pool_zorg_common
+		clear_global_variable_list = omni_gen_pool_zorg_uncommon
+		clear_global_variable_list = omni_gen_pool_zorg_rare
+	}
+	if = {
+		limit = { NOT = { has_global_variable = omni_revant_gear_unsealed } }
+		clear_global_variable_list = omni_gen_pool_dissolved_common
+		clear_global_variable_list = omni_gen_pool_dissolved_uncommon
+		clear_global_variable_list = omni_gen_pool_dissolved_rare
+		clear_global_variable_list = omni_gen_pool_dissolved_revant_common
+		clear_global_variable_list = omni_gen_pool_dissolved_revant_uncommon
+		clear_global_variable_list = omni_gen_pool_dissolved_revant_rare
+	}
+	# Every market draws fresh stock at its next visit.
+	every_province = {
+		limit = { has_variable = omni_market_restock_timer }
+		remove_variable = omni_market_restock_timer
+	}
+}
+
+# COUNTRY scope. Takes every item of one people out of the lists that random draws use.
+omni_drop_gear_from_lists = {
+	every_in_global_list = {
+		variable = $CULT$
+		prev = {
+			if = { limit = { is_target_in_global_variable_list = { name = item_common_rarity target = prev } } remove_list_global_variable = { name = item_common_rarity target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = item_uncommon_rarity target = prev } } remove_list_global_variable = { name = item_uncommon_rarity target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = item_rare_rarity target = prev } } remove_list_global_variable = { name = item_rare_rarity target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = omni_gen_unit_archers target = prev } } remove_list_global_variable = { name = omni_gen_unit_archers target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = omni_gen_unit_camels target = prev } } remove_list_global_variable = { name = omni_gen_unit_camels target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = omni_gen_unit_heavy_cavalry target = prev } } remove_list_global_variable = { name = omni_gen_unit_heavy_cavalry target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = omni_gen_unit_heavy_infantry target = prev } } remove_list_global_variable = { name = omni_gen_unit_heavy_infantry target = prev } }
+			if = { limit = { is_target_in_global_variable_list = { name = omni_gen_unit_light_infantry target = prev } } remove_list_global_variable = { name = omni_gen_unit_light_infantry target = prev } }
+		}
+	}
+}
+
+# CHARACTER scope. Swaps each sealed item for a random one of the same rarity, so nobody is left poorer.
+omni_seal_held_gear = {
+	every_in_global_list = {
+		variable = $POOL$
+		prev = {
+			if = {
+				limit = { is_target_in_variable_list = { name = item_list target = prev } }
+				set_variable = { name = omni_shop_slot_sealed value = prev }
+				omni_unequip_var_gen_item = { SLOT = sealed }
+				remove_list_variable = { name = item_list target = var:omni_shop_slot_sealed }
+				remove_variable = omni_shop_slot_sealed
+				random_in_global_list = {
+					variable = $RARITY$
+					save_scope_as = omni_gen_item_pick
+				}
+				omni_give_and_equip_scoped_gen_item = yes
+			}
+		}
+	}
+}
+
+# COUNTRY scope. The treasury gets back what it paid. omni_item_dispatch.4 takes the bonuses off.
+omni_seal_realm_slot = {
+	if = {
+		limit = {
+			has_variable = $SLOTVAR$
+			omni_gear_is_sealed = { ITEM = var:$SLOTVAR$ }
+		}
+		add_to_variable_list = { name = omni_realm_strip_queue target = var:$SLOTVAR$ }
+		omni_seal_carried_slot = { CARRYVAR = $SLOTVAR$ CARRYPRICE = $SLOTPRICE$ }
+	}
+}
+
+# COUNTRY scope. Also clears a slot in use, for the effect above.
+omni_seal_carried_slot = {
+	if = {
+		limit = {
+			has_variable = $CARRYVAR$
+			omni_gear_is_sealed = { ITEM = var:$CARRYVAR$ }
+		}
+		if = {
+			limit = { has_variable = $CARRYPRICE$ }
+			add_treasury = { value = var:$CARRYPRICE$ }
+			remove_variable = $CARRYPRICE$
+		}
+		else = {
+			set_variable = { name = omni_gen_fx_item value = var:$CARRYVAR$ }
+			omni_sell_current_generated_gear = yes
+			remove_variable = omni_gen_fx_item
+		}
+		remove_variable = $CARRYVAR$
+	}
+}

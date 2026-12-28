@@ -22,6 +22,7 @@ omni_armory_open = {
 		remove_variable = omni_armory_shop_host
 		remove_variable = omni_armory_market_site
 		remove_variable = omni_armory_market_favor
+		remove_variable = omni_armory_market_festival
 		remove_variable = omni_armory_shop_pick
 		remove_variable = omni_armory_shop_pick_item
 		remove_variable = omni_armory_shop_pick_src
@@ -75,6 +76,7 @@ omni_armory_close = {
 	remove_variable = omni_armory_shop_host
 	remove_variable = omni_armory_market_site
 	remove_variable = omni_armory_market_favor
+	remove_variable = omni_armory_market_festival
 	remove_variable = omni_armory_shop_pick
 	remove_variable = omni_armory_shop_pick_item
 	remove_variable = omni_armory_shop_pick_src
@@ -230,6 +232,13 @@ omni_armory_open_market = {
 		set_variable = { name = omni_armory_shop_host value = scope:omni_shop_host }
 		set_variable = { name = omni_armory_market_site value = scope:omni_item_market_province }
 		omni_armory_set_market_favor = yes
+		# A festival takes a tenth off both ways, so that nothing bought at one can be sold back at a profit.
+		remove_variable = omni_armory_market_festival
+		omni_festival_find = { SITE = scope:omni_item_market_province }
+		if = {
+			limit = { omni_festival_has_sale = yes }
+			set_variable = { name = omni_armory_market_festival value = 0.9 }
+		}
 		omni_armory_shop_load_haggles = yes
 		set_variable = { name = omni_armory_can_edit value = 1 }
 		set_variable = { name = omni_armory_tab value = 1 }
@@ -442,6 +451,10 @@ omni_armory_try_add_bag_item = {
 						set_local_variable = { name = omni_armory_price_factor value = { value = 1 subtract = var:omni_armory_market_favor } }
 						change_variable = { name = omni_price_out multiply = local_var:omni_armory_price_factor }
 						remove_local_variable = omni_armory_price_factor
+					}
+					if = {
+						limit = { has_variable = omni_price_out has_variable = omni_armory_market_festival }
+						change_variable = { name = omni_price_out multiply = var:omni_armory_market_festival }
 					}
 				}
 				if = { limit = { local_var:omni_bag_pos = 1 } set_variable = { name = omni_armory_bag_1 value = var:omni_bag_probe } set_variable = { name = omni_armory_bag_src_1 value = local_var:omni_bag_src } set_variable = { name = omni_armory_bag_cat_1 value = local_var:omni_bag_cat } if = { limit = { has_variable = omni_price_out } set_variable = { name = omni_armory_bag_price_1 value = var:omni_price_out } } }

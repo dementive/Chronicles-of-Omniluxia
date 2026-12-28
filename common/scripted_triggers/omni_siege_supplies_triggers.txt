@@ -80,19 +80,6 @@ omni_character_has_siege_supply_market = {
 	}
 }
 
-# CHARACTER scope. Use the same checks when showing and executing a purchase.
-omni_character_can_buy_ram = {
-	omni_character_has_siege_supply_market = yes
-	omni_kit_below_cap = { KIT = ram }
-	OR = {
-		AND = {
-			employer = { invention = battering_ram_inv }
-			wealth >= 200
-		}
-		omni_tutorial_ram_allowance_available = yes
-	}
-}
-
 # CHARACTER scope. A market and a magical institution in the same accessible settlement.
 omni_character_has_siege_magic_market = {
 	is_alive = yes
@@ -137,21 +124,83 @@ omni_character_has_siege_basic_market = {
 	}
 }
 
-# CHARACTER scope. Research belongs to the visitor's employer, including abroad.
-omni_character_can_buy_siege_kit = {
-	employer = { invention = $INVENTION$ }
-	$MARKET$ = yes
-	omni_kit_below_cap = { KIT = $KIT$ }
-	wealth >= $PRICE$
+# COUNTRY scope (the shopping realm, root of the shop scripted GUIs). These build
+# the Buy button's tooltip, so every check is one plain line. Keep raw character
+# checks inside a custom_tooltip or the whole trigger tree is printed.
+# SITE is supply, magic or basic, matching the market triggers above.
+omni_supply_site_line = {
+	custom_tooltip = {
+		text = omni_supply_site_$SITE$_tt
+		exists = var:omni_armory_char
+		var:omni_armory_char = {
+			is_alive = yes
+			OR = { country = root employer = root }
+			omni_character_has_siege_$SITE$_market = yes
+		}
+	}
 }
 
-# CHARACTER scope. Defensive supplies are commissioned by the visitor's realm.
-omni_character_can_buy_siege_defense = {
-	# The shop scripted GUI runs with the paying country as root.
-	root = {
-		invention = $INVENTION$
-		omni_def_below_cap = { KIT = $KIT$ }
+# Attacker kits: carried by the visitor and paid from their own purse.
+# The "already full" line only appears when it is what blocks the purchase.
+omni_supply_can_buy_kit = {
+	invention = $INVENTION$
+	omni_supply_site_line = { SITE = $SITE$ }
+	omni_supply_kit_purse_line = { KIT = $KIT$ PRICE = $PRICE$ }
+	omni_supply_kit_room_line = { KIT = $KIT$ }
+}
+omni_supply_kit_purse_line = {
+	custom_tooltip = {
+		text = omni_supply_$KIT$_purse_tt
+		exists = var:omni_armory_char
+		var:omni_armory_char = { wealth >= $PRICE$ }
+	}
+}
+omni_supply_kit_room_line = {
+	trigger_if = {
+		limit = {
+			exists = var:omni_armory_char
+			var:omni_armory_char = { NOT = { omni_kit_below_cap = { KIT = $KIT$ } } }
+		}
+		custom_tooltip = {
+			text = omni_supply_kit_full_tt
+			always = no
+		}
+	}
+}
+
+# The tutorial allowance stands in for both the invention and the price.
+omni_supply_can_buy_ram = {
+	trigger_if = {
+		limit = {
+			exists = var:omni_armory_char
+			var:omni_armory_char = { omni_tutorial_ram_allowance_available = yes }
+		}
+		custom_tooltip = {
+			text = omni_tutorial_ram_allowance_tt
+			always = yes
+		}
+	}
+	trigger_else = {
+		invention = battering_ram_inv
+		omni_supply_kit_purse_line = { KIT = ram PRICE = 200 }
+	}
+	omni_supply_site_line = { SITE = supply }
+	omni_supply_kit_room_line = { KIT = ram }
+}
+
+# Defensive stores: held by the realm and paid from the treasury.
+omni_supply_can_buy_defense = {
+	invention = $INVENTION$
+	omni_supply_site_line = { SITE = $SITE$ }
+	custom_tooltip = {
+		text = omni_supply_$KIT$_treasury_tt
 		treasury >= $PRICE$
 	}
-	$MARKET$ = yes
+	trigger_if = {
+		limit = { NOT = { omni_def_below_cap = { KIT = $KIT$ } } }
+		custom_tooltip = {
+			text = omni_supply_defense_full_tt
+			always = no
+		}
+	}
 }

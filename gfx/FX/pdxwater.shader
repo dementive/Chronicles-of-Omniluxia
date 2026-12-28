@@ -130,6 +130,12 @@ PixelShader =
 				float Depth;
 				float4 Water = CalcWater( Input, Depth );
 
+				// The Black Lake of Temraja: nearly colorless, very dark water that keeps a faint sheen
+				#ifdef OMNI_BLACK_WATER
+					float BlackWaterSheen = dot( Water.rgb, float3( 0.30f, 0.59f, 0.11f ) );
+					Water.rgb = lerp( vec3( BlackWaterSheen ), Water.rgb, 0.35f ) * 0.10f;
+				#endif
+
 				// Ice
 				#ifndef PDX_OSX // [ED] Note: Definitely exceeds the limit of 16 samplers on mac
 					#ifdef ENABLE_SNOW
@@ -189,4 +195,18 @@ Effect lake_mapobject
 {
 	VertexShader = "VS_jomini_water_mapobject"
 	PixelShader = "PixelShader"
+}
+
+Effect omni_black_lake
+{
+	VertexShader = "VS_jomini_water_mesh"
+	PixelShader = "PixelShader"
+	Defines = { "OMNI_BLACK_WATER" }
+}
+
+Effect omni_black_lake_mapobject
+{
+	VertexShader = "VS_jomini_water_mapobject"
+	PixelShader = "PixelShader"
+	Defines = { "OMNI_BLACK_WATER" }
 }
