@@ -4,6 +4,10 @@
 # Small tools (omni_arena_forget, omni_arena_zero, omni_arena_resolve_one_model) belong to the arena.
 
 omni_joust_clear = {
+	omni_arena_forget = { VAR = omni_joust_royal_exhibition }
+	omni_arena_forget = { VAR = omni_joust_royal_jouster_1 }
+	omni_arena_forget = { VAR = omni_joust_royal_jouster_2 }
+	omni_arena_forget = { VAR = omni_joust_royal_jouster_3 }
 	omni_arena_forget = { VAR = omni_joust_stage }
 	omni_arena_forget = { VAR = omni_joust_mode }
 	omni_arena_forget = { VAR = omni_joust_visitor }
@@ -25,26 +29,32 @@ omni_joust_scopes = {
 # Country scope. scope:omni_city_visitor has come to the lists.
 omni_joust_open = {
 	omni_joust_clear = yes
-	scope:omni_city_visitor = {
-		if = {
-			limit = { exists = scope:omni_lists_test_city }
-			scope:omni_lists_test_city = { save_scope_as = omni_joust_ground }
-		}
-		else_if = {
-			limit = { exists = scope:omni_city_view_site scope:omni_city_view_site = { has_building = circus_building } }
-			scope:omni_city_view_site = { save_scope_as = omni_joust_ground }
-		}
-		else_if = {
-			limit = {
-				exists = location
-				location = { has_building = circus_building }
+	if = {
+		limit = { exists = scope:omni_joust_exhibition_ground }
+		scope:omni_joust_exhibition_ground = { save_scope_as = omni_joust_ground }
+	}
+	else = {
+		scope:omni_city_visitor = {
+			if = {
+				limit = { exists = scope:omni_lists_test_city }
+				scope:omni_lists_test_city = { save_scope_as = omni_joust_ground }
 			}
-			location = { save_scope_as = omni_joust_ground }
-		}
-		else = {
-			random_character_unit = {
-				limit = { unit_location = { has_building = circus_building } }
-				unit_location = { save_scope_as = omni_joust_ground }
+			else_if = {
+				limit = { exists = scope:omni_city_view_site scope:omni_city_view_site = { has_building = circus_building } }
+				scope:omni_city_view_site = { save_scope_as = omni_joust_ground }
+			}
+			else_if = {
+				limit = {
+					exists = location
+					location = { has_building = circus_building }
+				}
+				location = { save_scope_as = omni_joust_ground }
+			}
+			else = {
+				random_character_unit = {
+					limit = { unit_location = { has_building = circus_building } }
+					unit_location = { save_scope_as = omni_joust_ground }
+				}
 			}
 		}
 	}
@@ -53,7 +63,11 @@ omni_joust_open = {
 		set_variable = { name = omni_joust_visitor value = scope:omni_city_visitor }
 		set_variable = { name = omni_joust_site value = scope:omni_joust_ground }
 		omni_venue_select = { GROUND = omni_joust_ground ACTIVITY = omni_joust }
-		set_variable = { name = omni_joust_mode value = 1 }
+		if = {
+			limit = { exists = scope:omni_joust_exhibition_ground }
+			set_variable = { name = omni_joust_mode value = 2 }
+		}
+		else = { set_variable = { name = omni_joust_mode value = 1 } }
 		set_variable = { name = omni_joust_tier value = 1 }
 		if = {
 			limit = { scope:omni_joust_ground = { num_of_circus_building >= 3 } }
@@ -115,7 +129,21 @@ omni_joust_draw = {
 		scope:omni_joust_guest = { save_scope_as = omni_joust_a }
 	}
 	else = { omni_joust_find_rider = { SIDE = a } }
-	omni_joust_find_rider = { SIDE = b }
+	# At a royal tournament the ruler meets one of the three champions from me_zorgoomni.45, so that me_zorgoomni.44 can name them.
+	if = {
+		limit = {
+			exists = scope:omni_joust_exhibition_ground
+			exists = scope:random_jouster_1
+			exists = scope:random_jouster_2
+			exists = scope:random_jouster_3
+		}
+		random_list = {
+			1 = { scope:random_jouster_1 = { save_scope_as = omni_joust_b } }
+			1 = { scope:random_jouster_2 = { save_scope_as = omni_joust_b } }
+			1 = { scope:random_jouster_3 = { save_scope_as = omni_joust_b } }
+		}
+	}
+	else = { omni_joust_find_rider = { SIDE = b } }
 	set_variable = { name = omni_joust_rider_a value = scope:omni_joust_a }
 	set_variable = { name = omni_joust_rider_b value = scope:omni_joust_b }
 	scope:omni_joust_a = { omni_joust_start_record = yes }
@@ -456,6 +484,7 @@ omni_joust_retire = {
 omni_joust_settle = {
 	set_variable = { name = omni_joust_outcome value = $OUTCOME$ }
 	scope:omni_joust_$WINNER$ = { change_variable = { name = omni_joust_wins add = 1 } }
+	scope:omni_joust_$WINNER$ = { omni_record_joust_win = yes }
 	scope:omni_joust_$LOSER$ = { change_variable = { name = omni_joust_losses add = 1 } }
 	if = {
 		limit = { var:omni_joust_stake > 0 var:omni_joust_pick = $SIDE$ }
@@ -466,7 +495,10 @@ omni_joust_settle = {
 		scope:omni_joust_guest = { add_gold = { value = scope:omni_joust_country.var:omni_joust_payout } }
 	}
 	if = {
-		limit = { var:omni_joust_mode = 2 }
+		limit = {
+			var:omni_joust_mode = 2
+			NOT = { has_variable = omni_joust_royal_exhibition }
+		}
 		omni_joust_settle_own = yes
 	}
 	set_variable = { name = omni_joust_stage value = 3 }

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from atlas_plots import inside, neighborhood_plots, softened
 from cultural_styles import STREET_ANGLES
 from frontage import build_town
-from outlines import CITY_PLANS, PLANS, irregular_wall, shoreline
+from outlines import CITY_PLANS, PLANS, SAME_WALLS, irregular_wall, shoreline
 from scenery import CANVAS, WOOD, Scenery
 from sunlit_ink import (INK, LANDSCAPE_MOODS, SunlitInk, ellipse_points, lit, mix, rect,
                         road_distance, shade)
@@ -48,10 +48,12 @@ class AtlasDrawing(Scenery, SunlitInk):
         self.rng = Random(seed)
         self.mood_name = LANDSCAPE_MOODS.get(style.landscape, "plain")
         self.taken = []         # countryside already in use: x, y, radius
+        self.peaks = []         # the part of it that is mountain
         self.fixtures = []      # towers, yards and squares inside the walls
         self.sites = dict(SITES)
-        self.outline = None if regular else PLANS.get(CITY_PLANS.get(style.key))
+        self.outline = None if regular else PLANS.get(CITY_PLANS.get(SAME_WALLS.get(style.key, style.key)))
         self.inlet = []
+        self.cliffs = []        # rock faces inside the town, which no house may cross
         self.grown = False
         self.lots = {}          # plots kept for buildings the territory may raise
         self.lot_boxes = []     # the ones in town, in plan coordinates: x, y, width, height
@@ -152,13 +154,13 @@ class AtlasDrawing(Scenery, SunlitInk):
         """Each people paves its public ground differently."""
         roof = self.style.roof
         seam = mix(wash, INK, .30)
-        if roof in ("round", "cap", "leaf"):
+        if roof in ("round", "cap", "leaf", "nurago", "hearth"):
             edges = 12 if roof == "leaf" else 24
             self.block(ellipse_points(x, y, rx*.90, ry*.89, edges), wash, 1.2)
             self.oval(x, y, rx*.79, ry*.77, None, seam, edges, .4)
             return
         self.block(rect(x, y, rx*1.68, ry*1.67), wash, 1.2)
-        if roof in ("step", "gable", "barrel"):
+        if roof in ("step", "gable", "barrel", "jetty", "cupola", "hull"):
             for offset in range(-int(ry*.70), int(ry*.76), 4):
                 self.line([(x-rx*.80, y+offset), (x+rx*.80, y+offset)], seam, .28)
                 for u in range(-int(rx*.76), int(rx*.76), 6):
@@ -357,13 +359,16 @@ class AtlasDrawing(Scenery, SunlitInk):
     def ramparts(self, border):
         s, f = self.style, self.fx
         kind = s.wall
-        width = {"hedge": 9, "palisade": 6.5, "earth": 11, "bastion": 13}.get(kind, 10)
+        width = {"hedge": 9, "palisade": 6.5, "earth": 11, "bastion": 13, "cyclopean": 13}.get(kind, 10)
         tone = {"palisade": WOOD, "hedge": self.foliage()}.get(kind, s.stone)
         stone = mix(tone, self.mood.paper, .28 if kind != "hedge" else 0)
         self.lift_line(border, {"hedge": 7, "earth": 8}.get(kind, 11), width+2)
         self.line(border, INK, width+2)
         self.line(border, stone, width)
         self.line(border, lit(stone, .25), width*.52)
+        if kind == "glazed":                            # a band of blue tile the whole way round
+            self.line(border, INK, width*.30)
+            self.line(border, "#5f9aa0", width*.19)
         for a, b in zip(border, border[1:]):
             length = hypot(b[0]-a[0], b[1]-a[1])
             dx, dy = (b[0]-a[0])/length, (b[1]-a[1])/length
@@ -379,6 +384,14 @@ class AtlasDrawing(Scenery, SunlitInk):
                     for side in (-width*.28, width*.28):
                         self.plant(x-dy*side, y+dx*side, 2.9, "leafy")
                     self.stacked = False
+                elif kind == "cyclopean":               # fitted boulders, no two alike
+                    for side in (-width*.27, width*.27):
+                        spot = x-dy*side+f.uniform(-.5, .5), y+dx*side+f.uniform(-.5, .5)
+                        ring = [(spot[0]+(u-spot[0])*f.uniform(.8, 1.1), spot[1]+(v-spot[1])*f.uniform(.8, 1.1))
+                                for u, v in ellipse_points(*spot, 3.1, 3.1, 6, f.uniform(0, 1))]
+                        self.poly(ring, lit(stone, f.uniform(-.12, .30)), INK, .42)
+                    if f.random() < .03:
+                        self.person(x, y)
                 else:
                     for side in (-width*.40, width*.40):
                         self.poly(rect(x-dy*side, y+dx*side, 2.5, 2.1, angle), lit(stone, f.uniform(.1, .4)), INK, .4)
@@ -389,6 +402,13 @@ class AtlasDrawing(Scenery, SunlitInk):
             banner = index % 3 == 0
             if kind in ("bastion", "brick"):
                 self.square_tower(x, y, 21, 17, .1, banner=banner)
+            elif kind == "glazed":
+                self.square_tower(x, y, 16, 17, .1, banner=False)
+                self.stacked = True
+                self.dome(x, y, 6.2, 6, "#4d8791", 6, 8)
+                self.stacked = False
+            elif kind == "cyclopean":
+                self._tower_of_stones(x, y, 11.5 if banner else 9.5, 17, stone, s.roofs[0])
             elif kind == "earth":
                 self.square_tower(x, y, 17, 14, .1, banner=banner)
             elif kind == "palisade":
@@ -507,9 +527,11 @@ class AtlasDrawing(Scenery, SunlitInk):
         border = self.wall_path()
         denser = [replace(p, spacing=p.spacing*.86, max_frontage=60) if p.spacing > 12 else p for p in plots]
         old = self.outline.inner_wall if self.outline else ()
-        build_town(self, denser, roads, [border, old])
+        self.stacked = bool(self.cliffs)        # houses on a shelf of rock stand as high as the shelf
+        build_town(self, denser, roads, [border, old, *self.cliffs])
         self.street_trees()
         self.passersby(roads)
+        self.stacked = False
         self.old_rampart(old)
         self.ramparts(border)
         self.crown_wards()

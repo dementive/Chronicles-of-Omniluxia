@@ -10,15 +10,16 @@ from random import Random
 
 import cv2
 import numpy as np
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageDraw
+
+from folk_roofs import FOLK_ROOFS, FolkRoofs
+from sunlit_ink_tools import INK, ellipse_points, lit, mix, rect, rgb, shade
 
 SIZE = (1200, 780)
 SCALE = 4                 # master pixels per pace
-INK = "#2c211a"
 SUN = (-.76, -.65)        # direction toward the light, upper left
 SHADOW_LENGTH = 1.65      # paces of shadow per pace of height
 HEIGHT_STEP = 6           # gray levels per pace of height, so 42 paces is the ceiling
-SUNLIGHT, SHADE = (255, 244, 214), (58, 54, 80)
 
 
 @dataclass(frozen=True)
@@ -61,36 +62,9 @@ LANDSCAPE_MOODS = {
     "conifers": "taiga", "taiga_harbor": "taiga", "forest_pass": "taiga", "snow": "snow",
     "outcrops": "stone", "alpine": "stone", "pass": "stone", "cliffs": "stone",
     "mountain_harbor": "stone", "marble_pass": "stone", "dunes": "dunes", "scrub": "scrub",
-    "grassland": "scrub", "salt_harbor": "dunes", "fungi": "fungi", "fungi_harbor": "fungi",
+    "grassland": "scrub", "forest_harbor": "grove", "salt_harbor": "dunes", "snow_harbor": "snow", "fungi": "fungi", "fungi_harbor": "fungi",
     "marsh_harbor": "marsh", "cavern": "cavern", "caldera": "caldera",
 }
-
-
-def ellipse_points(x, y, rx, ry, count, start=0):
-    return [(x + rx * cos(start + i * 2*pi/count), y + ry * sin(start + i * 2*pi/count))
-            for i in range(count)]
-
-
-def rect(x, y, w, h, angle=0):
-    return [(x + u*cos(angle) - v*sin(angle), y + u*sin(angle) + v*cos(angle))
-            for u, v in ((-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2))]
-
-
-def rgb(color):
-    return ImageColor.getrgb(color) if isinstance(color, str) else tuple(color)
-
-
-def shade(color, amount):
-    return tuple(max(0, min(255, c + amount)) for c in rgb(color))
-
-
-def mix(a, b, t):
-    return tuple(round(x + (y-x)*t) for x, y in zip(rgb(a), rgb(b)))
-
-
-def lit(color, amount):
-    """Warm toward sunlight for positive amounts, cool toward shade for negative."""
-    return mix(color, SUNLIGHT, amount) if amount > 0 else mix(color, SHADE, -amount)
 
 
 def road_distance(x, y, a, b):
@@ -105,7 +79,7 @@ def noise(seed, shape, blur):
     return cv2.resize(grain, (w, h), interpolation=cv2.INTER_CUBIC)
 
 
-class SunlitInk:
+class SunlitInk(FolkRoofs):
     """Drawing primitives in the plan's local space, before rotation and mirroring."""
 
     def __init__(self, style, seed):
@@ -333,9 +307,12 @@ class SunlitInk:
         def p(u, v):
             return x + u*cos(angle) - v*sin(angle), y + u*sin(angle) + v*cos(angle)
 
-        tall = height or {"steep": 9.5, "flat": 6, "step": 8}.get(roof, 7.5)*(1.5 if large else f.uniform(.85, 1.2))
+        tall = height or {"steep": 9.5, "flat": 6, "step": 8, "jetty": 9.5, "saddle": 9, "nurago": 7, "cupola": 6.5, "hearth": 6, "hull": 9}.get(roof, 7.5)*(1.5 if large else f.uniform(.85, 1.2))
         if roof == "leaf":
             self._leaf_roof(p, w, h, base, tall)
+            return
+        if roof in FOLK_ROOFS:
+            getattr(self, f"_{roof}_roof")(p, x, y, w, h, base, tall, large)
             return
         if roof in ("round", "cap"):
             ring = [p(*q) for q in ellipse_points(0, 0, w*.56, h*.60, 12 if roof == "round" else 14)]

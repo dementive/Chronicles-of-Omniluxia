@@ -4,7 +4,7 @@ A plan starts from the culture's ideal wall, loses the bites in `cuts`, gains
 the wards in `adds`, and always wraps around every landmark. Coordinates are
 local paces with the main gate at (-346, -18), like SITES.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import cos, hypot, pi, sin
 from random import Random
 
@@ -110,6 +110,16 @@ PLANS = {
         lanes=((9, ((300, -30), (360, -66), (440, -88))), (8, ((8, -206), (8, -262), (7, -330)))),
         castra=(352, -96, -.44)),
 }
+# A cape with the sea only to the north and the harbor on the gate side.
+CAPE_WATER = ((-540, -470), (-540, -330), (-440, -316), (-300, -286), (-90, -262), (170, -262), (330, -268), (440, -300), (530, -340), (620, -385), (700, -450), (700, -460))
+PLANS["cape"] = replace(PLANS["headland"], water=CAPE_WATER)
+PLANS["hill_fort_cape"] = replace(PLANS["headland"], water=CAPE_WATER, dome=None, inner_wall=())
+# The open side of a town whose other side is a mountain. mountain.py carries it up the rock.
+PLANS["rock_seat"] = Plan(
+    cuts=(((-380, -300), (-250, -300), (-238, -218), (-318, -140), (-380, -120)),
+          ((-380, 300), (-262, 300), (-256, 214), (-330, 128), (-380, 110)),
+          ((-40, -300), (70, -300), (48, -232), (-22, -226))),
+    adds=(((-215, -210), (-90, -230), (-112, -304), (-190, -292)),))
 PLANS["canal_city"] = Plan(
     # Babylon: a measured inner city on its canal, and a long outer rampart closing on the plain.
     cuts=(((-70, -300), (52, -300), (34, -216), (-52, -216)),
@@ -124,31 +134,38 @@ CITY_PLANS = {
     "dwarven": "outwork", "steppe": "crescent", "woodland_city": "straggling",
     "bharamunta": "aurelian", "ddu_nuinop": "aurelian", "yadjar": "aurelian", "valsiilsyngvw": "aurelian",
     "isernes": "aurelian", "wonder_2155": "aurelian",
-    "durobaeraste": "headland", "pdeso": "headland", "pdeso_second_city": "headland",
-    "heavenly_feather": "headland", "shellstone_port": "headland", "wonder_2548": "headland",
-    "gorgerrabi": "mountain_ward", "soveneria": "mountain_ward", "racgerrac": "mountain_ward",
-    "racgerrac_earthquake": "mountain_ward", "sampan": "mountain_ward", "dui_ttaushu": "mountain_ward",
+    "durobaeraste": "cape", "pdeso": "annexed", "pdeso_second_city": "annexed",
+    "heavenly_feather": "cape", "shellstone_port": "headland", "wonder_2548": "headland",
+    "gorgerrabi": "rock_seat", "soveneria": "mountain_ward", "racgerrac": "rock_seat",
+    "racgerrac_earthquake": "rock_seat", "sampan": "mountain_ward", "dui_ttaushu": "mountain_ward",
     "dui_pattar": "mountain_ward", "mountain_city": "mountain_ward", "wonder_1977": "mountain_ward",
-    "wonder_6026": "mountain_ward", "wonder_1921": "mountain_ward", "gailaththar": "mountain_ward",
+    "wonder_6026": "mountain_ward", "wonder_1921": "rock_seat", "gailaththar": "rock_seat",
+    "oznirath": "rock_seat", "jarahabi": "rock_seat",
     "arteonian": "annexed", "esenzeu": "annexed", "esenzeu_second_city": "annexed", "gevanni": "annexed",
     "saptabi": "annexed", "kyaxares": "annexed", "balthazaria": "annexed", "ddu_shuththuilrui": "annexed",
     "wonder_2306": "annexed", "wonder_662": "annexed", "adobe": "annexed",
     "forest_elven": "straggling", "northland": "straggling", "timber_port": "straggling", "ulvenar": "straggling",
-    "wiaalda_garda": "straggling", "iprnk": "straggling", "zsskarath": "straggling", "winter_city": "straggling",
+    "wiaalda_garda": "hill_fort_cape", "iprnk": "straggling", "zsskarath": "straggling", "winter_city": "straggling",
     "wonder_1849": "straggling", "wonder_1889": "straggling", "wonder_5392": "straggling", "siznl": "straggling",
     "siznl_fallen": "straggling", "temraja": "straggling", "wonder_748": "straggling",
     "river_city": "crescent", "high_elven": "crescent", "shellstone": "crescent", "ussonbrifhaerme": "crescent",
     "bad_furqorin": "crescent", "mycelar": "crescent", "wonder_5896": "crescent", "wonder_2356": "crescent",
     "wonder_5343": "crescent", "dune_city": "crescent", "wonder_4733": "crescent",
-    "dragkhanic": "outwork", "zemmairthia": "outwork", "kulshem": "outwork", "starogod": "outwork",
-    "skarvokh": "outwork", "hlivikkabi": "outwork", "wonder_2509": "outwork", "wonder_6314": "outwork",
-    "wonder_2405": "outwork", "kolmluainnikkill": "outwork", "wonder_6432": "outwork",
+    "zanic": "aurelian", "werhen": "annexed", "stilt": "straggling", "nurago": "crescent", "domed": "annexed",
+    "hearth": "crescent", "hull": "crescent", "hull_port": "hill_fort_cape",
+    "dragkhanic": "outwork", "zemmairthia": "outwork", "kulshem": "outwork", "starogod": "rock_seat",
+    "skarvokh": "outwork", "hlivikkabi": "rock_seat", "wonder_2509": "outwork", "wonder_6314": "outwork",
+    "wonder_2405": "outwork", "kolmluainnikkill": "rock_seat", "wonder_6432": "outwork",
 }
 
 
 # Later states of one city stand inside the same walls as the earlier ones.
 SAME_WALLS = {"tiuban_rebuilt": "tiuban", "pdeso_second_city": "pdeso", "esenzeu_second_city": "esenzeu",
-              "racgerrac_earthquake": "racgerrac", "siznl_fallen": "siznl"}
+              "racgerrac_earthquake": "racgerrac", "siznl_fallen": "siznl", "winter_port": "winter_city",
+              # The coastal and mountain versions of a people's city keep its streets, and so its plots.
+              **{f"{key}_{land}": key for land in ("port", "hill") for key in (
+                  "arteonian", "high_elven", "dwarven", "dragkhanic", "steppe", "adobe", "mycelar", "zanic", "werhen",
+                  "stilt", "nurago", "domed", "forest_elven", "hearth")}}
 
 
 def _paint(mask, polygon, value):

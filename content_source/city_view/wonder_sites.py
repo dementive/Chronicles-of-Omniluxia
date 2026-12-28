@@ -16,9 +16,9 @@ CAPITAL_WONDERS = {
 
 # Territory, city, monument, architectural family, layout, terrain, and monument plan.
 WONDERS = (
-    (2805, "Tariku", "Tariku Pyramids", "adobe", "grid", "flood_fields", "pyramids"),
+    (2805, "Tariku", "Tariku Pyramids", "adobe", "grid", "flood_plain", "pyramids"),
     (2155, "Yeadida", "Zewggad Acropolis", "shellstone", "diamond", "fields", "acropolis"),
-    (1889, "Tharros", "Gozon's Mound", "forest_elven", "winding", "fields", "mound"),
+    (1889, "Tharros", "Gozon's Mound", "nurago", "winding", "fields", "mound"),
     (2306, "Emeona", "Lighthouse of Emeona", "arteonian", "grid", "harbor", "lighthouse"),
     (3988, "Veddabi", "Veddtunn", "dwarven", "terraces", "orchards", "runehall"),
     (1849, "Cuwa", "Stellaric Guildhouses", "forest_elven", "winding", "harbor", "guildhouses"),
@@ -27,20 +27,24 @@ WONDERS = (
     (5896, "Tuar-Antlada", "Shrine of Na'athran", "high_elven", "diamond", "deep_groves", "aerie"),
     (2509, "Naoned", "Citadel of the Jodok", "dwarven", "angled", "fields", "pass_keep"),
     (662, "Saousvad'E", "Sanctuary of Atheus", "high_elven", "diamond", "orchards", "temple"),
-    (748, "Dengolo", "Standing Stones of Dengolo", "arteonian", "radial", "alpine", "standing_stones"),
+    (748, "Dengolo", "Standing Stones of Dengolo", "stilt", "radial", "alpine", "standing_stones"),
     (2405, "Luthrhunith", "Hall of the Six Stoneborn", "dwarven", "terraces", "taiga_harbor", "runehall"),
-    (5343, "Shining Golden Light of the Seas", "Shrine of the Unbroken Watch", "high_elven", "diamond", "jungle_harbor", "watch"),
+    (5343, "Eresteria", "Shrine of the Unbroken Watch", "high_elven", "diamond", "jungle_harbor", "watch"),
     (2716, "Melithr", "Skyloom Spire", "forest_elven", "radial", "jungle", "spire"),
     (4733, "Aeltzak", "Deepstone Vault", "mycelar", "rings", "fungi_harbor", "vault"),
     (5392, "Mimgong", "Steps of the Everywhen", "forest_elven", "winding", "deep_groves", "pilgrim_steps"),
-    (888, "Yeza", "The Dawnward Stair", "arteonian", "terraces", "flood_fields", "pilgrim_steps"),
+    (888, "Yeza", "The Dawnward Stair", "arteonian", "terraces", "flood_plain", "pilgrim_steps"),
     (2356, "Venerurich", "The Root of First Spring", "forest_elven", "rings", "deep_groves", "root"),
     (6026, "Kharazgapt", "Lighthouse of Kharazgapt", "dwarven", "terraces", "mountain_harbor", "lighthouse"),
     (1921, "Thromdur", "Runehall of Deepstone", "dwarven", "terraces", "cliffs", "runehall"),
     (6432, "Saelvael", "High Aerie of the First Wind", "high_elven", "diamond", "taiga_harbor", "aerie"),
-    (6314, "Maraxtok", "Crystal Vault of the Twilight Throne", "adobe", "angled", "jungle", "vault"),
+    (6314, "Maraxtok", "Crystal Vault of the Twilight Throne", "stilt", "angled", "jungle", "vault"),
     (2506, "Nursaf", "Ruins of the Well Court", "adobe", "blocks", "dunes", "fallen_court"),
 )
+
+
+# Harbor or gate side where it differs from the family's: 1 is west, -1 is east.
+FACING = {1849: -1, 4733: 1, 6432: 1, 3988: 1, 748: 1}
 
 
 def wonder_profile(row):
@@ -49,8 +53,10 @@ def wonder_profile(row):
     palette = " ".join(family.roofs)
     angle = (territory % 23 - 11) * .017
     center = (-195, 122) if composition in ("lighthouse", "naval_school") else (64, 127)
+    if composition == "theater":
+        center = (28, -172)     # Lake Gater reflects its steps
     profile = capital("", territory, f"wonder_{territory}", city, base, plan, landscape,
-                      title, composition, center, angle, family.stone, palette)
+                      title, composition, center, angle, family.stone, palette, mirror=FACING.get(territory))
     if territory in (2306, 1977, 2716, 2506):
         profile = replace(profile, sparse=True)
     return profile

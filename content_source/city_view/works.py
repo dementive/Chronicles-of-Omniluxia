@@ -112,9 +112,9 @@ def family_styles():
 
 def family_of(style):
     """The people whose builders raised this city. Every culture has a roof of its own."""
-    if style.key in NAZANI:
+    if style.key in NAZANI or style.key.startswith("zanic"):
         return "nazani"
-    if style.landscape == "snow":
+    if style.landscape.startswith("snow") and style.roof == "steep":
         return "winter"
     return next(s.key for s in STYLES if s.roof == style.roof)
 

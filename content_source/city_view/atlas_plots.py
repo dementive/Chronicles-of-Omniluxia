@@ -52,6 +52,10 @@ def clip_cell(polygon, center, neighbor):
     return output
 
 
+# Sea giants need tall doors. Gnomes do not.
+HOUSE_SIZE = {"hull": 1.14, "hearth": .92}
+
+
 def neighborhood_plots(wall, style, rng):
     seeds = [(x+rng.randrange(-36,37), y+rng.randrange(-29,30))
              for x, y in ((-235,-104),(-34,-154),(186,-123),(-199,111),(-12,137),(197,103))]
@@ -68,6 +72,7 @@ def neighborhood_plots(wall, style, rng):
         spacing = (15 if compact else 17) + (i % 3)*2 + rng.uniform(-1.4, 1.4)
         if style.plan == "terraces":
             spacing += 2
+        spacing *= HOUSE_SIZE.get(style.roof, 1)
         plots.append(Plot(tuple(cell), spacing, (spacing*.65, spacing*1.09), style.roofs,
                           washes[i], 33+i%3*7, style.plan in ("winding", "rings", "radial")))
     return plots

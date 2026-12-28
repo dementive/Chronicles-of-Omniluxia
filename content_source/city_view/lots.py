@@ -42,9 +42,10 @@ class Survey:
         streets, alleys = np.zeros((HIGH, WIDE), np.uint8), np.zeros((HIGH, WIDE), np.uint8)
         for drawing in drawings:
             wall = self.trace(drawing.wall)
+            level = self.trace(getattr(drawing, "valley", None) or drawing.wall)     # nothing great goes up on a cliff
             shape = np.zeros((HIGH, WIDE), np.uint8)
-            cv2.fillPoly(shape, [wall], 255)
-            cv2.polylines(shape, [wall], True, 0, 25)
+            cv2.fillPoly(shape, [level], 255)
+            cv2.polylines(shape, [level], True, 0, 25)
             town &= shape
             keep_out = np.zeros((HIGH, WIDE), np.uint8)
             cv2.fillPoly(keep_out, [wall], 255)

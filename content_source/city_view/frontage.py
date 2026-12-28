@@ -11,10 +11,11 @@ import cv2
 import numpy as np
 
 from atlas_plots import inside
+from folk_roofs import FOLK_ROOFS
 
 SCALE = 3
 LEFT, TOP, WIDE, HIGH = 640, 430, 1280, 860
-SQUARE_ROOFS = ("round", "cap", "leaf")
+SQUARE_ROOFS = ("round", "cap", "leaf", "nurago", "hearth", "hull", "saddle")
 
 
 def footprint(x, y, w, h, angle):
@@ -100,7 +101,7 @@ class Town:
             return False
         def back(u, v):
             return x+u*cos(angle)-v*sin(angle), y+u*sin(angle)+v*cos(angle)
-        roof = f.choice(("flat", "gable", "gable")) if plot.spacing < 12 else None
+        roof = f.choice(("flat", "gable", "gable")) if plot.spacing < 12 and d.style.roof not in FOLK_ROOFS else None
         color = f.choice(plot.palette)
         square = d.style.roof not in SQUARE_ROOFS
         if square and long > 11 and f.random() < .30:
@@ -193,7 +194,7 @@ class Town:
             size = f.uniform(.62, 1)*plot.roof_size[f.randrange(2)]
             deep = size*f.uniform(.6, .85)
             if self.claim(footprint(x, y, size, deep, angle)):
-                d.house(x, y, size, deep, angle, f.choice(plot.palette), "flat" if plot.spacing < 12 else None)
+                d.house(x, y, size, deep, angle, f.choice(plot.palette), "flat" if plot.spacing < 12 and d.style.roof not in FOLK_ROOFS else None)
 
 
 def build_town(drawing, plots, roads, walls):

@@ -1,0 +1,57 @@
+# Country scope. The city map pins a visitor and a territory.
+omni_city_view_arena_visit_valid = {
+	exists = current_ruler
+	var:omni_city_view_focus = 3
+	var:omni_city_view_arena = 1
+	exists = var:omni_city_view_territory
+	var:omni_city_view_territory = { has_building = circus_building }
+	exists = var:omni_city_view_guest
+	var:omni_city_view_guest = {
+		is_alive = yes
+		employer = root
+		OR = {
+			location = root.var:omni_city_view_territory
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = root.var:omni_city_view_territory
+			}
+		}
+	}
+}
+
+omni_city_view_arena_ready = {
+	omni_city_view_arena_visit_valid = yes
+	NOR = {
+		has_variable = omni_city_view_arena_setup
+		has_variable = omni_arena_stage
+		has_variable = omni_joust_stage
+		has_variable = omni_race_stage
+	}
+}
+
+omni_city_view_arena_local = {
+	var:omni_city_view_guest = { omni_character_can_visit_city = yes }
+}
+
+omni_city_view_arena_can_duel = {
+	var:omni_city_view_guest = { omni_arena_can_fight = yes }
+	OR = {
+		omni_city_view_arena_local = yes
+		var:omni_city_view_guest = {
+			is_ruler = no
+			omni_character_can_visit_hostile_city = yes
+			omni_character_hostile_city_has_arena = yes
+		}
+	}
+}
+
+omni_city_view_arena_can_host = {
+	omni_city_view_arena_local = yes
+	war = no
+	var:omni_city_view_territory = { owner = root }
+	var:omni_city_view_guest = {
+		is_ruler = yes
+		wealth >= 100
+		NOT = { has_variable = omni_joust_cooldown }
+	}
+}

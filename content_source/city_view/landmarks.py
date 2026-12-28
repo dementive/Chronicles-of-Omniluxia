@@ -23,7 +23,8 @@ LANDMARKS = {
 # Each people casts its heroes in a metal of its own and arms them its own way.
 CASTS = {"gable": ("#b58648", "spear"), "hip": ("#dfe3e0", "sword"), "leaf": ("#7ba28c", "staff"), "step": ("#dcae48", "hammer"),
          "steep": ("#8f9aa3", "sword"), "swept": ("#d08a3f", "staff"), "round": ("#a9713f", "spear"), "flat": ("#e2bd72", "torch"),
-         "barrel": ("#eae0cd", "torch"), "cap": ("#b58ab0", "staff")}
+         "barrel": ("#eae0cd", "torch"), "cap": ("#b58ab0", "staff"), "jetty": ("#8a8f93", "sword"), "saddle": ("#9c7a4b", "spear"),
+         "nurago": ("#5f5a58", "hammer"), "cupola": ("#6fa3a4", "staff"), "hearth": ("#b9793f", "torch"), "hull": ("#e9e2d2", "spear")}
 GOLD = "#ecc257"
 
 # Side views, as (across, up) with the figure one unit tall. Statues throw these on the ground, because from

@@ -69,21 +69,35 @@ omni_city_view.12 = {
 	}
 }
 
+# Open the chosen activity's setup while the city map stays visible.
 omni_city_view.13 = {
-	type = character_event
+	type = country_event
 	hidden = yes
 	immediate = {
 		if = {
 			limit = {
-				exists = scope:omni_city_visitor
-				exists = scope:omni_city_view_site
-				scope:omni_city_visitor = { omni_city_view_guest_is_here = yes }
-				omni_city_view_can_arena = yes
+				omni_city_view_arena_visit_valid = yes
+				has_variable = omni_city_view_arena_setup
+				OR = {
+					AND = { var:omni_city_view_arena_setup = 1 omni_city_view_arena_can_duel = yes }
+					AND = {
+						OR = {
+							var:omni_city_view_arena_setup = 2
+							var:omni_city_view_arena_setup = 3
+							var:omni_city_view_arena_setup = 4
+						}
+						omni_city_view_arena_local = yes
+					}
+					AND = { var:omni_city_view_arena_setup = 5 omni_city_view_arena_can_host = yes }
+				}
 			}
-			employer = { omni_city_view_close = yes }
-			omni_city_view_go_arena = yes
+			if = {
+				limit = { omni_city_view_arena_local = yes }
+				scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = leisure_visited } }
+			}
+			omni_city_view_open_arena_setup = yes
 		}
-		else = { omni_city_view_open = yes }
+		else = { omni_city_view_cancel_arena_setup = yes }
 	}
 }
 

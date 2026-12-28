@@ -45,7 +45,7 @@ LAND_FEATURES = {
     "caldera": ("lava_cracks", "lava_cracks", "steam_vents", "steam_vents", "crags", "quarry", "ruin",
                 "dragon_bones", "charcoal_kilns", "watchtower"),
 }
-CROP_LANDS = {"fields": 5, "gardens": 5, "orchards": 5, "flood_fields": 5, "river": 4, "canals": 4, "harbor": 3,
+CROP_LANDS = {"fields": 5, "gardens": 5, "orchards": 5, "flood_fields": 5, "flood_plain": 5, "forest_harbor": 1, "river": 4, "canals": 4, "harbor": 3,
               "lake": 3, "salt_harbor": 4, "grassland": 1, "groves": 1, "scrub": 2, "conifers": 2,
               "taiga_harbor": 1, "outcrops": 2, "alpine": 1, "fungi": 2, "pass": 1, "mountain_harbor": 1, "dunes": 1}
 
@@ -85,7 +85,7 @@ class Scenery:
             return False
         if self.harbor():
             return x-r > self.harbor_shore(y)+8
-        if landscape == "river":
+        if self.riverside():
             bank = self.river_bank(y)
             return x-r > bank+8 or x+r < bank-72
         if landscape == "canals":
@@ -100,11 +100,14 @@ class Scenery:
                 return x, y
         return None
 
+    def farms(self):
+        return CROP_LANDS.get(self.style.landscape, 0)
+
     def countryside(self):
         """Fields, then curiosities, then copses in whatever room remains."""
         landscape, f = self.style.landscape, self.fx
         self.ridges()
-        for _ in range(CROP_LANDS.get(landscape, 0)):
+        for _ in range(self.farms()):
             place = self.spot(62) or self.spot(46)
             if place:
                 self.fields(*place, 1 if self.taken[-1][2] > 50 else .72)
@@ -274,6 +277,7 @@ class Scenery:
         f, landscape = self.fx, self.style.landscape
         ang = f.uniform(-.35, .45)
         kinds = {"orchards": ("trees", "trees", "trees", "crop", "wheat"), "flood_fields": ("paddy", "paddy", "paddy", "crop"),
+                 "flood_plain": ("paddy", "paddy", "paddy", "crop"),
                  "salt_harbor": ("salt", "salt", "salt", "plough"), "dunes": ("crop", "plough")}.get(
                      landscape, ("plough", "crop", "crop", "wheat", "trees", "cabbage"))
         green = self.mood.green or self.style.green
@@ -885,7 +889,7 @@ class Scenery:
     def ridges(self):
         """Mountains and cliffs that hem in the sheet, drawn from above with real height."""
         landscape, f = self.style.landscape, self.fx
-        if landscape in ("dunes", "snow"):
+        if landscape in ("dunes", "snow", "snow_harbor"):
             self.drifts()
         if landscape not in ("pass", "forest_pass", "cliffs", "mountain_harbor", "caldera", "marble_pass", "alpine", "cavern"):
             return
@@ -915,6 +919,7 @@ class Scenery:
                 continue
             self.crag(x, y, r, min(34, r*f.uniform(.62, .85)), f.uniform(.55, 1.1))
             self.taken.append((x, y, r))
+            self.peaks.append((x, y, r))
 
     def drifts(self):
         """Long wind-carved crests of sand or snow, all leaning the same way."""
@@ -945,11 +950,14 @@ class Scenery:
     def harbor(self):
         return self.style.landscape.endswith("harbor") or self.style.landscape == "lake"
 
+    def riverside(self):
+        return self.style.landscape in ("river", "flood_plain")
+
     def river_bank(self, y):
         return -465 + 24*sin(y*.011) + 9*cos(y*.021)
 
     def waterfront(self):
-        river = self.style.landscape == "river"
+        river = self.riverside()
         if not self.harbor() and not river:
             return
         ys = list(range(-650, 651, 8))
@@ -965,8 +973,11 @@ class Scenery:
             ragged += [(a[0]+(b[0]-a[0])*i/steps+1.6*sin(a[0]+i), a[1]+(b[1]-a[1])*i/steps+1.6*sin(a[1]+i*1.7))
                        for i in range(steps)]
         self.flood([(edge(y), y) for y in ys] + far, *([ragged] if ragged else []))
-        self.line([(edge(y), y) for y in ys if not inside(edge(y)-4, y, self.inlet or [(0, 0)])
-                   and not inside(edge(y)+4, y, self.inlet or [(0, 0)])], INK, .8)
+        shore = [y for y in ys if -460 < y < 460 and not inside(edge(y)-4, y, self.inlet or [(0, 0)])
+                 and not inside(edge(y)+4, y, self.inlet or [(0, 0)])]
+        for y in shore:                 # broken wherever an inlet opens off the harbor
+            if y+8 in shore:
+                self.line([(edge(y), y), (edge(y+8), y+8)], INK, .8)
         for a, b in zip(ragged, ragged[1:]+ragged[:1]):
             if a[0] > self.harbor_shore(a[1])+3:
                 self.line([a, b], INK, .8)

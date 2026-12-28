@@ -1,0 +1,237 @@
+# Initialize the existing lobbies with the pinned city and visitor.
+omni_city_view_open_arena_setup = {
+	if = {
+		limit = { var:omni_city_view_arena_setup = 1 }
+		omni_arena_open = yes
+		if = {
+			limit = {
+				has_variable = omni_arena_stage
+				scope:omni_city_visitor = { omni_character_can_visit_hostile_city = yes }
+			}
+			set_variable = omni_arena_masked
+			omni_arena_size_up = yes
+		}
+	}
+	else_if = {
+		limit = { var:omni_city_view_arena_setup = 2 }
+		omni_arena_open_spectate = yes
+	}
+	else_if = {
+		limit = { var:omni_city_view_arena_setup = 3 }
+		omni_joust_open = yes
+	}
+	else_if = {
+		limit = { var:omni_city_view_arena_setup = 4 }
+		omni_race_open = yes
+	}
+	if = {
+		limit = {
+			NOT = { var:omni_city_view_arena_setup = 5 }
+			NOR = {
+				has_variable = omni_arena_stage
+				has_variable = omni_joust_stage
+				has_variable = omni_race_stage
+			}
+		}
+		omni_city_view_cancel_arena_setup = yes
+	}
+}
+
+omni_city_view_cancel_arena_setup = {
+	if = {
+		limit = { has_variable = omni_city_view_arena_setup }
+		if = {
+			limit = { OR = { var:omni_city_view_arena_setup = 1 var:omni_city_view_arena_setup = 2 } }
+			omni_arena_clear = yes
+		}
+		else_if = {
+			limit = { var:omni_city_view_arena_setup = 3 }
+			omni_joust_clear = yes
+		}
+		else_if = {
+			limit = { var:omni_city_view_arena_setup = 4 }
+			omni_race_clear = yes
+		}
+		remove_variable = omni_city_view_arena_setup
+	}
+}
+
+# Called after Begin. Drop the setup marker before closing the city so the
+# close effect leaves the newly started activity alone.
+omni_city_view_launch_arena_activity = {
+	if = {
+		limit = { has_variable = omni_city_view_arena_setup }
+		remove_variable = omni_city_view_arena_setup
+		omni_city_view_close = yes
+	}
+}
+
+# Shared by the original tournament event and the city-map confirmation.
+omni_schedule_royal_tournament = {
+	current_ruler = {
+		add_gold = -100
+	}
+	if = {
+		limit = { exists = scope:omni_tournament_city }
+		scope:omni_tournament_city = {
+			add_province_modifier = {
+				name = tournament_in_capital_mod
+				duration = 365
+			}
+		}
+	}
+	else = {
+		capital_scope = {
+			add_province_modifier = {
+				name = tournament_in_capital_mod
+				duration = 365
+			}
+		}
+	}
+	trigger_event = { id =  me_zorgoomni.45 days = 30 }
+}
+
+omni_city_view_stroll_to = {
+	omni_city_view_cancel_arena_setup = yes
+	set_variable = { name = omni_city_view_focus value = $FOCUS$ }
+}
+
+# The opening exhibition is played in the lists. How it ended decides which
+# of the original incidents can follow (omni_royal_tournament_pick_incident).
+omni_royal_tournament_open_joust = {
+	if = {
+		limit = {
+			current_ruler = { omni_arena_can_fight = yes omni_arena_strong_enough = yes }
+			NOR = {
+				has_variable = omni_joust_stage
+				has_variable = omni_race_stage
+				has_variable = omni_arena_stage
+				has_variable = omni_city_view_arena_setup
+			}
+		}
+		current_ruler = { save_scope_as = omni_city_visitor }
+		if = {
+			limit = { exists = scope:omni_tournament_city scope:omni_tournament_city = { has_owner = yes } }
+			scope:omni_tournament_city = { save_scope_as = omni_joust_exhibition_ground }
+		}
+		else = { capital_scope = { save_scope_as = omni_joust_exhibition_ground } }
+		omni_joust_open = yes
+		if = {
+			limit = { has_variable = omni_joust_stage omni_joust_both_mounted = yes }
+			omni_city_view_close = yes
+			set_variable = omni_joust_royal_exhibition
+			set_variable = { name = omni_joust_royal_jouster_1 value = scope:random_jouster_1 }
+			set_variable = { name = omni_joust_royal_jouster_2 value = scope:random_jouster_2 }
+			set_variable = { name = omni_joust_royal_jouster_3 value = scope:random_jouster_3 }
+			omni_joust_begin = yes
+		}
+		else = { omni_joust_clear = yes }
+	}
+	if = {
+		# No joust was ridden (the ruler is unfit, or busy in another arena window), so nobody raised a lance.
+		limit = { NOT = { has_variable = omni_joust_royal_exhibition } }
+		omni_royal_tournament_set_incident = { INCIDENT = 2 LEAD = 0 }
+		trigger_event = { id = me_zorgoomni.44 days = 1 }
+	}
+}
+
+omni_royal_tournament_finish_joust = {
+	if = {
+		limit = {
+			has_variable = omni_joust_royal_exhibition
+			exists = var:omni_joust_visitor
+			current_ruler = var:omni_joust_visitor
+		}
+		var:omni_joust_royal_jouster_1 = { save_scope_as = random_jouster_1 }
+		var:omni_joust_royal_jouster_2 = { save_scope_as = random_jouster_2 }
+		var:omni_joust_royal_jouster_3 = { save_scope_as = random_jouster_3 }
+		var:omni_joust_rider_b = { save_scope_as = omni_royal_opponent }
+		omni_royal_tournament_pick_incident = yes
+		trigger_event = { id = me_zorgoomni.44 days = 1 }
+	}
+}
+
+# Country scope. INCIDENT is the text of me_zorgoomni.44 (1 to 11). LEAD is the paragraph before it that says how the
+# opening joust went (1 to 6, or 0 for none).
+omni_royal_tournament_set_incident = {
+	omni_arena_forget = { VAR = going_on_a_joust_1_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_2_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_3_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_4_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_5_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_6_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_7_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_8_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_9_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_10_44 }
+	omni_arena_forget = { VAR = going_on_a_joust_11_44 }
+	set_variable = { name = going_on_a_joust_$INCIDENT$_44 }
+	set_variable = { name = omni_royal_joust_lead value = $LEAD$ }
+}
+
+# Country scope, before omni_joust_clear. Outcomes: 1 unhorsed the champion, 2 was unhorsed, 3 won on splinters,
+# 4 lost on splinters, 5 yielded.
+omni_royal_tournament_pick_incident = {
+	if = {
+		limit = { var:omni_joust_outcome = 1 }
+		random_list = {
+			50 = { omni_royal_tournament_set_incident = { INCIDENT = 1 LEAD = 1 } }
+			50 = { omni_royal_tournament_set_incident = { INCIDENT = 3 LEAD = 1 } }
+		}
+	}
+	else_if = {
+		limit = { var:omni_joust_outcome = 3 }
+		omni_royal_tournament_set_incident = { INCIDENT = 1 LEAD = 2 }
+	}
+	else_if = {
+		limit = { var:omni_joust_outcome = 4 }
+		omni_royal_tournament_set_incident = { INCIDENT = 4 LEAD = 3 }
+		# Only the first champion fights the duel in incident 6.
+		if = {
+			limit = { scope:omni_royal_opponent = { this = scope:random_jouster_1 } }
+			random = {
+				chance = 50
+				omni_royal_tournament_set_incident = { INCIDENT = 6 LEAD = 4 }
+			}
+		}
+	}
+	else_if = {
+		limit = { var:omni_joust_outcome = 5 }
+		omni_royal_tournament_set_incident = { INCIDENT = 11 LEAD = 0 }
+	}
+	else_if = {
+		limit = { var:omni_joust_outcome = 2 }
+		if = {
+			limit = { var:omni_joust_course <= 2 }
+			omni_royal_tournament_set_incident = { INCIDENT = 7 LEAD = 6 }
+		}
+		else = { omni_royal_tournament_set_incident = { INCIDENT = 5 LEAD = 5 } }
+		# The grave incidents each belong to one champion by name.
+		if = {
+			limit = { scope:omni_royal_opponent = { this = scope:random_jouster_1 } }
+			random = {
+				chance = 50
+				omni_royal_tournament_set_incident = { INCIDENT = 8 LEAD = 0 }
+			}
+		}
+		else_if = {
+			limit = { scope:omni_royal_opponent = { this = scope:random_jouster_2 } }
+			random = {
+				chance = 33
+				omni_royal_tournament_set_incident = { INCIDENT = 9 LEAD = 0 }
+			}
+		}
+		else_if = {
+			# The lance through the helmet. The last blow has to have been aimed at the helm.
+			limit = {
+				scope:omni_royal_opponent = { this = scope:random_jouster_3 }
+				var:omni_joust_stance_b = 3
+			}
+			random = {
+				chance = 33
+				omni_royal_tournament_set_incident = { INCIDENT = 10 LEAD = 0 }
+			}
+		}
+	}
+	else = { omni_royal_tournament_set_incident = { INCIDENT = 2 LEAD = 0 } }
+}

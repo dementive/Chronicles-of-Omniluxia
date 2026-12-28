@@ -3,15 +3,20 @@ from math import cos, pi, sin
 from random import Random
 
 from cultural_atlas import AtlasDrawing
+from geography import LIES
+from mountain import Mountain
+from outlines import shoreline
 from sunlit_ink import INK, ellipse_points, lit, mix, rect, rgb, shade
 from atlas_plots import softened
 from sum_khaya_layout import LANES, PLOTS
 from wonder_sites import CAPITAL_WONDERS
 
 
-class CapitalDrawing(AtlasDrawing):
+class CapitalDrawing(Mountain, AtlasDrawing):
     def __init__(self, capital):
         self.capital = capital
+        self.lie = LIES.get(capital.style.key)
+        self.royal = None
         super().__init__(capital.style, 70429+capital.territory)
         self.extra_wonder = CAPITAL_WONDERS.get(capital.territory)
         rng = Random(capital.territory)
@@ -57,6 +62,117 @@ class CapitalDrawing(AtlasDrawing):
             prints.append((*self.extra_wonder[2], 78, 60))
         return prints
 
+    # -- the land it stands on ----------------------------------------------
+    def grow(self):
+        if self.grown or self.depth is not None:
+            return
+        super().grow()
+        if self.rock:
+            self.seat_in_rock()
+            self.royal = self.great_front_spot()
+        if self.lie and self.lie.lake:
+            self.inlet = shoreline(((-330, -420), (-318, -330), (-250, -286), (-70, -262), (150, -262), (262, -290), (330, -350), (360, -420)),
+                                   self.wall)
+
+    def wall_path(self):
+        return self.rampart if self.depth is not None else super().wall_path()
+
+    def ramparts(self, border):
+        super().ramparts(border)
+        for wall in self.far_walls if self.rock else ():
+            super().ramparts(wall)
+        if self.rock and self.postern:
+            gate = self.sites["gate"]
+            self.sites["gate"] = (*self.postern, *gate[2:])
+            super().district("gate")
+            self.sites["gate"] = gate
+
+    def dry(self, x, y, r):
+        return self.deep(x, y)+r < -3 and super().dry(x, y, r)
+
+    def approach(self):
+        if self.lie and self.lie.road == "along":
+            return [(-470, -440), (-452, -190), (-428, -50), (-396, -20), self.wall[0]]
+        return super().approach()
+
+    def farms(self):
+        return max(super().farms(), self.lie.farms if self.lie else 0)
+
+    def reserve(self, lots, kinds):
+        super().reserve({key: lot for key, lot in lots.items()
+                         if key != "port" or not (self.lie and self.lie.farms) or self.harbor()}, kinds)
+        self.lots = lots        # no port ever goes up inland, so the farms may have that ground
+
+    def ridges(self):
+        if not self.lie:
+            super().ridges()
+            return
+        if self.lie.road == "along":
+            self.lane(softened([(-396, -16), (-430, 40), (-456, 190), (-474, 440)]), 13)
+            self.taken += [(-430, 40, 20), (-444, 110, 20), (-456, 190, 20), (-464, 280, 20), (-470, 360, 20)]
+        if self.rock:
+            self.raise_rock()
+            for wall in self.far_walls:
+                self.taken += [(x, y, 34) for x, y in wall]
+            if self.postern:
+                x, y = self.postern
+                self.lane(softened([(x, y), (x+90, y+4), (x+190, y-9), (x+330, y+6)]), 12)
+                self.taken += [(x+i*24, y, 22) for i in range(1, 14)]
+        if self.lie.cliffs:
+            self.sea_cliffs()
+        self.ranges()
+
+    def waterfront(self):
+        if self.lie and self.lie.lake:
+            self.lakeside()
+        super().waterfront()
+
+    def lakeside(self):
+        """Still water under the walls, with a landing and a few small boats."""
+        f, ragged = self.fx, []
+        for a, b in zip(self.inlet, self.inlet[1:]+self.inlet[:1]):
+            ragged += [(a[0]+(b[0]-a[0])*i/6+1.6*sin(a[0]+i), a[1]+(b[1]-a[1])*i/6+1.6*sin(a[1]+i*1.7)) for i in range(6)]
+        self.flood(ragged)
+        self.line(ragged, INK, .8)
+        middle = min((p for p in ragged if abs(p[0]) < 160), key=lambda p: -p[1])
+        self.block(rect(middle[0], middle[1]-13, 8, 34), "#9b7b58", 3)
+        for x, y in ((-150, -345), (-40, -330), (95, -350), (200, -340), (30, -368)):
+            self.boat(x, y, f.uniform(10, 16), f.uniform(0, 2*pi))
+
+    def road_curves(self):
+        roads = super().road_curves()
+        if self.depth is None:
+            return roads
+        open_ground = []
+        for width, path in roads:
+            run = []
+            for a, b in zip(path, path[1:]):
+                steps = max(1, round(((a[0]-b[0])**2+(a[1]-b[1])**2)**.5/6))
+                for i in range(steps):
+                    p = a[0]+(b[0]-a[0])*i/steps, a[1]+(b[1]-a[1])*i/steps
+                    if self.deep(*p) < -4:
+                        if i == 0 or not run:
+                            run.append(p)
+                        last = p
+                    elif run:
+                        open_ground.append((width, [*run, last]))
+                        run = []
+            if run:
+                open_ground.append((width, [*run, path[-1]]))
+        open_ground = [(width, run) for width, run in open_ground
+                       if len(run) > 1 and abs(run[0][0]-run[-1][0])+abs(run[0][1]-run[-1][1]) > 24]
+        if self.rock.use != "farms":
+            open_ground += [(7, [*run[::8], run[-1]]) for run in self.ledges]
+        return [*open_ground, *((8, [*run[::8], run[-1]]) for run in self.contour(-8))]
+
+    def crown_wards(self):
+        super().crown_wards()
+        if self.lie and self.lie.cleft:
+            x, y = self.capital.center
+            for side in (-1, 1):
+                for dx, dy, r in ((-6, 60, 27), (30, 66, 20), (-40, 64, 21)):
+                    self.crag(x+dx, y+side*dy, r, r*.8, .5)
+
     def move_site(self, key, x, y):
         self.sites[key] = (x, y, *self.sites[key][2:])
 
@@ -76,6 +192,8 @@ class CapitalDrawing(AtlasDrawing):
         return super().near_site(x, y, margin)
 
     def civic_works(self):
+        if self.rock:
+            self.carve()
         if self.style.landscape == "canals":
             channels = [
                 [(-301, -410), (-301, 273), (-334, 316), (-478, 346), (-625, 346)],
@@ -163,6 +281,9 @@ class CapitalDrawing(AtlasDrawing):
         s = self.style
         stone = mix(s.stone, self.mood.paper, .18)
         pale = shade(stone, 28)
+        if self.royal and kind in ("rock_palace", "fracture"):
+            self.royal_court(x, y)
+            return
         if self.historic_landmark(kind, x, y):
             return
         if kind in ("ziggurat", "ruin"):
@@ -278,6 +399,23 @@ class CapitalDrawing(AtlasDrawing):
                 slab(0, 8, 9, 5, shade(stone,-27))
             else:
                 self.oval(x,y+13,20,11,"#a3a894",INK)
+
+    def royal_court(self, x, y):
+        """The forecourt of the Racgerri galleries, between two guard halls."""
+        pale, broken = lit(mix(self.style.stone, self.mood.paper, .3), .2), self.rock.broken
+        self.block(rect(x, y, 122, 78), pale, 1.4)
+        self.paving(rect(x, y, 122, 78), pale)
+        for side in (-1, 1):
+            self.house(x+side*50, y-4, 58, 15, pi/2)
+        self.block(ellipse_points(x, y-10, 10, 9, 16), lit(pale, .25), 2.4)
+        self.block(ellipse_points(x, y-10, 3, 3, 10), lit(pale, .4), 3 if broken else 11, .6)
+        for dx in (-26, 26):
+            for dy in (-22, 4, 28):
+                if not broken or dy == 4:
+                    self.block(ellipse_points(x+dx, y+dy, 2, 2, 9), lit(pale, .35), 8, .5)
+        if broken:
+            for dx, dy in ((-34, 18), (12, 10), (40, -20), (-8, -28)):
+                self.boulders(x+dx, y+dy, 9, 7)
 
     def terrace(self, points, fill, breadth, column=False, rise=None):
         """Raise one course of a monument above whatever it stands on."""

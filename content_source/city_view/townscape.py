@@ -15,6 +15,7 @@ from city_life import gather
 from city_life import localization as life_words
 from city_life import variables as life_variables
 from cultural_styles import STREET_ANGLES
+import monuments
 from landmarks import LANDMARKS
 from ledger import Ledger
 from lots import COVE_SIGNS, PX
@@ -196,8 +197,9 @@ def look_at(center):
 
 
 class Townscape:
-    def __init__(self, root, plans, styles):
+    def __init__(self, root, plans, styles, scenes):
         """plans: {atlas: {work: Lot}} in window order; styles: {atlas: Style}."""
+        self.scenes = scenes
         self.plans, self.styles = plans, styles
         self.towns, self.town_of = {}, {}
         self.plots = defaultdict(dict)          # (town, work) -> {(cutout, center): number}
@@ -227,7 +229,7 @@ class Townscape:
         return [n for n, (_, scene) in self.families.items() if scene == "cavern"]
 
     def snowbound(self):
-        return [n for n, (family, _) in self.families.items() if family == "winter"]
+        return [n for n, (family, _) in self.families.items() if family in ("winter", "hearth")]
 
     # Window ---------------------------------------------------------------
 
@@ -387,6 +389,7 @@ class Townscape:
         out.append("\tscope:omni_city_view_site = { if = { limit = { NOT = { has_variable = omni_city_unsettled } } omni_city_forget_spared = yes } }\n")
         out.extend(f"\t{put('lot_'+work, 0)}\n" for work in self.works)
         out.extend(f"\t{put(name, 0)}\n" for name in self.wreckage())
+        out.append(self.scenes.clear())
         for i, (atlas, lots) in enumerate(self.plans.items()):
             test = (f"has_variable = {PREFIX}atlas var:{PREFIX}atlas = {index[atlas]}" if index[atlas]
                     else f"NOT = {{ has_variable = {PREFIX}atlas }}")
@@ -395,6 +398,7 @@ class Townscape:
                 out.append(f"\t\t{put('sea', seas[atlas])}\n")
             out.extend(f"\t\t{put('lot_'+work, self.plots[self.town_of[atlas], work][lot.key, lot.center])}\n"
                        for work, lot in lots.items())
+            out.append(self.scenes.lay_out(atlas))
             out.append("\t}\n")
         for work in self.works:
             if work in SUBURBS:
@@ -463,7 +467,7 @@ class Townscape:
         return ["smoke", "ruin_old_city", *(f"ruin_{work}" for work in RUINED), *(f"char_{work}" for work in CHARRED)]
 
     def variables(self):
-        return ["ruin_name", *self.wreckage(), "town", "sea", "camera_x", "camera_y", "card_right", "god", *life_variables(), *(f"lot_{work}" for work in self.works), *self.ledger.variables()]
+        return ["ruin_name", *self.scenes.variables(), *monuments.VARIABLES, *self.wreckage(), "town", "sea", "camera_x", "camera_y", "card_right", "god", *life_variables(), *(f"lot_{work}" for work in self.works), *self.ledger.variables()]
 
     def localization(self):
         labels = {**self.ledger.localization(), **life_words()}
@@ -477,15 +481,13 @@ class Townscape:
             if work in SUBURBS:
                 labels["work_suburb_tt"] = "#T Suburbs#!\\nThe city has outgrown its walls. New streets appear outside them as the population grows."
             elif work.split("_")[0] in LANDMARKS:
-                key = work.split("_")[0]
-                name, text = LANDMARKS[key]
-                labels[f"work_{key}"] = name
-                labels[f"work_{key}_tt"] = f"#T {name}#!\\n{text}"
-                labels[f"work_{key}_about"] = text
+                pass                                    # monuments.py names these
             elif work not in VISITED:
                 name = loc_name(work)
                 labels[f"work_{work}"] = f"${name}$"
                 labels[f"work_{work}_about"] = BENEFITS[work]
+        labels.update(monuments.localization())
+        labels.update(self.scenes.localization())
         return labels
 
 
