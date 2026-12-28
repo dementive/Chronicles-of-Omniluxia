@@ -103,6 +103,7 @@ omni_equip_var_gen_item_in_category = {
 					prev = { is_target_in_global_variable_list = { name = item_$CAT$ target = PREV } }
 				}
 			}
+			NOT = { omni_ruler_realm_slot_taken = { CAT = $CAT$ } }
 		}
 		add_to_variable_list = { name = equiped_item_list target = var:omni_shop_slot_$SLOT$ }
 		# omni_gen_slot_apply_modifier is the generated ~1,600-item dispatch
@@ -140,15 +141,14 @@ omni_unequip_var_gen_item = {
 }
 
 # Scope-holding entry point. Scope: CHARACTER, with scope:omni_gen_item_pick set.
-# Copies the pick into the shared scratch slot and runs the variable-keyed path.
-# omni_shop_slot_autoequip is scratch only and never survives this effect, so it
-# cannot collide with the numbered shop slots 1-10.
+# Queues the pick; omni_item_dispatch.7 copies it into the shared scratch slot and runs
+# the variable-keyed path. More than 1,600 loot lines lead here, and each used to load
+# its own copy of that path.
 omni_equip_scoped_gen_item = {
 	if = {
 		limit = { exists = scope:omni_gen_item_pick }
-		set_variable = { name = omni_shop_slot_autoequip value = scope:omni_gen_item_pick }
-		omni_equip_var_gen_item = { SLOT = autoequip }
-		remove_variable = omni_shop_slot_autoequip
+		add_to_variable_list = { name = omni_gen_autoequip_queue target = scope:omni_gen_item_pick }
+		trigger_event = { id = omni_item_dispatch.7 }
 	}
 }
 

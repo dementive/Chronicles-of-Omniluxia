@@ -1,8 +1,10 @@
 """Small, unwalled settlements with a single Folk destination."""
 from dataclasses import dataclass, replace
-from math import sin
+from math import hypot
 
-from cultural_atlas import AtlasDrawing, INK, rect, shade
+from cultural_atlas import AtlasDrawing
+from scenery import WOOD
+from sunlit_ink import INK, mix, rect
 from atlas_plots import softened
 from cultural_styles import STYLES, Style
 
@@ -58,7 +60,8 @@ class VillageDrawing(AtlasDrawing):
     def __init__(self, profile):
         self.profile = profile
         super().__init__(profile.style, 94153)
-        self.sites = {"folk": (*profile.hut, 34, 30, 2, -58)}
+        x, y = profile.road[1]
+        self.sites = {"folk": (*profile.hut, 34, 30, 2, -58), "gate": (x-34, y, 29, 22, 0, -52)}
 
     def boundary(self):
         # This footprint keeps landscape scatter out of the house plots.
@@ -67,35 +70,64 @@ class VillageDrawing(AtlasDrawing):
     def street_plan(self):
         return []
 
-    def render(self):
+    def wall_path(self):
+        return []
+
+    def approach(self):
+        return list(self.profile.road)
+
+    def draw_city(self):
+        p, f = self.profile, self.fx
         self.paper_and_landscape()
-        p = self.profile
-        road = softened(p.road)
-        self.line(road, "#b9a482", 14)
-        self.line(road, "#e4cfa5", 11)
+        self.lane(softened(p.road), 11)
+        self.countryside()
         for x, y in p.gardens:
-            self.poly(rect(x, y, 57, 39, .08), shade(self.style.green, 36), "#ac9a76", .8)
-            for dx in range(-23, 25, 8):
-                self.line([(x+dx+1, y-17), (x+dx-1, y+17)], "#9c8f68", .65)
-        if p.style.landscape == "outcrops":
-            for y in (-140, 163):
-                for band in range(7):
-                    self.line([(x, y+band*7+22*sin(x*.012+band*.10)) for x in range(-598, 600, 22)],
-                              "#ad997a", .65)
+            self.fields(x, y, .46)
         for x, y, angle in p.homes:
-            yard = rect(x, y+3, self.rng.uniform(25,34), self.rng.uniform(20,26), angle)
-            self.poly(yard, "#d7c299", "#b6a17e", .6)
-            self.house(x, y, self.rng.uniform(14, 25), self.rng.uniform(10, 15), angle)
+            yard = rect(x, y+3, self.rng.uniform(25, 34), self.rng.uniform(20, 26), angle)
+            self.poly(yard, mix(self.mood.paper, (255, 248, 224), .3))
+            if f.random() < .6:
+                self.fence(yard)
+            self.house(x, y, self.rng.uniform(16, 25), self.rng.uniform(11, 15), angle)
             if self.rng.random() < .55:
-                self.house(x+9, y+9, 7, 6, angle)
+                self.house(x+10, y+10, 8, 7, angle)
+            self.crates(x-9, y+8, f.choice((0, 2, 3)), 1.6)
+            if f.random() < .5:
+                self.person(x+f.uniform(-8, 8), y+11)
+            if f.random() < .4:
+                self.beast(x+f.uniform(-10, 10), y+12, f.uniform(0, 6), .7)
         x, y = p.hut
-        nearest = min(road[1:-1], key=lambda q: (q[0]-x)**2+(q[1]-y)**2)
-        self.line(softened([nearest, (x, nearest[1]*.4+y*.6), (x, y)]), "#c6ae86", 5)
-        self.oval(x, y, 33, 26, "#d1be94", "#867253")
+        nearest = min(p.road[1:-1], key=lambda q: (q[0]-x)**2+(q[1]-y)**2)
+        self.lane(softened([nearest, (x, nearest[1]*.4+y*.6), (x, y)]), 5)
+        self.yard(x, y, 32, 25)
         self.house(x-6, y-3, 26, 21, .12)
         self.house(x+15, y+9, 12, 9, -.18)
-        self.oval(x+11, y-10, 4, 3, "#a38967", INK, 8)
-        if p.style.landscape == "groves":
-            for dx, dy in ((-42, -13), (-26, -40), (15, -34), (37, -26), (37, 22)):
-                self.plant(x+dx, y+dy, 8)
-        return self.image
+        self.block(rect(x+11, y-12, 3, 3, .4), "#a99bd0", 5, .5)
+        self.smoke.append(self.point(x-6, y-3))
+        self.haystack(x-24, y+11)
+        self.crowd(x+2, y+19, 9, 3, 5)
+        for dx, dy in ((-42, -13), (-29, -30), (15, -34), (37, -22)):
+            self.plant(x+dx, y+dy, 8)
+        self.watch_post(*self.sites["gate"][:2])
+        greens = [(px, py+side) for px, py in p.road[2:-2] for side in (-19, 19)]
+        clear = max(greens, key=lambda q: min(hypot(q[0]-hx, q[1]-hy) for hx, hy, *_ in (*p.homes, p.hut, *p.gardens)))
+        self.well_green(*clear, 9)
+
+    def watch_post(self, x, y):
+        """Where strangers are stopped: a lookout, a guard hut and a bar across the road."""
+        self.fixtures.append((x, y, 26))
+        self.square_tower(x-3, y-17, 9, 15, 0, WOOD, True)
+        self.house(x+13, y-16, 14, 9, 0)
+        self.block(rect(x+2, y+10, 3, 3), WOOD, 5, .6)
+        self.lift_line([(x+2, y+10), (x+2, y-9)], 5, 1.2)
+        self.line([(x+2, y+10), (x+2, y-9)], INK, 1.9)
+        self.line([(x+2, y+10), (x+2, y-9)], "#b5432f", 1.1)
+        for dx, dy in ((-5, -5), (-5, 5), (9, -6)):
+            self.person(x+dx, y+dy)
+        self.crates(x+15, y+14, 4, 2.4)
+        self.fence(rect(x+14, y+14, 18, 9))
+
+    def render(self):
+        self.draw_city()
+        self.flights()
+        return self.finish(self.wall)

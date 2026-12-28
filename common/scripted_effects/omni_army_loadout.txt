@@ -49,6 +49,40 @@ omni_army_buy_slot_item = {
 	}
 }
 
+# Character scope. The bag has one place for each kind of thing the realm paid for. Whatever waits there makes way for
+# the next one: it goes to the ruler's own things, which return to the realm when the ruler does not.
+omni_make_bag_room = {
+	if = {
+		limit = { is_ruler = yes country = { is_ai = no has_variable = $CARRYVAR$ } }
+		save_scope_as = omni_room_ruler
+		country = {
+			save_scope_as = omni_room_realm
+			if = {
+				limit = { scope:omni_room_ruler = { NOT = { is_target_in_variable_list = { name = item_list target = scope:omni_room_realm.var:$CARRYVAR$ } } } }
+				scope:omni_room_ruler = { add_to_variable_list = { name = item_list target = scope:omni_room_realm.var:$CARRYVAR$ } }
+			}
+			# The ruler owns the same item already, so the spare is sold at the usual half price.
+			else_if = {
+				limit = { has_variable = $CARRYPRICE$ }
+				add_treasury = { value = var:$CARRYPRICE$ multiply = 0.5 }
+			}
+			remove_variable = $CARRYVAR$
+			if = { limit = { has_variable = $CARRYPRICE$ } remove_variable = $CARRYPRICE$ }
+		}
+	}
+}
+
+# Character scope. The same for var:omni_bag_room_kind, set just before a purchase. No parameters, so it is compiled once.
+omni_make_bag_room_for_purchase = {
+	if = { limit = { var:omni_bag_room_kind = flag:weapon } omni_make_bag_room = { CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon } }
+	else_if = { limit = { var:omni_bag_room_kind = flag:ranged } omni_make_bag_room = { CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged } }
+	else_if = { limit = { var:omni_bag_room_kind = flag:armour } omni_make_bag_room = { CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour } }
+	else_if = { limit = { var:omni_bag_room_kind = flag:shield } omni_make_bag_room = { CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield } }
+	else_if = { limit = { var:omni_bag_room_kind = flag:emblem } omni_make_bag_room = { CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem } }
+	else_if = { limit = { var:omni_bag_room_kind = flag:trinket } omni_make_bag_room = { CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket } }
+	remove_variable = omni_bag_room_kind
+}
+
 omni_army_buy_slot_item_national = {
 	remove_variable = omni_army_purchase_succeeded
 	if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_2 target = var:omni_shop_slot_$SLOT$ } country = { omni_country_can_pay_for_luxury = { PRICE = 130 } } } set_variable = { name = omni_last_purchase_price value = 130 } country = { add_treasury = -130 } set_variable = omni_army_purchase_succeeded }
@@ -62,12 +96,12 @@ omni_army_buy_slot_item_national = {
 	if = {
 		limit = { has_variable = omni_army_purchase_succeeded }
 		save_scope_as = omni_army_buyer
-		if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_shop_slot_$SLOT$ } } country = { set_variable = { name = omni_carried_slot_weapon value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_weapon value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
-		else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_shop_slot_$SLOT$ } } country = { set_variable = { name = omni_carried_slot_ranged value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_ranged value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
-		else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_shop_slot_$SLOT$ } } country = { set_variable = { name = omni_carried_slot_armour value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_armour value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
-		else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_shop_slot_$SLOT$ } } country = { set_variable = { name = omni_carried_slot_shield value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_shield value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
-		else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_shop_slot_$SLOT$ } } country = { set_variable = { name = omni_carried_slot_emblem value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_emblem value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
-		else = { country = { set_variable = { name = omni_carried_slot_trinket value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_trinket value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_shop_slot_$SLOT$ } } set_variable = { name = omni_bag_room_kind value = flag:weapon } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_weapon value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_weapon value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_shop_slot_$SLOT$ } } set_variable = { name = omni_bag_room_kind value = flag:ranged } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_ranged value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_ranged value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_shop_slot_$SLOT$ } } set_variable = { name = omni_bag_room_kind value = flag:armour } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_armour value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_armour value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_shop_slot_$SLOT$ } } set_variable = { name = omni_bag_room_kind value = flag:shield } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_shield value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_shield value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_shop_slot_$SLOT$ } } set_variable = { name = omni_bag_room_kind value = flag:emblem } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_emblem value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_emblem value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
+		else = { set_variable = { name = omni_bag_room_kind value = flag:trinket } omni_make_bag_room_for_purchase = yes country = { set_variable = { name = omni_carried_slot_trinket value = scope:omni_army_buyer.var:omni_shop_slot_$SLOT$ } set_variable = { name = omni_carried_price_trinket value = scope:omni_army_buyer.var:omni_last_purchase_price } } }
 
 		remove_list_variable = { name = omni_item_shop_stock target = var:omni_shop_slot_$SLOT$ }
 		remove_list_variable = { name = omni_item_shop_stock_gen target = var:omni_shop_slot_$SLOT$ }
@@ -107,13 +141,14 @@ omni_army_buy_fixed = {
 				limit = { country = { is_ai = yes } }
 				# Record ownership without firing the separate personal auto-equip event.
 				add_to_variable_list = { name = item_list target = flag:$item_ID$ }
-				country = {
-					set_variable = { name = omni_gen_fx_item value = flag:$item_ID$ }
-					omni_army_replace_slot = { SLOTVAR = omni_army_slot_$CATEGORY$ }
-					remove_variable = omni_gen_fx_item
-				}
+				# This effect is pasted in once per shop item, so the item tables stay out of it:
+				# omni_item_dispatch.6 puts the gear on.
+				country = { set_variable = { name = omni_ai_bought_$CATEGORY$ value = flag:$item_ID$ } }
+				trigger_event = { id = omni_item_dispatch.6 }
 			}
 			else = {
+				set_variable = { name = omni_bag_room_kind value = flag:$CATEGORY$ }
+				omni_make_bag_room_for_purchase = yes
 				country = {
 					set_variable = { name = omni_carried_slot_$CATEGORY$ value = flag:$item_ID$ }
 					set_variable = { name = omni_carried_price_$CATEGORY$ value = $PRICE$ }
@@ -259,6 +294,12 @@ omni_army_clear_all = {
 # an item, then buys it at its tier price only if the treasury allows.
 omni_army_ai_purchase = {
 	if = { limit = { is_ai = yes } omni_purge_leaked_ai_gear = yes }
+	# Saves from before AI rulers kept to one item per slot. Once per country.
+	if = {
+		limit = { is_ai = yes exists = current_ruler NOT = { has_variable = omni_ai_gear_settled } }
+		set_variable = omni_ai_gear_settled
+		current_ruler = { omni_shelve_gear_for_realm_loadout = yes }
+	}
 	if = {
 		limit = { is_ai = yes exists = current_ruler omni_ai_luxury_spendable_treasury >= 130 }
 		if = {
@@ -269,6 +310,35 @@ omni_army_ai_purchase = {
 			random_in_global_list = { variable = item_common_rarity save_scope_as = omni_ai_item_pick }
 		}
 		if = { limit = { exists = scope:omni_ai_item_pick } omni_army_ai_consider_pick = yes }
+	}
+}
+
+# COUNTRY scope. Raises omni_ai_held_score to the ruler's own worn item of a kind. Relics without a price count highest.
+omni_ai_count_worn_gear = {
+	if = {
+		limit = { current_ruler = { omni_category_is_worn = { CAT = $CAT$ } } }
+		save_scope_as = omni_ai_gear_realm
+		current_ruler = {
+			every_in_list = {
+				variable = equiped_item_list
+				prev = {
+					if = {
+						limit = { is_target_in_global_variable_list = { name = item_$CAT$ target = prev } }
+						set_variable = { name = omni_ai_worn_item value = prev }
+					}
+				}
+			}
+			omni_score_gear = { ITEMVAR = omni_ai_worn_item OUT = omni_ai_worn_score }
+			if = { limit = { var:omni_ai_worn_score = 0 } set_variable = { name = omni_ai_worn_score value = 9 } }
+			change_variable = { name = omni_ai_worn_score subtract = scope:omni_ai_gear_realm.var:omni_ai_held_score }
+			if = {
+				limit = { var:omni_ai_worn_score > 0 }
+				save_scope_as = omni_ai_gear_ruler
+				scope:omni_ai_gear_realm = { change_variable = { name = omni_ai_held_score add = scope:omni_ai_gear_ruler.var:omni_ai_worn_score } }
+			}
+			remove_variable = omni_ai_worn_item
+			remove_variable = omni_ai_worn_score
+		}
 	}
 }
 
@@ -284,6 +354,13 @@ omni_army_ai_consider_pick = {
 	else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_army_slot_shield } omni_score_gear = { ITEMVAR = omni_army_slot_shield OUT = omni_ai_held_score } } }
 	else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_personal_slot_emblem } omni_score_gear = { ITEMVAR = omni_personal_slot_emblem OUT = omni_ai_held_score } } }
 	else_if = { limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_ai_pick_item } } if = { limit = { has_variable = omni_personal_slot_trinket } omni_score_gear = { ITEMVAR = omni_personal_slot_trinket OUT = omni_ai_held_score } } }
+	# What the ruler wears of their own fills the slot just as well.
+	if = { limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = weapon } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = weapon_ranged } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = armour } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = shield } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = emblem } }
+	else_if = { limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_ai_pick_item } } omni_ai_count_worn_gear = { CAT = trinket } }
 	# The right side of a comparison cannot be a variable, so compare the difference with 0.
 	change_variable = { name = omni_ai_pick_score subtract = var:omni_ai_held_score }
 	if = { limit = { var:omni_ai_pick_score > 0 } omni_army_ai_try_buy = yes }
@@ -328,12 +405,18 @@ omni_purge_leaked_ai_gear_in = {
 # COUNTRY scope. scope:omni_ai_item_pick set. Pays the pick's tier price if
 # affordable, then equips it. Otherwise does nothing.
 omni_army_ai_try_buy = {
-	if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_2 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 130 } } add_treasury = -130 omni_army_ai_equip_pick = yes }
-	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_3 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 220 } } add_treasury = -220 omni_army_ai_equip_pick = yes }
-	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_4 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 360 } } add_treasury = -360 omni_army_ai_equip_pick = yes }
-	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_5 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 560 } } add_treasury = -560 omni_army_ai_equip_pick = yes }
-	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_6 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 850 } } add_treasury = -850 omni_army_ai_equip_pick = yes }
-	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_7 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 1250 } } add_treasury = -1250 omni_army_ai_equip_pick = yes }
+	if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_2 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 130 } } add_treasury = -130 set_variable = omni_ai_gear_paid }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_3 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 220 } } add_treasury = -220 set_variable = omni_ai_gear_paid }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_4 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 360 } } add_treasury = -360 set_variable = omni_ai_gear_paid }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_5 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 560 } } add_treasury = -560 set_variable = omni_ai_gear_paid }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_6 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 850 } } add_treasury = -850 set_variable = omni_ai_gear_paid }
+	else_if = { limit = { is_target_in_global_variable_list = { name = omni_price_tier_7 target = scope:omni_ai_item_pick } omni_country_can_pay_for_luxury = { PRICE = 1250 } } add_treasury = -1250 set_variable = omni_ai_gear_paid }
+	# One call after the price tiers, not one in each: every call loads the item tables again.
+	if = {
+		limit = { has_variable = omni_ai_gear_paid }
+		remove_variable = omni_ai_gear_paid
+		omni_army_ai_equip_pick = yes
+	}
 }
 
 # COUNTRY scope. Equips scope:omni_ai_item_pick into the correct slot.
@@ -341,11 +424,14 @@ omni_army_ai_equip_pick = {
 	set_variable = { name = omni_gen_fx_item value = scope:omni_ai_item_pick }
 	omni_army_equip_current = yes
 	remove_variable = omni_gen_fx_item
+	# One item per slot: the ruler's own goes into the bag.
+	if = { limit = { exists = current_ruler } current_ruler = { omni_shelve_gear_for_realm_loadout = yes } }
 }
 
 # Character-facing generated gear controls. These use four fixed category
 # variables, keeping the menus compact regardless of the generated item count.
 omni_character_unequip_army_slot = {
+	omni_make_bag_room = { CARRYVAR = $CARRYVAR$ CARRYPRICE = $CARRYPRICE$ }
 	country = {
 		set_variable = { name = omni_gen_fx_item value = var:$SLOTVAR$ }
 		omni_remove_army_item_layers = yes
@@ -374,6 +460,83 @@ omni_character_equip_carried_slot = {
 			if = { limit = { has_local_variable = omni_previous_gear_price } set_variable = { name = $CARRYPRICE$ value = local_var:omni_previous_gear_price } }
 		}
 	}
+}
+
+# One item per slot. A ruler can hold realm gear (the slots above) and personal gear
+# (equiped_item_list) of the same kind, and the two used to stack: both bonuses
+# counted while the Armory showed one of them. The effects below keep one in use.
+
+# CHARACTER scope. Takes the realm item out of $SLOTVAR$ and puts it in the bag. If the
+# bag already holds a realm item of that kind, it joins the ruler's own belongings,
+# which return to the realm when the reign ends. The bonuses come off in
+# omni_item_dispatch.4, so the item tables are compiled once.
+omni_stow_realm_slot = {
+	if = {
+		limit = { is_ruler = yes country = { has_variable = $SLOTVAR$ } }
+		save_scope_as = omni_stow_ruler
+		country = {
+			save_scope_as = omni_stow_realm
+			set_variable = { name = omni_stow_item value = var:$SLOTVAR$ }
+			add_to_variable_list = { name = omni_realm_strip_queue target = var:omni_stow_item }
+			if = {
+				limit = { NOT = { has_variable = $CARRYVAR$ } }
+				set_variable = { name = $CARRYVAR$ value = var:omni_stow_item }
+				if = { limit = { has_variable = $SLOTPRICE$ } set_variable = { name = $CARRYPRICE$ value = var:$SLOTPRICE$ } }
+			}
+			else_if = {
+				limit = { scope:omni_stow_ruler = { NOT = { is_target_in_variable_list = { name = item_list target = scope:omni_stow_realm.var:omni_stow_item } } } }
+				scope:omni_stow_ruler = { add_to_variable_list = { name = item_list target = scope:omni_stow_realm.var:omni_stow_item } }
+			}
+			# The ruler owns the same item already, so the spare is sold at the usual half price.
+			else_if = {
+				limit = { has_variable = $SLOTPRICE$ }
+				add_treasury = { value = var:$SLOTPRICE$ multiply = 0.5 }
+			}
+			remove_variable = $SLOTVAR$
+			if = { limit = { has_variable = $SLOTPRICE$ } remove_variable = $SLOTPRICE$ }
+		}
+		# A resync that is still waiting would put the bonus back on.
+		if = {
+			limit = { is_target_in_variable_list = { name = omni_gen_layer_sync_queue target = scope:omni_stow_realm.var:omni_stow_item } }
+			remove_list_variable = { name = omni_gen_layer_sync_queue target = scope:omni_stow_realm.var:omni_stow_item }
+		}
+		country = { remove_variable = omni_stow_item }
+		trigger_event = { id = omni_item_dispatch.4 }
+	}
+}
+
+# CHARACTER scope. For saves made while the two stacked. Runs when the Armory opens
+# and keeps the item the Armory was showing, which is the personal one.
+omni_settle_ruler_slots = {
+	if = {
+		limit = { is_ruler = yes country = { is_ai = no } }
+		if = { limit = { omni_category_is_worn = { CAT = weapon } } omni_stow_realm_slot = { SLOTVAR = omni_army_slot_weapon SLOTPRICE = omni_army_price_weapon CARRYVAR = omni_carried_slot_weapon CARRYPRICE = omni_carried_price_weapon } }
+		if = { limit = { omni_category_is_worn = { CAT = weapon_ranged } } omni_stow_realm_slot = { SLOTVAR = omni_army_slot_ranged SLOTPRICE = omni_army_price_ranged CARRYVAR = omni_carried_slot_ranged CARRYPRICE = omni_carried_price_ranged } }
+		if = { limit = { omni_category_is_worn = { CAT = shield } } omni_stow_realm_slot = { SLOTVAR = omni_army_slot_shield SLOTPRICE = omni_army_price_shield CARRYVAR = omni_carried_slot_shield CARRYPRICE = omni_carried_price_shield } }
+		if = { limit = { omni_category_is_worn = { CAT = armour } } omni_stow_realm_slot = { SLOTVAR = omni_army_slot_armour SLOTPRICE = omni_army_price_armour CARRYVAR = omni_carried_slot_armour CARRYPRICE = omni_carried_price_armour } }
+		if = { limit = { omni_category_is_worn = { CAT = emblem } } omni_stow_realm_slot = { SLOTVAR = omni_personal_slot_emblem SLOTPRICE = omni_personal_price_emblem CARRYVAR = omni_carried_slot_emblem CARRYPRICE = omni_carried_price_emblem } }
+		if = { limit = { omni_category_is_worn = { CAT = trinket } } omni_stow_realm_slot = { SLOTVAR = omni_personal_slot_trinket SLOTPRICE = omni_personal_price_trinket CARRYVAR = omni_carried_slot_trinket CARRYPRICE = omni_carried_price_trinket } }
+	}
+}
+
+# CHARACTER scope, a new ruler. The realm's gear passes to them, so their own piece of
+# the same kind goes to the bag. Call before omni_army_transfer_loadout.
+omni_shelve_gear_for_realm_loadout = {
+	if = {
+		limit = { is_ruler = yes exists = employer }
+		if = { limit = { country = { has_variable = omni_army_slot_weapon } omni_category_is_worn = { CAT = weapon } } omni_clear_worn_weapon = yes }
+		if = { limit = { country = { has_variable = omni_army_slot_ranged } omni_category_is_worn = { CAT = weapon_ranged } } omni_clear_worn_weapon_ranged = yes }
+		if = { limit = { country = { has_variable = omni_army_slot_shield } omni_category_is_worn = { CAT = shield } } omni_clear_worn_shield = yes }
+		if = { limit = { country = { has_variable = omni_army_slot_armour } omni_category_is_worn = { CAT = armour } } omni_clear_worn_armour = yes }
+		if = { limit = { country = { has_variable = omni_personal_slot_emblem } omni_category_is_worn = { CAT = emblem } } omni_clear_worn_emblem = yes }
+		if = { limit = { country = { has_variable = omni_personal_slot_trinket } omni_category_is_worn = { CAT = trinket } } omni_clear_worn_trinket = yes }
+	}
+}
+
+# CHARACTER scope. Drops any resync still waiting and queues one for the slots as they are now.
+omni_resync_ruler_layers = {
+	clear_variable_list = omni_gen_layer_sync_queue
+	omni_restore_ruler_loadout_layers = yes
 }
 
 # COUNTRY scope. Sells var:omni_gen_fx_item for half its shop tier.

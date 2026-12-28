@@ -3,8 +3,9 @@ from dataclasses import replace
 import json
 import re
 
-from cultural_atlas import AtlasDrawing, SIZE
+from cultural_atlas import AtlasDrawing
 from cultural_styles import STYLES
+from sunlit_ink import SIZE
 
 
 class InlandDrawing(AtlasDrawing):

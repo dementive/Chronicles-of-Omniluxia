@@ -1,0 +1,166 @@
+﻿namespace = omni_sack
+
+# The commander of a captured city chooses which buildings the army pulls down. Opened from warfare.1.
+omni_sack.1 = {
+	type = character_event
+	title = omni_sack.1.t
+	desc = omni_sack.1.desc
+	picture = omni_city_fire_arson
+
+	left_portrait = root
+	goto_location = scope:omni_sack_city
+
+	trigger = {
+		is_alive = yes
+		exists = employer
+		exists = scope:temp_city_scope_warfare_1
+		scope:temp_city_scope_warfare_1 = { omni_sack_has_buildings = yes }
+	}
+
+	immediate = {
+		employer = { save_scope_as = omni_sack_realm }
+		scope:temp_city_scope_warfare_1 = { save_scope_as = omni_sack_city }
+	}
+
+	option = {
+		name = omni_sack.1.civic
+		trigger = { scope:omni_sack_city = { omni_sack_has_civic = yes } }
+		# The gold is counted while the buildings still stand.
+		scope:omni_sack_realm = { add_treasury = omni_sack_civic_value }
+		scope:omni_sack_city = {
+			add_city_fire_effect = yes
+			omni_sack_strip_civic = yes
+			omni_sack_kill = { COUNT = 1 }
+		}
+		hidden_effect = { omni_sack_tell_owner = { KIND = 1 } }
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_trait = arrogant }
+		}
+	}
+	option = {
+		name = omni_sack.1.learned
+		trigger = { scope:omni_sack_city = { omni_sack_has_learned = yes } }
+		# The gold is counted while the buildings still stand.
+		scope:omni_sack_realm = { add_treasury = omni_sack_learned_value }
+		scope:omni_sack_city = {
+			add_city_fire_effect = yes
+			omni_sack_strip_learned = yes
+			omni_sack_kill = { COUNT = 1 }
+		}
+		hidden_effect = { omni_sack_tell_owner = { KIND = 2 } }
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_trait = cruel }
+		}
+	}
+	option = {
+		name = omni_sack.1.trade
+		trigger = { scope:omni_sack_city = { omni_sack_has_trade = yes } }
+		# The gold is counted while the buildings still stand.
+		scope:omni_sack_realm = { add_treasury = omni_sack_trade_value }
+		scope:omni_sack_city = {
+			add_city_fire_effect = yes
+			omni_sack_strip_trade = yes
+			omni_sack_kill = { COUNT = 1 }
+		}
+		hidden_effect = { omni_sack_tell_owner = { KIND = 3 } }
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_trait = gluttonous }
+		}
+	}
+	option = {
+		name = omni_sack.1.walls
+		trigger = { scope:omni_sack_city = { omni_sack_has_walls = yes } }
+		# The gold is counted while the buildings still stand.
+		scope:omni_sack_realm = { add_treasury = omni_sack_walls_value }
+		scope:omni_sack_city = {
+			add_city_fire_effect = yes
+			omni_sack_strip_walls = yes
+			omni_sack_kill = { COUNT = 1 }
+		}
+		hidden_effect = { omni_sack_tell_owner = { KIND = 4 } }
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_trait = brave }
+		}
+	}
+	option = {
+		name = omni_sack.1.all
+		trigger = {
+			scope:omni_sack_city = {
+				OR = {
+					AND = { omni_sack_has_civic = yes omni_sack_has_learned = yes }
+					AND = { omni_sack_has_civic = yes omni_sack_has_trade = yes }
+					AND = { omni_sack_has_civic = yes omni_sack_has_walls = yes }
+					AND = { omni_sack_has_learned = yes omni_sack_has_trade = yes }
+					AND = { omni_sack_has_learned = yes omni_sack_has_walls = yes }
+					AND = { omni_sack_has_trade = yes omni_sack_has_walls = yes }
+				}
+			}
+		}
+		scope:omni_sack_realm = { add_treasury = omni_sack_all_value }
+		scope:omni_sack_city = {
+			add_city_fire_effect = yes
+			omni_sack_strip_civic = yes
+			omni_sack_strip_learned = yes
+			omni_sack_strip_trade = yes
+			omni_sack_strip_walls = yes
+			omni_sack_kill = { COUNT = 4 }
+			add_civilization_value = -5
+			add_province_modifier = { name = utterly_sacked duration = 3650 }
+		}
+		hidden_effect = { omni_sack_tell_owner = { KIND = 5 } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 12 has_trait = cruel }
+			modifier = { add = 8 has_trait = vengeful }
+		}
+	}
+	option = {
+		name = omni_sack.1.enough
+		ai_chance = {
+			base = 20
+			modifier = { add = 30 has_trait = merciful }
+			modifier = { add = 20 has_trait = kindly }
+		}
+	}
+}
+
+# The owner of the city hears what was taken.
+omni_sack.2 = {
+	type = country_event
+	title = omni_sack.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:omni_sack_city = { has_variable = omni_sack_taken var:omni_sack_taken = 1 } }
+				desc = omni_sack.2.civic
+			}
+			triggered_desc = {
+				trigger = { scope:omni_sack_city = { has_variable = omni_sack_taken var:omni_sack_taken = 2 } }
+				desc = omni_sack.2.learned
+			}
+			triggered_desc = {
+				trigger = { scope:omni_sack_city = { has_variable = omni_sack_taken var:omni_sack_taken = 3 } }
+				desc = omni_sack.2.trade
+			}
+			triggered_desc = {
+				trigger = { scope:omni_sack_city = { has_variable = omni_sack_taken var:omni_sack_taken = 4 } }
+				desc = omni_sack.2.walls
+			}
+			triggered_desc = {
+				trigger = { scope:omni_sack_city = { has_variable = omni_sack_taken var:omni_sack_taken = 5 } }
+				desc = omni_sack.2.all
+			}
+			desc = omni_sack.2.trade
+		}
+	}
+	picture = event_burning_street
+
+	left_portrait = current_ruler
+	goto_location = scope:omni_sack_city
+
+	option = { name = omni_sack.2.a }
+}

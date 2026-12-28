@@ -62,6 +62,11 @@ STYLES = (
 )
 
 
+# How far each people's streets lean, in radians. Their public buildings are cut to the same angle.
+STREET_ANGLES = {"gable": -.07, "hip": .06, "leaf": -.09, "step": .04, "steep": .09, "swept": -.06,
+                 "round": .07, "flat": -.05, "barrel": .08, "cap": -.08}
+
+
 @dataclass(frozen=True)
 class Geography:
     style: Style

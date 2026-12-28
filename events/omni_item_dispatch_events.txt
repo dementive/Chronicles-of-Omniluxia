@@ -76,3 +76,130 @@ omni_item_dispatch.3 = {
 
 	option = {}
 }
+
+# Takes the bonuses off realm gear that omni_stow_realm_slot put in the bag. ROOT is
+# the ruler. An item that is back in use by the time this runs keeps one copy.
+omni_item_dispatch.4 = {
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		save_scope_as = omni_strip_ruler
+		country = {
+			save_scope_as = omni_strip_realm
+			if = {
+				limit = { has_variable_list = omni_realm_strip_queue }
+				every_in_list = {
+					variable = omni_realm_strip_queue
+					scope:omni_strip_realm = {
+						set_variable = { name = omni_gen_fx_item value = prev }
+						omni_remove_army_item_layers = yes
+						if = {
+							limit = { omni_country_slots_hold_current_item = yes }
+							omni_apply_army_item_layers = yes
+						}
+						else_if = {
+							limit = {
+								scope:omni_strip_ruler = {
+									is_target_in_variable_list = { name = equiped_item_list target = scope:omni_strip_realm.var:omni_gen_fx_item }
+									NOT = { is_target_in_variable_list = { name = omni_gen_item_dispatch_queue target = scope:omni_strip_realm.var:omni_gen_fx_item } }
+								}
+							}
+							# The ruler wears the same item personally. Clear that copy as well, then put one back.
+							omni_remove_army_item_layers = yes
+							scope:omni_strip_ruler = {
+								add_to_variable_list = { name = omni_gen_item_dispatch_queue target = scope:omni_strip_realm.var:omni_gen_fx_item }
+								trigger_event = { id = omni_item_dispatch.1 }
+							}
+						}
+						remove_variable = omni_gen_fx_item
+					}
+				}
+				clear_variable_list = omni_realm_strip_queue
+			}
+		}
+	}
+
+	option = {}
+}
+
+# Refreshes an open Armory after the reliquary menu. An event of its own, because the
+# game previews an option's effects for its tooltip and the refresh loop cannot be
+# previewed: every hover wrote hundreds of lines to error.log.
+omni_item_dispatch.5 = {
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { exists = country country = { has_variable = omni_armory_open } }
+			country = { omni_armory_refresh_all = yes }
+		}
+	}
+
+	option = {}
+}
+
+# An AI ruler bought fixed combat gear (omni_army_buy_fixed). Puts it in the realm's
+# slot, and the ruler's own piece of the same kind goes to the bag.
+omni_item_dispatch.6 = {
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		country = {
+			if = {
+				limit = { has_variable = omni_ai_bought_weapon }
+				set_variable = { name = omni_gen_fx_item value = var:omni_ai_bought_weapon }
+				omni_army_replace_slot = { SLOTVAR = omni_army_slot_weapon }
+				remove_variable = omni_ai_bought_weapon
+			}
+			if = {
+				limit = { has_variable = omni_ai_bought_ranged }
+				set_variable = { name = omni_gen_fx_item value = var:omni_ai_bought_ranged }
+				omni_army_replace_slot = { SLOTVAR = omni_army_slot_ranged }
+				remove_variable = omni_ai_bought_ranged
+			}
+			if = {
+				limit = { has_variable = omni_ai_bought_armour }
+				set_variable = { name = omni_gen_fx_item value = var:omni_ai_bought_armour }
+				omni_army_replace_slot = { SLOTVAR = omni_army_slot_armour }
+				remove_variable = omni_ai_bought_armour
+			}
+			if = {
+				limit = { has_variable = omni_ai_bought_shield }
+				set_variable = { name = omni_gen_fx_item value = var:omni_ai_bought_shield }
+				omni_army_replace_slot = { SLOTVAR = omni_army_slot_shield }
+				remove_variable = omni_ai_bought_shield
+			}
+			if = { limit = { has_variable = omni_gen_fx_item } remove_variable = omni_gen_fx_item }
+		}
+		omni_shelve_gear_for_realm_loadout = yes
+	}
+
+	option = {}
+}
+
+# Puts on gear that omni_equip_scoped_gen_item queued: adventure loot, monster loot and
+# starting kits.
+omni_item_dispatch.7 = {
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable_list = omni_gen_autoequip_queue }
+			every_in_list = {
+				variable = omni_gen_autoequip_queue
+				prev = {
+					set_variable = { name = omni_shop_slot_autoequip value = prev }
+					omni_equip_var_gen_item = { SLOT = autoequip }
+					remove_variable = omni_shop_slot_autoequip
+				}
+			}
+			clear_variable_list = omni_gen_autoequip_queue
+		}
+	}
+
+	option = {}
+}
