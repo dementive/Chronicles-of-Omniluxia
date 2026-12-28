@@ -472,7 +472,7 @@ def record_panel(schools):
         + text(591, 184, 340, 27, f"{PREFIX}annual", 20, heading=True)
         + text(38, 226, 495, 34, f"{PREFIX}no_course", 18, when=negate(active))
         + text(38, 270, 495, 32, f"{PREFIX}available_after", when=f"And( {negate(active)}, {cooldown} )")
-        + text(38, 330, 495, 26, f"{PREFIX}sessions_continue", when=active)
+        + text(38, 330, 495, 26, f"{PREFIX}sessions_continue", when=f"And( {active}, {negate(ready)} )")
         + text(591, 229, 333, 28, f"{PREFIX}annual_award")
         + text(591, 262, 333, 26, f"{PREFIX}annual_note", 14)
         + text(591, 325, 333, 25, f"{PREFIX}annual_active", when=recurring)
@@ -629,7 +629,7 @@ def localization(schools):
         "available_after": f"Next enrollment: [{CHARACTER}.GetVariableExpiry('omni_studying_magic_cooldown')]",
         "course_progress": f"{percentage} toward graduation",
         "graduation": "100% · Awaiting graduation",
-        "progress_tt": "Study events advance the course. Graduation may be scheduled before the meter fills.",
+        "progress_tt": "Successful lessons advance the course. Setbacks leave progress unchanged. Graduation begins at 100%.",
         "sessions_continue": "Study events continue away from the academy.",
         "annual": "Annual Spell Study",
         "annual_award": "Earn one Spellbook point each year.",
@@ -639,7 +639,7 @@ def localization(schools):
         "annual_start": "Start Annual Study",
         "annual_stop": "Stop Annual Study",
         "annual_stop_tt": "Stop future annual Spellbook point awards. This leaves the formal course active.",
-        "annual_requirements": "The student must be a trained mage and their employer must own a Magic Academy.",
+        "annual_requirements": "Complete a beginner course in a tiered school. Your employer must own a Magic Academy and permit your studies.",
     }
     for family in FAMILIES:
         labels["family_" + family.lower()] = family

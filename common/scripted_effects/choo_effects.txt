@@ -1686,27 +1686,37 @@ char_has_magic = {
 
 # Magic and Racial Effects
 #Magic
-magic_studying_t1_effect = {
-    if = {
-        limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes } }
-        scope:target = {
-            omni_add_study_progress = yes
-            omni_resolve_magic_study_state = yes
-            omni_migrate_legacy_magic = yes
-            # Spells come only from Spellbook points (granted on tier-up). This
-            # used to also hand out two random beginner spells per session from
-            # a fixed cross-school pool, bypassing the Spellbook entirely.
-            omni_finish_capped_magic_study_course = yes
-        }
-    }
-	# A tier-up clears the course flags. Do not queue another event after that:
-	# one enrolment may award at most one school tier.
+# Country scope. NEXT selects the next story phase, independent of credit.
+# A setback keeps the chain alive without adding progress or affinity.
+omni_academy_session = {
 	if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes has_variable = omni_study_graduation_ready } }
-		magic_studying_graduation_effect = yes
+		limit = { omni_academy_lesson_active = yes }
+		scope:target = {
+			omni_finish_capped_magic_study_course = yes
+			if = {
+				limit = { omni_has_active_magic_study_course = yes }
+				omni_refresh_study_timer = yes
+				if = {
+					limit = { always = $ADVANCE$ }
+					omni_migrate_legacy_magic_spells = yes
+					omni_resolve_magic_study_state = yes
+					omni_add_study_progress = yes
+				}
+			}
+		}
+		# The AI may already have been awarded its tier and left the course.
+		if = {
+			limit = { scope:target = { has_variable = omni_study_graduation_ready } }
+			magic_studying_graduation_effect = yes
+		}
+		else_if = {
+			limit = { scope:target = { omni_has_active_magic_study_course = yes } }
+			$NEXT$ = yes
+		}
 	}
-	else_if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes } }
+}
+
+magic_studying_t1_effect = {
 		random_list = {
         5 = {
             if = {
@@ -1827,26 +1837,9 @@ magic_studying_t1_effect = {
             }
         }
 		}
-	}
 }
 
 magic_studying_t2_effect = {
-    if = {
-        limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes } }
-        scope:target = {
-            omni_add_study_progress = yes
-            omni_resolve_magic_study_state = yes
-            omni_migrate_legacy_magic = yes
-            omni_finish_capped_magic_study_course = yes
-        }
-    }
-	# Preserve the narrative chain only while the course is still active.
-	if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes has_variable = omni_study_graduation_ready } }
-		magic_studying_graduation_effect = yes
-	}
-	else_if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes } }
 		if = {
         limit = {
             scope:target = {
@@ -2156,26 +2149,9 @@ magic_studying_t2_effect = {
 	        }
 	    }
 		}
-	}
 }
 
 magic_studying_t3_effect = {
-    if = {
-        limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes } }
-        scope:target = {
-            omni_add_study_progress = yes
-            omni_resolve_magic_study_state = yes
-            omni_migrate_legacy_magic = yes
-            omni_finish_capped_magic_study_course = yes
-        }
-    }
-	# Preserve the narrative chain only while the course is still active.
-	if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes has_variable = omni_study_graduation_ready } }
-		magic_studying_graduation_effect = yes
-	}
-	else_if = {
-		limit = { scope:target = { employer = root omni_can_learn_academy_magic = yes omni_has_active_magic_study_course = yes } }
 		random_list = {
         5 = {
             if = {
@@ -2372,515 +2348,146 @@ magic_studying_t3_effect = {
             }
         }
 		}
-	}
 }
 
+# The last successful lesson opens the ceremony immediately.
 magic_studying_graduation_effect = {
-    IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_diviner_var
-                    NOT = { has_variable = diviner_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.27
-            days = { 30 180 }
-        }
+    if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = diviner STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.27 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_hierophant_var
-                    NOT = { has_variable = hierophant_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.28
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = hierophant STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.28 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_necromancer_var
-                    NOT = { has_variable = necromancer_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.29
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = necromancer STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.29 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_warlock_var
-                    NOT = { has_variable = warlock_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.30
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = warlock STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.30 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_druid_var
-                    NOT = { has_variable = druid_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.31
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = druid STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.31 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_elementalist_var
-                    NOT = { has_variable = elementalist_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.32
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = elementalist STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.32 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_illusionist_var
-                    NOT = { has_variable = illusionist_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.33
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = illusionist STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.33 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_cleric_var
-                    NOT = { has_variable = cleric_t2_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.34
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = cleric STAGE = omni_academy_beginner } }
+        trigger_event = { id = me_magic_studying.34 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_diviner_var
-                    has_variable = diviner_t2_unlocked_var
-                    NOT = { has_variable = diviner_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.35
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = diviner STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.35 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_hierophant_var
-                    has_variable = hierophant_t2_unlocked_var
-                    NOT = { has_variable = hierophant_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.36
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = hierophant STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.36 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_necromancer_var
-                    has_variable = necromancer_t2_unlocked_var
-                    NOT = { has_variable = necromancer_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.37
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = necromancer STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.37 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_warlock_var
-                    has_variable = warlock_t2_unlocked_var
-                    NOT = { has_variable = warlock_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.38
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = warlock STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.38 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_druid_var
-                    has_variable = druid_t2_unlocked_var
-                    NOT = { has_variable = druid_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.39
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = druid STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.39 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_elementalist_var
-                    has_variable = elementalist_t2_unlocked_var
-                    NOT = { has_variable = elementalist_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.40
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = elementalist STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.40 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_illusionist_var
-                    has_variable = illusionist_t2_unlocked_var
-                    NOT = { has_variable = illusionist_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.41
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = illusionist STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.41 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_cleric_var
-                    has_variable = cleric_t2_unlocked_var
-                    NOT = { has_variable = cleric_t3_unlocked_var }
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.42
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = cleric STAGE = omni_academy_intermediate } }
+        trigger_event = { id = me_magic_studying.42 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_diviner_var
-                    has_variable = diviner_t2_unlocked_var
-                    has_variable = diviner_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.43
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = diviner STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.43 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_hierophant_var
-                    has_variable = hierophant_t2_unlocked_var
-                    has_variable = hierophant_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.44
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = hierophant STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.44 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_necromancer_var
-                    has_variable = necromancer_t2_unlocked_var
-                    has_variable = necromancer_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.45
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = necromancer STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.45 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_warlock_var
-                    has_variable = warlock_t2_unlocked_var
-                    has_variable = warlock_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.46
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = warlock STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.46 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_druid_var
-                    has_variable = druid_t2_unlocked_var
-                    has_variable = druid_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.47
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = druid STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.47 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_elementalist_var
-                    has_variable = elementalist_t2_unlocked_var
-                    has_variable = elementalist_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.48
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = elementalist STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.48 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_illusionist_var
-                    has_variable = illusionist_t2_unlocked_var
-                    has_variable = illusionist_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.49
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = illusionist STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.49 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                AND = {
-                    has_variable = omni_studying_cleric_var
-                        has_variable = cleric_t2_unlocked_var
-                        has_variable = cleric_t3_unlocked_var
-                }
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.50
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = cleric STAGE = omni_academy_mastery } }
+        trigger_event = { id = me_magic_studying.50 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_magonis_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.51
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = magonis STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.51 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_taanka_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.52
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = taanka STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.52 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_dragonscale_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.53
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = dragonscale STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.53 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_helluvian_holy_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.54
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = helluvian_holy STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.54 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_charm_magic_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.55
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = charm_magic STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.55 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_silver_dwarf_magic_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.56
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = silver_dwarf_magic STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.56 }
     }
-    ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_palpan_curse_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.57
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = palpan_curse STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.57 }
     }
-     ELSE_IF = {
-        limit = {
-            scope:target = {
-                has_variable = omni_studying_soul_magic_var
-            }
-        }
-        trigger_event = {
-            id = me_magic_studying.58
-            days = { 30 180 }
-        }
+    else_if = {
+        limit = { omni_academy_can_graduate = { SCHOOL = soul_magic STAGE = omni_academy_special } }
+        trigger_event = { id = me_magic_studying.58 }
     }
 }
 
-# ---------------------------------------------------------------------------
-# Resolves scope:target for the magic study event chain.
-#
-# BUG (fixed): this used to be an unconditional random_character roll over every
-# character in the country carrying ANY omni_studying_*_var. Those vars are only
-# cleared on a few graduation branches, so a country accumulates study flags
-# permanently - including on dead characters, which have no is_alive filter here.
-# Every event in a study chain therefore re-rolled a DIFFERENT target, so the
-# +progress from each session was scattered one point at a time across a growing
-# pool and no single character ever accumulated RANK_THRESHOLD (40).
-#
-# This is why raising the enrolment rate made things WORSE: more enrolments meant
-# a bigger dilution pool, so fewer characters ever ranked up.
-#
-# The enroller now saves scope:omni_study_target and we honour it. The random
-# roll survives only as a fallback for legacy chains already in flight in an
-# existing save, and is now restricted to living, employed characters.
-# ---------------------------------------------------------------------------
+# Event triggers already validate the enrolled student. Legacy events with
+# only scope:target keep that student. Never substitute a random classmate.
 check_mage_effect = {
 	if = {
-		limit = {
-			exists = scope:omni_study_target
-			scope:omni_study_target = { is_alive = yes }
-		}
+		limit = { exists = scope:omni_study_target }
 		scope:omni_study_target = { save_scope_as = target }
-	}
-	else_if = {
-		limit = {
-			NOR = {
-				AND = {
-					exists = scope:target
-					scope:target = {
-						is_alive = yes
-						employer = root
-					}
-				}
-			}
-		}
-		random_character = {
-			limit = {
-				is_alive = yes
-				employer = root
-				OR = {
-					has_variable = omni_studying_diviner_var
-					has_variable = omni_studying_hierophant_var
-					has_variable = omni_studying_warlock_var
-					has_variable = omni_studying_necromancer_var
-					has_variable = omni_studying_druid_var
-					has_variable = omni_studying_elementalist_var
-					has_variable = omni_studying_cleric_var
-					has_variable = omni_studying_illusionist_var
-					has_variable = omni_studying_magonis_var
-					has_variable = omni_studying_taanka_var
-					has_variable = omni_studying_dragonscale_var
-					has_variable = omni_studying_silver_dwarf_magic_var
-					has_variable = omni_studying_palpan_curse_var
-					has_variable = omni_studying_helluvian_holy_var
-					has_variable = omni_studying_charm_magic_var
-					has_variable = omni_studying_soul_magic_var
-				}
-			}
-			save_scope_as = target
-		}
 	}
 }
 
