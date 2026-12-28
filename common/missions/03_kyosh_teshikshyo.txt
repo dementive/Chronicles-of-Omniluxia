@@ -99,6 +99,7 @@
 
         allow = {
             num_of_ships >= 10
+            manpower >= 3
             treasury >= 75
         }
 
@@ -107,7 +108,7 @@
             add_treasury = -75
             create_unit = {
                 navy = no
-                name = "Yokoshkyo Cap-Guard"
+                name = omni_nw_unit_yokoshkyo_cap_guard
                 location = root.capital_scope
                 set_as_commander = scope:mui_captain
                 hidden_effect = {
@@ -136,6 +137,7 @@
         }
 
         allow = {
+            treasury >= 75
             capital_scope = {
                 OR = {
                     has_building = workshop_building
@@ -143,9 +145,14 @@
                 }
                 has_no_ongoing_construction = yes
             }
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { civilization_value >= 14 }
+            }
         }
 
         on_completion = {
+            add_treasury = -75
             capital_scope = {
                 add_permanent_province_modifier = {
                     name = mui_spore_dyeworks_mod
@@ -305,14 +312,19 @@
         ai_chance = { factor = 10 }
 
         allow = {
-            treasury >= 225
-            capital_scope = {
-                civilization_value >= 22
+            treasury >= 160
+            capital_scope = { civilization_value >= 22 }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_nw_need_glass_tt
+                    omni_nw_has_trade_good = { GOOD = glass }
+                }
             }
         }
 
         on_completion = {
-            add_treasury = -225
+            add_treasury = -160
             create_country_treasure = {
                 key = "treasure_mui_spore_lantern"
                 icon = "cr_treasure_lamp_of_diogenes_01"
@@ -337,9 +349,11 @@
         }
 
         allow = {
+            treasury >= 200
+            political_influence >= 30
             capital_scope = {
                 has_building = forum_building
-                has_building = temple_building
+                num_of_nobles >= 3
                 has_no_ongoing_construction = yes
             }
             trigger_if = {
@@ -352,6 +366,8 @@
         }
 
         on_completion = {
+            add_treasury = -200
+            add_political_influence = -30
             capital_scope = {
                 add_permanent_province_modifier = {
                     name = mui_great_caphall_mod
@@ -591,6 +607,36 @@
         on_completion = {
             add_treasury = -80
             trigger_event = me_mui.24
+        }
+    }
+
+    # Elderwort of Krudrak: asks a player for the trade good decision (decisions/omni_trade_good_decisions.txt); the AI cannot take it
+    03_mui_task_19 = {
+        icon = "task_economical"
+        requires = { 03_mui_task_5 }
+        duration = 30
+        ai_chance = { factor = 5 }
+
+        highlight = { scope:province = { province_id = 4862 } }
+
+        allow = {
+            owns_or_subject_owns = 4862
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = mui_home_good_tt
+                    has_variable = omni_tgd_krudrak_silphium_var
+                }
+            }
+        }
+
+        on_completion = {
+            p:4862 = {
+                add_permanent_province_modifier = { name = mui_persuaded_beds_mod duration = -1 }
+                create_state_pop = citizen
+                create_state_pop = freemen
+            }
+            trigger_event = me_mui.25
         }
     }
 }
