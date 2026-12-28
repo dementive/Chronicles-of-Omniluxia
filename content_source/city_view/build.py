@@ -32,8 +32,9 @@ from village_atlas import VILLAGES, VillageDrawing
 from lots import PX, Lot, Survey, plan_lots, plan_village
 from sunlit_ink import SCALE
 from wonder_sites import CAPITAL_WONDERS, WONDER_SITES
-from city_life import deity_pictures, shared_effects
-from townscape import CAMERA, NEAR, SHEET, VISIT_IDS, WORKS_DIR, Townscape, look_at, paint_all_ruins, paint_works, share
+from city_life import CARD, deity_pictures, person, shared_effects
+from townscape import (CAMERA, NEAR, SHEET, VISIT_IDS, WORKS_DIR, Townscape, cream_plate, look_at, paint_all_ruins, paint_works,
+                       plate_type, share)
 from ruins import OLD_CITY, RUINED, memory
 from weather import paint_weather
 from scenes import HELD, MOURNING, SIEGE, Scenes, paint_scenes, read_grounds, survey, write_grounds
@@ -77,6 +78,9 @@ FLIGHT = 0.7                    # seconds to fly between two views
 ZOOMS = (("", None, 1.0), ("_far", 1, 0.65), ("_close", 2, 1.4))
 GLOWS = {"gate": (56, 50), "folk": (48, 44), "library": (72, 62), "wonder": (96, 82)}     # paces, for places painted into a map
 WINDOW_HEIGHT = 738
+FACE = 12, 640, 60, 90          # the visitor's portrait, standing over the corner of the map
+FOOT = 226                      # where footer text begins, right of the portrait and the City Map button
+ENTER = 702                     # the button that enters a place
 HEADING_GOLD = "0.80 0.68 0.44 1"
 BODY_IVORY = "0.87 0.82 0.71 1"
 PREFIX = "omni_city_view_"
@@ -164,6 +168,33 @@ def footer_assets():
         image.save(ROOT / TEXTURE_DIR / f"footer_{role}.dds")
 
 
+def control_assets():
+    """Name plates for the close-up, and the pictures on the two buttons beside the zoom."""
+    folder = ROOT / TEXTURE_DIR
+    cream_plate((64, 64), 0).save(folder / "name_plate.dds")
+    with Image.open(folder / "footer_primary.dds") as footer:
+        footer.convert("RGBA").crop((0, 0, 200, 200)).save(folder / "name_plate_visit.dds")
+    big, gold = 8, (250, 219, 150, 255)
+    def picture_of(draw_it, name):
+        image = Image.new("RGBA", (24*big, 24*big), (*gold[:3], 0))
+        draw_it(ImageDraw.Draw(image), lambda *numbers: tuple(round(n*big) for n in numbers))
+        image.resize((24, 24), Image.Resampling.LANCZOS).save(folder / f"{name}.dds")
+    def whole_map(draw, at):                        # four corners around a small city
+        for x, sx in ((2, 1), (22, -1)):
+            for y, sy in ((3, 1), (21, -1)):
+                draw.line([at(x+sx*6, y), at(x, y), at(x, y+sy*6)], fill=gold, width=2*big, joint="curve")
+        draw.rectangle((*at(8.5, 9), *at(15.5, 15)), fill=gold)
+    def name_tag(draw, at):
+        draw.rounded_rectangle((*at(2, 6), *at(22, 18)), radius=2*big, outline=gold, width=2*big)
+        draw.line([at(6, 12), at(18, 12)], fill=gold, width=2*big)
+    def no_name_tag(draw, at):
+        name_tag(draw, at)
+        draw.line([at(4, 22), at(20, 2)], fill=(120, 40, 32, 255), width=5*big)
+        draw.line([at(4, 22), at(20, 2)], fill=gold, width=2*big)
+    for draw_it, name in ((whole_map, "control_reset"), (name_tag, "control_names_on"), (no_name_tag, "control_names_off")):
+        picture_of(draw_it, name)
+
+
 def wonder_card_asset():
     """Parchment nameplate behind wonder names, and the same plate lit for the pointer."""
     image = Image.new("RGBA", (128, 64))
@@ -223,6 +254,9 @@ def atlas_assets(key, base):
             folder / f"{key}_{name}.dds", pixel_format="DXT1")
 
 
+SITE = f"Player.MakeScope.GetVariable('{PREFIX}territory').GetProvince"
+
+
 def variable(name):
     return f"Player.MakeScope.Var('{PREFIX}{name}')"
 
@@ -270,12 +304,13 @@ def execute(action):
     return f"GetScriptedGui('{PREFIX}{action}').Execute( {ROOT_CONTEXT} )"
 
 
-def action_button(x, y, width, action, text, tooltip, valid=None, *, primary=False):
+def action_button(x, y, width, action, text, tooltip, valid=None, *, primary=False, shortcut=""):
     enabled = f'\n\t\t\tenabled = "[{valid}]"' if valid else ""
     role = "primary" if primary else "secondary"
+    key = f' shortcut = "{shortcut}"' if shortcut else ""
     return f'''		city_atlas_footer_{role} = {{
 			position = {{ {x} {y} }} size = {{ {width} 38 }}
-			blockoverride "Execute" {{ onclick = "[{execute(action)}]" }}{enabled}
+			blockoverride "Execute" {{ onclick = "[{execute(action)}]"{key} }}{enabled}
 			blockoverride "Hint" {{ tooltip = "{tooltip}" }}
 			blockoverride "Label" {{ text = "{text}" }}
 		}}
@@ -342,7 +377,17 @@ def painted_places(index, sheet):
         spots.append(("wonder", sheet.wonder_at, has("wonder")))
     for work, (x, y), present in spots:
         rx, ry = GLOWS[work]
-        out.append(f'''		city_near_{work} = {{ position = {share((x-rx)*NEAR, (y-ry)*NEAR)} size = {share(rx*2*NEAR, ry*2*NEAR)} framesize = {{ 128 128 }} texture = "{TEXTURE_DIR}/glow.dds" visible = "[And( {chosen(index)}, {present} )]" }}
+        bare = ' blockoverride "Plate" { }' if work in ("library", "folk") else ""
+        out.append(f'''		city_near_{work} = {{ position = {share((x-rx)*NEAR, (y-ry)*NEAR)} size = {share(rx*2*NEAR, ry*2*NEAR)} framesize = {{ 128 128 }} texture = "{TEXTURE_DIR}/glow.dds" visible = "[And( {chosen(index)}, {present} )]"{bare} }}
+''')
+        if work == "wonder":
+            wx, wy, ww, wh = sheet.wonder
+            spot, plate, size = (wx, wy+wh/2), "wonder", f" size = {{ {round(ww/PX)} 24 }}"
+            name = f"{PREFIX}wonder_caption_{sheet.key}"
+        else:
+            spot, plate, size = (x, y-52+12*PX), work, ""
+            name = PREFIX+("watch_post" if work == "gate" and sheet.key.startswith("village") else work)
+        out.append(f'''		city_plate_{plate} = {{ position = {share(spot[0]*NEAR, spot[1]*NEAR)}{size} visible = "[And( {chosen(index)}, {present} )]" blockoverride "Name" {{ text = "{name}" }} }}
 ''')
     gx, gy = sheet.painted["gate"]
     out.append(f'\t\tcity_gate_banner = {{ position = {share(gx*NEAR-32, gy*NEAR-40)} size = {share(64, 64)} visible = "[And( {chosen(index)}, {equals("scene", HELD)} )]" }}\n')
@@ -400,7 +445,7 @@ def arena_controls():
                              PREFIX + name + "_tt", f"GetScriptedGui('{PREFIX}{name}').IsValid( {ROOT_CONTEXT} )",
                              primary=action != "cancel")
 
-    buttons = "".join(control(action, 224 + i * 148, 140)
+    buttons = "".join(control(action, FOOT + i * 146, 140)
                       for i, action in enumerate(("duel", "watch", "joust", "race", "tournament")))
     lobbies = (
         ("omni_arena_lobby", f"Or( {equals('arena_setup', 1)}, {equals('arena_setup', 2)} )"),
@@ -444,16 +489,26 @@ def arena_controls():
 '''
 
 
+def city_line(x, y, width, extra=""):
+    """People, civilization and building slots: what a card about one building cannot say."""
+    return (f'\t\ttextbox = {{ datacontext = "[{SITE}]" position = {{ {x} {y} }} size = {{ {width} 20 }} using = BaseFontM fontsize = 14 '
+            f'fontsize_min = 10 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}city_line" tooltip = "{PREFIX}city_line_tt"{extra} }}\n')
+
+
 def district_panel(district, town):
     label = PREFIX + district.key
-    enter = arena_controls() if district.key == "arena" else action_button(702, 684, 254, "enter_" + district.key,
+    enter = arena_controls() if district.key == "arena" else action_button(ENTER, 684, 254, "enter_" + district.key,
                           PREFIX + "enter_" + district.key, label + "_tt",
                           equals(district.key, 1), primary=True)
     names = [(label, "")]
     if district.key == "gate":                  # a village has guards on the road instead
         names = [(label, f' visible = "[Not( {in_village()} )]"'), (PREFIX + "watch_post", f' visible = "[{in_village()}]"')]
+    # A place with a card is named there, so its footer describes the city instead. The arena's buttons need the room.
+    arena_shut = f' visible = "[Not( {equals("arena", 1)} )]"' if district.key == "arena" else ""
+    if district.key in town.ledger.works:
+        names = []
     shut = "" if district.key != "market" else f'''		textbox = {{
-			position = {{ 160 702 }} size = {{ 530 34 }}
+			position = {{ {FOOT} 702 }} size = {{ {ENTER-FOOT-12} 34 }}
 			multiline = yes
 			using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
 			visible = "[{equals(district.key, 3)}]"
@@ -461,7 +516,7 @@ def district_panel(district, town):
 		}}
 '''
     open_copy = "" if district.key == "arena" else f'''		textbox = {{
-			position = {{ 160 702 }} size = {{ 530 34 }}
+			position = {{ {FOOT} 702 }} size = {{ {ENTER-FOOT-12} 34 }}
 			multiline = yes
 			using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
 			visible = "[{equals(district.key, 1)}]"
@@ -469,19 +524,19 @@ def district_panel(district, town):
 		}}
 '''
     details = "".join(f'''		textbox = {{
-			position = {{ 160 683 }} size = {{ 530 20 }}
+			position = {{ {FOOT} 683 }} size = {{ {ENTER-FOOT-12} 20 }}
 			using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter
 			text = "{name}"{shown} alwaystransparent = yes
 		}}
-''' for name, shown in names) + hear(PLACE_SOUNDS[district.key]) + open_copy + f'''		textbox = {{
-			position = {{ 160 702 }} size = {{ 530 34 }}
+''' for name, shown in names) + (city_line(FOOT, 683, ENTER-FOOT-12, arena_shut) if district.key in town.ledger.works else "") + hear(PLACE_SOUNDS[district.key]) + open_copy + f'''		textbox = {{
+			position = {{ {FOOT} 702 }} size = {{ {ENTER-FOOT-12} 34 }}
 			multiline = yes
 			using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
 			visible = "[{equals(district.key, 2)}]"
 			text = "{label}_restricted" alwaystransparent = yes
 		}}
 		textbox = {{
-			position = {{ 160 702 }} size = {{ 530 34 }}
+			position = {{ {FOOT} 702 }} size = {{ {ENTER-FOOT-12} 34 }}
 			multiline = yes
 			using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
 			visible = "[Not( {has(district.key)} )]"
@@ -543,16 +598,21 @@ def closeup(sheets, town):
     grow = stops("size", (MAP_WIDTH, MAP_HEIGHT), lambda value, scale: [
         (0, level(value), (round(wide*scale), round(high*scale)))])
     room_wide, room_high = (round(side*max(scale for *_, scale in ZOOMS)) for side in SHEET)
+    # Left to right along the bottom, where no card can cover them: names, whole city, out, in.
     buttons = "".join(f'''				city_atlas_button = {{
-					position = {{ {MAP_WIDTH-52} {y} }} size = {{ 40 40 }}
+					position = {{ {MAP_WIDTH-52-44*slot} {MAP_HEIGHT-52} }} size = {{ 40 40 }}
 					enabled = "[GetScriptedGui('{PREFIX}{name}').IsValid( {ROOT_CONTEXT} )]"
 					blockoverride "Execute" {{ onclick = "[{execute(name)}]" }}
-					blockoverride "Hint" {{ tooltip = "{hint}" }}
+					blockoverride "Hint" {{ tooltip = "{PREFIX}{hint}_tt" }}
 					blockoverride "FooterTypography" {{ fontsize = 24 }}
-					blockoverride "Label" {{ text = "{sign}" }}
+					blockoverride "Label" {{ {sign} }}
 				}}
-''' for name, sign, hint, y in (("zoom_in", "+", "Zoom in", MAP_HEIGHT-96),
-                                             ("zoom_out", "-", "Zoom out", MAP_HEIGHT-52)))
+''' for name, sign, hint, slot in (("zoom_in", 'text = "+"', "zoom_in", 0), ("zoom_out", 'text = "-"', "zoom_out", 1),
+                                    ("overview", "", "overview", 2), ("names", "", "names", 3)))
+    symbol = lambda art, slot, visible="": (f'\t\t\t\ticon = {{ position = {{ {MAP_WIDTH-44-44*slot} {MAP_HEIGHT-44} }} size = {{ 24 24 }} '
+                                            f'texture = "{TEXTURE_DIR}/control_{art}.dds"{visible} alwaystransparent = yes }}\n')
+    buttons += (symbol("reset", 2) + symbol("names_on", 3, f' visible = "[Not( {has("names_off")} )]"')
+                + symbol("names_off", 3, f' visible = "[{has("names_off")}]"'))
     keys = [sheet.key for sheet in sheets]
     contents = (base_maps(keys, "near", ("100%", "100%")) + ground()
                 + "".join(painted_places(i, sheet) for i, sheet in enumerate(sheets)) + town.scenes.layer(equals, share, near=True)
@@ -629,8 +689,8 @@ def shrine_panel():
 			}}
 		}}
 '''
-    footer = indent(words((160, 683, 530, 20), PREFIX + "shrine", 17, HEADING_GOLD, "HeaderFont")
-                    + words((160, 704, 530, 24), PREFIX + "shrine_about", 13, BODY_IVORY), "\t\t")
+    footer = indent(words((FOOT, 683, ENTER-FOOT-12, 20), PREFIX + "shrine", 17, HEADING_GOLD, "HeaderFont")
+                    + words((FOOT, 704, ENTER-FOOT-12, 24), PREFIX + "shrine_about", 13, BODY_IVORY), "\t\t")
     religion = f'''		city_atlas_footer_primary = {{
 			position = {{ 702 684 }} size = {{ 254 38 }}
 			blockoverride "Execute" {{
@@ -694,7 +754,7 @@ def wonder_panel(town):
 					}}
 				}}
 			}}
-			{label(160, 683, 780, 20, 17, HEADING_GOLD, PREFIX+"wonder", "HeaderFont", "align = left|vcenter")}			{label(160, 704, 780, 24, 13, BODY_IVORY, PREFIX+"wonder_about", "BaseFontM", "align = left|vcenter")}		}}
+			{label(FOOT, 683, 956-FOOT, 20, 17, HEADING_GOLD, PREFIX+"wonder", "HeaderFont", "align = left|vcenter")}			{label(FOOT, 704, 956-FOOT, 24, 13, BODY_IVORY, PREFIX+"wonder_about", "BaseFontM", "align = left|vcenter")}		}}
 '''
 
 
@@ -702,30 +762,30 @@ def stroll_panel(town):
     """The footer while looking around with no place chosen."""
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }} visible = "[{equals('focus', town.stroll)}]" alwaystransparent = yes
-			textbox = {{ position = {{ 160 683 }} size = {{ 780 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{PREFIX}stroll" alwaystransparent = yes }}
-			textbox = {{ position = {{ 160 704 }} size = {{ 780 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}stroll_about" alwaystransparent = yes }}
+			textbox = {{ position = {{ {FOOT} 683 }} size = {{ {956-FOOT} 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{PREFIX}stroll" alwaystransparent = yes }}
+			textbox = {{ position = {{ {FOOT} 704 }} size = {{ {956-FOOT} 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}stroll_about" alwaystransparent = yes }}
 		}}
 '''
 
 
 def ruin_panel(town):
     """The card for whatever burned: its name, and what can still be done about it."""
-    names = "".join(f'''			textbox = {{ position = {{ 12 8 }} size = {{ 228 24 }} using = HeaderFont fontsize = 21 fontsize_min = 14 fontcolor = {{ 0.86 0.80 0.72 1 }} align = left|vcenter text = "{PREFIX}ruin_{work}" visible = "[{equals('ruin_name', i)}]" alwaystransparent = yes }}
+    names = "".join(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 14 fontcolor = {{ 0.86 0.80 0.72 1 }} align = left|vcenter text = "{PREFIX}ruin_{work}" visible = "[{equals('ruin_name', i)}]" alwaystransparent = yes }}
 ''' for i, work in enumerate((*RUINED, "old_city"), 1))
     old = equals("ruin_name", len(RUINED)+1)
-    body = "".join(f'''			textbox = {{ position = {{ 12 {y} }} size = {{ 228 {h} }} multiline = yes using = BaseFontM fontsize = 14 fontcolor = {{ {color} }} align = left|top text = "{PREFIX}{key}" visible = "[{test}]" alwaystransparent = yes }}
+    body = "".join(f'''			textbox = {{ position = {{ 12 {y} }} size = {{ {CARD-24} {h} }} multiline = yes using = BaseFontM fontsize = 14 fontcolor = {{ {color} }} align = left|top text = "{PREFIX}{key}" visible = "[{test}]" alwaystransparent = yes }}
 ''' for y, h, color, key, test in ((52, 56, BODY_IVORY, "ruins_text", f"Not( {old} )"), (52, 56, BODY_IVORY, "old_city_text", old),
                                       (110, 20, "0.95 0.62 0.36 1", "ruins_warm", equals("smoke", 1))))
     card = f'''		widget = {{
-			position = {{ 20 63 }} size = {{ 252 136 }}
+			position = {{ 20 63 }} size = {{ {CARD} 136 }}
 			icon = {{ size = {{ 100% 100% }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
-{names}			textbox = {{ position = {{ 12 31 }} size = {{ 228 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.92 0.42 0.32 1 }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
+{names}			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.92 0.42 0.32 1 }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
 {body}		}}
 '''
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }} visible = "[{equals('focus', town.rubble)}]" alwaystransparent = yes
-{indent(hear("war"), chr(9))}{indent(card_side(card), chr(9))}			textbox = {{ position = {{ 160 683 }} size = {{ 780 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
-			textbox = {{ position = {{ 160 704 }} size = {{ 780 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}stroll_about" alwaystransparent = yes }}
+{indent(hear("war"), chr(9))}{indent(card_side(card), chr(9))}			textbox = {{ position = {{ {FOOT} 683 }} size = {{ {956-FOOT} 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
+			textbox = {{ position = {{ {FOOT} 704 }} size = {{ {956-FOOT} 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}stroll_about" alwaystransparent = yes }}
 		}}
 '''
 
@@ -734,9 +794,9 @@ def card_side(cards):
     """Cards stand at the left, or at the right when they would cover the place they describe."""
     return f'''		flowcontainer = {{
 			ignoreinvisible = yes
-			widget = {{ size = {{ {MAP_WIDTH-276} 1 }} visible = "[{equals('card_right', 1)}]" }}
+			widget = {{ size = {{ {MAP_WIDTH-CARD-24} 1 }} visible = "[{equals('card_right', 1)}]" }}
 			widget = {{
-				size = {{ 276 {MAP_Y+MAP_HEIGHT} }}
+				size = {{ {CARD+24} {MAP_Y+MAP_HEIGHT} }}
 {indent(cards, chr(9)*2)}			}}
 		}}
 ''' if cards else ""
@@ -753,18 +813,17 @@ def plain_panel(work, town):
     else:
         about = PREFIX + "landmark_about"
         card = f'''		widget = {{
-			position = {{ 20 63 }} size = {{ 252 172 }} alwaystransparent = yes
+			position = {{ 20 63 }} size = {{ {CARD} 172 }} alwaystransparent = yes
 			icon = {{ size = {{ 100% 100% }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
-			textbox = {{ position = {{ 12 8 }} size = {{ 228 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ 0.98 0.79 0.36 1 }} align = left|vcenter text = "{name}" alwaystransparent = yes }}
-			textbox = {{ position = {{ 12 31 }} size = {{ 228 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.82 0.60 1.00 1 }} align = left|vcenter text = "{PREFIX}landmark" alwaystransparent = yes }}
-			textbox = {{ position = {{ 12 52 }} size = {{ 228 112 }} multiline = yes using = BaseFontM fontsize = 14 fontsize_min = 11 fontcolor = {{ {BODY_IVORY} }} align = left|top text = "{PREFIX}work_{work.split("_")[0]}_about" alwaystransparent = yes }}
+			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ 0.98 0.79 0.36 1 }} align = left|vcenter text = "{name}" alwaystransparent = yes }}
+			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.82 0.60 1.00 1 }} align = left|vcenter text = "{PREFIX}landmark" alwaystransparent = yes }}
+			textbox = {{ position = {{ 12 52 }} size = {{ {CARD-24} 112 }} multiline = yes using = BaseFontM fontsize = 14 fontsize_min = 11 fontcolor = {{ {BODY_IVORY} }} align = left|top text = "{PREFIX}work_{work.split("_")[0]}_about" alwaystransparent = yes }}
 		}}
 '''
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }}
 			visible = "[{equals('focus', town.focus[work])}]"
-			textbox = {{ position = {{ 160 683 }} size = {{ 780 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{name}" alwaystransparent = yes }}
-			textbox = {{ position = {{ 160 704 }} size = {{ 780 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{about}" alwaystransparent = yes }}
+{indent(city_line(FOOT, 683, 956-FOOT), chr(9))}			textbox = {{ position = {{ {FOOT} 704 }} size = {{ {956-FOOT} 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{about}" alwaystransparent = yes }}
 {indent(card_side(card), chr(9))}		}}
 '''
 
@@ -777,7 +836,14 @@ def window_script(sheets, town):
 			state = {{ name = "settle" delay = {FLIGHT} duration = 0.2 animation = {{ alpha = 1 }} bezier = {{ 0 0 1 1 }} }}
 {indent(base_maps(keys, "overview", (MAP_WIDTH, MAP_HEIGHT)) + sailing_ship() + town.scenes.layer(equals, share)
         + town.layer(equals), chr(9))}			city_weather = {{}}
-{indent("".join(map_labels(i, sheet) for i, sheet in enumerate(sheets)), chr(9))}		}}
+{indent("".join(map_labels(i, sheet) for i, sheet in enumerate(sheets)), chr(9))}			city_atlas_button = {{
+				position = {{ {MAP_WIDTH-52} {MAP_HEIGHT-52} }} size = {{ 40 40 }}
+				blockoverride "Execute" {{ onclick = "[{execute('zoom_in')}]" }}
+				blockoverride "Hint" {{ tooltip = "{PREFIX}zoom_in_tt" }}
+				blockoverride "FooterTypography" {{ fontsize = 24 }}
+				blockoverride "Label" {{ text = "+" }}
+			}}
+		}}
 '''
     # The festival the city is holding (common/scripted_effects/omni_festival.txt), at the right of the footer.
     festival = ('''		widget = {
@@ -799,7 +865,42 @@ def window_script(sheets, town):
     visitor = f"Player.MakeScope.GetVariable('{PREFIX}guest').GetCharacter"
     panels = "".join(district_panel(d, town) for d in DISTRICTS) + shrine_panel() + wonder_panel(town) + stroll_panel(town) + ruin_panel(town)
     panels += "".join(plain_panel(work, town) for work in town.plain)
-    go_back = action_button(16, 684, 128, "overview", PREFIX + "overview", PREFIX + "overview_tt")
+    go_back = action_button(84, 684, 128, "overview", PREFIX + "overview", PREFIX + "overview_tt", shortcut="previous_window")
+    # The visitor keeps their corner everywhere but under an arena setup, which has portraits of its own.
+    fx, fy, fw, fh = FACE
+    face = (f'\t\twidget = {{\n\t\t\tsize = {{ 976 {WINDOW_HEIGHT} }} visible = "[Not( {has("arena_setup")} )]" alwaystransparent = yes\n'
+            f'\t\t\ticon = {{ position = {{ {fx-3} {fy-3} }} size = {{ {fw+6} {fh+6} }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}\n'
+            + indent(person((fx, fy), (fw, fh), "guest"), chr(9)*3) + "\t\t}\n")
+    plaque = f"Or( Player.MakeScope.Var('omni_festival_kind').IsSet, Or( {equals('scene', SIEGE)}, {equals('scene', HELD)} ) )"
+    about_city = "".join(f'''			textbox = {{
+				datacontext = "[{SITE}]" visible = "[{test}]"
+				position = {{ 84 704 }} size = {{ {width} 20 }}
+				using = BaseFontM fontsize = 13 fontsize_min = 9 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
+				text = "{PREFIX}city_about" tooltip = "{PREFIX}city_line_tt"
+			}}
+''' for width, test in ((408, plaque), (580, f"Not( {plaque} )")))
+    about_city += f'''			textbox = {{
+				visible = "[Not( {plaque} )]"
+				position = {{ 670 683 }} size = {{ 286 40 }} multiline = yes
+				using = BaseFontM fontsize = 13 fontcolor = {{ 0.66 0.60 0.51 1 }} align = right|vcenter
+				text = "{PREFIX}stroll_about" alwaystransparent = yes
+			}}
+'''
+    arms = f"{SITE}.GetOwner.AccessCoatOfArms"
+    crest = f'''		country_flag = {{
+			position = {{ 14 5 }} visible = "[{SITE}.HasOwner]" tooltip = "[{SITE}.GetOwner.GetDescriptiveName]"
+			blockoverride "flag" {{
+				texture = "[{arms}.GetTexture('(int32)56','(int32)56')]"
+				frame = "[{arms}.GetFrame('(int32)56','(int32)56')]"
+				framesize = {{ 56 56 }}
+			}}
+			blockoverride "size" {{ size = {{ 32 32 }} }}
+		}}
+		icon = {{
+			position = {{ 52 8 }} size = {{ 26 26 }} visible = "[{SITE}.IsCapital]"
+			texture = "gfx/interface/icons/shared_icons/country_capital.dds" tooltip = "{PREFIX}capital_tt"
+		}}
+'''
     footer_types = "".join(f'''	type city_atlas_footer_{role} = city_atlas_button {{
 		texture = "{TEXTURE_DIR}/footer_{role}.dds"
 		blockoverride "FooterTypography" {{
@@ -837,6 +938,8 @@ def window_script(sheets, town):
 		}}
 	}}
 
+	# Names of what is painted into the map itself.
+{plate_type("wonder", PREFIX+"wonder", 110, False, f"Not( {has('names_off')} )")}
 	# Catches the right button only, so the left one still drags the window.
 	type city_ground = button {{
 		texture = "gfx/interface/transparent.dds" filter_mouse = right
@@ -871,7 +974,7 @@ def window_script(sheets, town):
 			parentanchor = top|left widgetanchor = top|left
 			blockoverride "Title_text" {{ text = "[{province}.GetName]" }}
 		}}
-{arrival(province)}		icon = {{
+{crest}{arrival(province)}		icon = {{
 			position = {{ {MAP_X} {MAP_Y + MAP_HEIGHT} }} size = {{ {MAP_WIDTH} 55 }}
 			texture = "gfx/icons/browser/white.dds"
 			color = {{ 0.14 0.12 0.11 1 }} alwaystransparent = yes
@@ -885,22 +988,16 @@ def window_script(sheets, town):
 			size = {{ 976 {WINDOW_HEIGHT} }}
 			visible = "[Not( {has('focus')} )]"
 {indent(overview, chr(9))}			textbox = {{
-				position = {{ 17 683 }} size = {{ 667 20 }}
-				using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter
+				position = {{ 84 683 }} size = {{ 408 20 }}
+				using = HeaderFont fontsize = 17 fontsize_min = 12 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter
 				text = "[{visitor}.GetNameWithNoTooltip]" alwaystransparent = yes
 			}}
-			textbox = {{
-				position = {{ 17 704 }} size = {{ 667 20 }}
-				using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter
-				text = "[{province}.GetRank.GetName]  ·  [{province}.GetCulture.GetName]"
-				alwaystransparent = yes
-			}}
-{indent(festival, chr(9))}		}}
+{about_city}{indent(festival, chr(9))}		}}
 {panels}		widget = {{
-			size = {{ 150 {WINDOW_HEIGHT} }}
+			size = {{ 214 {WINDOW_HEIGHT} }}
 			visible = "[{has('focus')}]"
 {indent(go_back, chr(9))}		}}
-		button_close = {{
+{face}		button_close = {{
 			name = "omni_city_view_close_button"
 			position = {{ -12 8 }}
 			parentanchor = top|right widgetanchor = top|right
@@ -922,14 +1019,26 @@ def gui_actions(town):
 }}
 '''
     open_now = f"has_variable = {PREFIX}guest has_variable = {PREFIX}territory"
+    whole_city = (f"{PREFIX}cancel_arena_setup = yes omni_arena_forget = {{ VAR = {PREFIX}focus }} "
+                  f"omni_arena_forget = {{ VAR = {PREFIX}zoom }}")
+    at_zoom = lambda value: f"has_variable = {PREFIX}zoom var:{PREFIX}zoom = {value}"
+    middle = look_at((WORLD_WIDTH/2, WORLD_HEIGHT/2))
     out = [
         button("close", "always = yes", f"{PREFIX}close = yes"),
-        button("overview", open_now, f"{PREFIX}cancel_arena_setup = yes remove_variable = {PREFIX}focus remove_variable = {PREFIX}zoom"),
-        # One step at a time: far, usual (no variable), close.
-        *(button(name, f"{open_now} NOT = {{ AND = {{ has_variable = {PREFIX}zoom var:{PREFIX}zoom = {end} }} }}",
-                 f"if = {{ limit = {{ has_variable = {PREFIX}zoom var:{PREFIX}zoom = {back} }} remove_variable = {PREFIX}zoom }} "
-                 f"else = {{ set_variable = {{ name = {PREFIX}zoom value = {end} }} }}")
-          for name, end, back in (("zoom_in", 2, 1), ("zoom_out", 1, 2))),
+        button("overview", open_now, whole_city),
+        # One step at a time: the whole city (no focus), far, usual (no variable), close.
+        button("zoom_in", f"{open_now} NOT = {{ AND = {{ {at_zoom(2)} }} }}",
+               f"if = {{ limit = {{ NOT = {{ has_variable = {PREFIX}focus }} }} {PREFIX}stroll_to = {{ FOCUS = {town.stroll} }} "
+               f"set_variable = {{ name = {PREFIX}zoom value = 1 }} {PREFIX}look = {{ X = {middle[0]} Y = {middle[1]} }} }} "
+               f"else_if = {{ limit = {{ {at_zoom(1)} }} remove_variable = {PREFIX}zoom }} "
+               f"else = {{ set_variable = {{ name = {PREFIX}zoom value = 2 }} }}"),
+        button("zoom_out", f"{open_now} has_variable = {PREFIX}focus",
+               f"if = {{ limit = {{ {at_zoom(1)} }} {whole_city} }} "
+               f"else_if = {{ limit = {{ {at_zoom(2)} }} remove_variable = {PREFIX}zoom }} "
+               f"else = {{ set_variable = {{ name = {PREFIX}zoom value = 1 }} }}"),
+        # The player's choice outlasts the visit.
+        button("names", open_now, f"if = {{ limit = {{ has_variable = {PREFIX}names_off }} remove_variable = {PREFIX}names_off }} "
+                                  f"else = {{ set_variable = {{ name = {PREFIX}names_off value = 1 }} }}"),
     ]
     for name, event in (("more", "omni_city_view.2"), ("items", "omni_items.1")):
         out.append(button(name, open_now + " exists = current_ruler",
@@ -938,9 +1047,9 @@ def gui_actions(town):
                       f"{PREFIX}save_visit = yes {PREFIX}close = yes omni_festival_find = {{ SITE = scope:omni_city_view_site }} "
                       "current_ruler = { omni_festival_tell = yes }"))
     out.append(button("focus_shrine", open_now + f" has_variable = {PREFIX}shrine",
-                      f"set_variable = {{ name = {PREFIX}focus value = {VISIT_IDS['shrine']} }} {PREFIX}aim_shrine = yes"))
+                      f"{PREFIX}stroll_to = {{ FOCUS = {VISIT_IDS['shrine']} }} {PREFIX}aim_shrine = yes"))
     out.append(button("focus_wonder", open_now + f" has_variable = {PREFIX}wonder",
-                      f"set_variable = {{ name = {PREFIX}focus value = {town.focus['wonder']} }} {PREFIX}aim_wonder = yes"))
+                      f"{PREFIX}stroll_to = {{ FOCUS = {town.focus['wonder']} }} {PREFIX}aim_wonder = yes"))
     stroll = f"{PREFIX}stroll_to = {{ FOCUS = {town.stroll} }}"
     for work in town.focus:
         out.append(button(f"look_{work}", open_now, f"{stroll} {PREFIX}look_at_{work} = yes"))
@@ -951,7 +1060,7 @@ def gui_actions(town):
                 f"set_variable = {{ name = {PREFIX}lot_{work} value = var:{PREFIX}ruin_{work} }} {PREFIX}look_at_{work} = yes "
                 f"set_variable = {{ name = {PREFIX}lot_{work} value = 0 }}")
         valid = open_now + f" has_variable = {PREFIX}ruin_{work} NOT = {{ var:{PREFIX}ruin_{work} = 0 }}"
-        out.append(button(f"ruin_{work}", valid, f"set_variable = {{ name = {PREFIX}focus value = {town.rubble} }} "
+        out.append(button(f"ruin_{work}", valid, f"{PREFIX}stroll_to = {{ FOCUS = {town.rubble} }} "
                           f"set_variable = {{ name = {PREFIX}ruin_name value = {i} }} {look}"))
         out.append(button(f"ruin_look_{work}", valid, f"{stroll} {look}"))
     for row in range(GROUND[1]):
@@ -960,10 +1069,10 @@ def gui_actions(town):
             out.append(button(f"stroll_{column}_{row}", open_now, f"{stroll} {PREFIX}look = {{ X = {x} Y = {y} }}"))
     for work in town.plain:
         out.append(button(f"focus_{work}", open_now + f" has_variable = {PREFIX}lot_{work} NOT = {{ var:{PREFIX}lot_{work} = 0 }}",
-                          f"set_variable = {{ name = {PREFIX}focus value = {town.focus[work]} }} {PREFIX}aim_{work} = yes"))
+                          f"{PREFIX}stroll_to = {{ FOCUS = {town.focus[work]} }} {PREFIX}aim_{work} = yes"))
     for d in DISTRICTS:
         out.append(button(f"focus_{d.key}", open_now + f" has_variable = {PREFIX}{d.key}",
-                          f"set_variable = {{ name = {PREFIX}focus value = {d.id} }} {PREFIX}aim_{d.key} = yes"))
+                          f"{PREFIX}stroll_to = {{ FOCUS = {d.id} }} {PREFIX}aim_{d.key} = yes"))
         if d.key == "arena":
             continue
         out.append(button(f"enter_{d.key}", open_now + f" exists = current_ruler has_variable = {PREFIX}{d.key} var:{PREFIX}{d.key} = 1",
@@ -1027,6 +1136,21 @@ def status_effects(town):
 		}}
 		employer = {{ set_variable = {{ name = {PREFIX}god value = {i} }} }}
 	}}
+''')
+    out.append(f'''}}
+
+# Country scope, once the map is laid out. Someone coming back out of a place finds the map where they left it.
+{PREFIX}resume = {{
+	if = {{
+		limit = {{
+			has_variable = {PREFIX}return has_variable = {PREFIX}return_site
+			var:{PREFIX}return_site = {{ this = scope:omni_city_view_site }}
+		}}
+''')
+    out.extend(f"\t\t{'else_if' if i else 'if'} = {{ limit = {{ var:{PREFIX}return = {d.id} has_variable = {PREFIX}{d.key} }} "
+               f"set_variable = {{ name = {PREFIX}focus value = {d.id} }} {PREFIX}aim_{d.key} = yes }}\n" for i, d in enumerate(DISTRICTS))
+    out.append(f'''	}}
+	{PREFIX}forget_place = yes
 ''')
     out.append("}\n"+shared_effects()+memory(BUILDINGS))
     return "".join(out)
@@ -1124,7 +1248,7 @@ def atlas_selection(town, sheets):
 		employer = {{ set_variable = {{ name = {PREFIX}atlas value = {i} }} }}
 	}}
 ''')
-    out.append(f"\temployer = {{ {PREFIX}lay_out = yes {PREFIX}set_scene = yes {PREFIX}set_monuments = yes }}\n}}\n")
+    out.append(f"\temployer = {{ {PREFIX}lay_out = yes {PREFIX}set_scene = yes {PREFIX}set_monuments = yes {PREFIX}resume = yes }}\n}}\n")
     index = {sheet.key: i for i, sheet in enumerate(sheets)}
     spots = {work: {sheet.key: sheet.painted[work] for sheet in sheets if work in sheet.painted} for work in VISITED}
     spots["wonder"] = {sheet.key: sheet.wonder_at for sheet in sheets if sheet.wonder}
@@ -1132,6 +1256,41 @@ def atlas_selection(town, sheets):
     out.append(town.aim(index, spots))
     out.append(town.scenes.script())
     return "".join(out)
+
+
+ARENA_EVENT = '''
+# Open the chosen activity's setup while the city map stays visible.
+omni_city_view.13 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_city_view_arena_visit_valid = yes
+				has_variable = omni_city_view_arena_setup
+				OR = {
+					AND = { var:omni_city_view_arena_setup = 1 omni_city_view_arena_can_duel = yes }
+					AND = {
+						OR = {
+							var:omni_city_view_arena_setup = 2
+							var:omni_city_view_arena_setup = 3
+							var:omni_city_view_arena_setup = 4
+						}
+						omni_city_view_arena_local = yes
+					}
+					AND = { var:omni_city_view_arena_setup = 5 omni_city_view_arena_can_host = yes }
+				}
+			}
+			if = {
+				limit = { omni_city_view_arena_local = yes }
+				scope:omni_city_visitor = { omni_tutorial_mark = { FLAG = leisure_visited } }
+			}
+			omni_city_view_open_arena_setup = yes
+		}
+		else = { omni_city_view_cancel_arena_setup = yes }
+	}
+}
+'''
 
 
 def events():
@@ -1168,8 +1327,18 @@ omni_city_view.90 = {
 	hidden = yes
 	immediate = { omni_city_forget_spared = yes }
 }
+
+# How many scrolls the country owns, for the library's card.
+omni_city_view.91 = {
+	type = country_event
+	hidden = yes
+	immediate = { omni_city_view_count_scrolls_now = yes }
+}
 ''']
     for d in DISTRICTS:
+        if d.key == "arena":                # its lobbies open over the map, which stays
+            out.append(ARENA_EVENT)
+            continue
         out.append(f'''
 omni_city_view.{10 + d.id} = {{
 	type = character_event
@@ -1182,7 +1351,7 @@ omni_city_view.{10 + d.id} = {{
 				scope:omni_city_visitor = {{ {PREFIX}guest_is_here = yes }}
 				{PREFIX}can_{d.key} = yes
 			}}
-			employer = {{ {PREFIX}close = yes }}
+			employer = {{ {PREFIX}remember_place = yes {PREFIX}close = yes }}
 			{PREFIX}go_{d.key} = yes
 		}}
 		else = {{ {PREFIX}open = yes }}
@@ -1193,6 +1362,9 @@ omni_city_view.{10 + d.id} = {{
 
 
 def localization(town):
+    people = "#Y [Province.GetPopulation('total')]/[Province.GetPopulationCapacityValue]#! People"
+    civilization = "#Y [Province.GetCivilizationValue|0]/[Province.GetLocalCivilizationCap|0]#! Civilization"
+    slots = "#Y [Province.GetTotalAmountOfBuildingLevels]/[Province.GetAllowedAmountOfBuildingLevels]#! Buildings"
     labels = {
         "arena_duel": "Duel",
         "arena_duel_tt": "Choose a bout, weapon and wager before stepping into the ring.",
@@ -1210,7 +1382,14 @@ def localization(town):
         "arena_confirm_tt": "Pay from the ruler’s personal wealth and start the tournament preparations.",
         "arena_tournament_prompt": "Host a royal tournament here for 100 personal gold? The tournament begins in 30 days.",
         "overview": "‹  City Map",
-        "overview_tt": "Return to the full city map.",
+        "overview_tt": "Return to the full city map.\\n#Y Backspace#! does the same.",
+        "zoom_in_tt": "Look closer.",
+        "zoom_out_tt": "Step back. The last step shows the whole city.",
+        "names_tt": "Show or hide the names of the buildings.",
+        "capital_tt": "The capital of its country.",
+        "city_line": f"{people}     {civilization}     {slots}",
+        "city_line_tt": f"#T [Province.GetName]#!\\n{people}\\n{civilization}\\n{slots}",
+        "city_about": f"[Province.GetRank.GetName]  ·  [Province.GetCulture.GetName]     {people}     {civilization}     {slots}",
         "more": "More Visits",
         "more_tt": "Read the arrival account and see other visits and local actions.",
         "watch_post": "Watch Post",
@@ -1448,6 +1627,7 @@ def main():
     if args.works or whole:
         footer_assets()
         wonder_card_asset()
+        control_assets()
         paint_works(ROOT, town.wanted())
         paint_weather(ROOT / TEXTURE_DIR)
         print("painted the buildings and weather", flush=True)

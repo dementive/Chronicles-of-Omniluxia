@@ -373,13 +373,13 @@ omni_swap_worn_special_for_artifact = {
 	}
 }
 
-# A ruler's fixed combat item also gives the country its _army layer. That layer
-# was only added by the equip menus, so gear worn before taking the throne, or
-# equipped by the starting kit, never gave it. var:omni_shop_slot_dispatch is the
+# What a ruler wears also gives the country its _army layer, hand-made and generated
+# items alike: the item's own text promises that bonus to the realm. Gear worn before
+# taking the throne, or put on by the starting kit, comes through here too. var:omni_shop_slot_dispatch is the
 # worn item. Removes before it applies, so running it again never stacks.
 omni_assert_ruler_army_layer = {
 	if = {
-		limit = { is_ruler = yes NOT = { omni_is_generated_item = { ITEM = var:omni_shop_slot_dispatch } } }
+		limit = { is_ruler = yes }
 		save_scope_as = omni_gear_bearer
 		country = {
 			set_variable = { name = omni_gen_fx_item value = scope:omni_gear_bearer.var:omni_shop_slot_dispatch }
@@ -393,6 +393,60 @@ omni_assert_ruler_army_layer = {
 	}
 }
 
+# The reverse, for a generated item in var:omni_shop_slot_dispatch that the ruler has
+# taken off. Hand-made items lose theirs in omni_remove_fixed_combat_item_layers_by_var.
+# Realm gear in a slot, and an item put straight back on, keep the bonus.
+omni_drop_ruler_army_layer = {
+	if = {
+		limit = {
+			is_ruler = yes
+			omni_is_generated_item = { ITEM = var:omni_shop_slot_dispatch }
+			NOT = { is_target_in_variable_list = { name = equiped_item_list target = var:omni_shop_slot_dispatch } }
+		}
+		save_scope_as = omni_gear_bearer
+		country = {
+			set_variable = { name = omni_gen_fx_item value = scope:omni_gear_bearer.var:omni_shop_slot_dispatch }
+			if = {
+				limit = { NOT = { omni_country_slots_hold_current_item = yes } }
+				omni_gen_remove_item_layers = yes
+			}
+			remove_variable = omni_gen_fx_item
+		}
+	}
+}
+
+# CHARACTER scope. Commander's gear for generated items: queues the item in
+# var:omni_shop_slot_dispatch, and omni_item_dispatch.8 puts its army bonus on the
+# forces this character leads, or takes it off if they no longer wear it.
+omni_queue_commander_layer = {
+	if = {
+		limit = {
+			OR = { is_general = yes is_admiral = yes }
+			omni_is_generated_item = { ITEM = var:omni_shop_slot_dispatch }
+		}
+		add_to_variable_list = { name = omni_gen_unit_sync_queue target = var:omni_shop_slot_dispatch }
+		trigger_event = { id = omni_item_dispatch.8 }
+	}
+}
+
+# CHARACTER scope. The same for every generated item worn. Monthly, see
+# omni_sync_country_commander_gear.
+omni_queue_worn_commander_layers = {
+	every_in_list = {
+		variable = equiped_item_list
+		prev = {
+			if = {
+				limit = { omni_is_generated_item = { ITEM = prev } }
+				add_to_variable_list = { name = omni_gen_unit_sync_queue target = prev }
+			}
+		}
+	}
+	if = {
+		limit = { has_variable_list = omni_gen_unit_sync_queue }
+		trigger_event = { id = omni_item_dispatch.8 }
+	}
+}
+
 # Run for a new ruler. The _unit layers of a commander come off here too.
 omni_assert_new_ruler_gear = {
 	if = {
@@ -403,6 +457,7 @@ omni_assert_new_ruler_gear = {
 			prev = {
 				set_variable = { name = omni_shop_slot_dispatch value = prev }
 				omni_assert_ruler_army_layer = yes
+				omni_queue_commander_layer = yes
 				remove_variable = omni_shop_slot_dispatch
 			}
 		}
@@ -423,6 +478,14 @@ omni_strip_all_worn_gear = {
 					limit = { is_alive = yes }
 					add_to_variable_list = { name = omni_gen_layer_strip_queue target = var:omni_removed_combat_item }
 				}
+				# The realm's share of a ruler's generated gear. Queued on the country, so
+				# that a ruler who falls in the same battle cannot leave it behind: a
+				# queue still waiting is drained in on_ruler_change.
+				if = {
+					limit = { is_ruler = yes omni_is_generated_item = { ITEM = var:omni_removed_combat_item } }
+					save_scope_as = omni_stripped_ruler
+					country = { add_to_variable_list = { name = omni_realm_strip_queue target = scope:omni_stripped_ruler.var:omni_removed_combat_item } }
+				}
 				remove_variable = omni_removed_combat_item
 			}
 		}
@@ -431,6 +494,10 @@ omni_strip_all_worn_gear = {
 			limit = { is_alive = yes has_variable_list = omni_gen_layer_strip_queue }
 			trigger_event = { id = omni_item_dispatch.2 }
 			omni_restore_ruler_loadout_layers = yes
+			if = {
+				limit = { is_ruler = yes country = { has_variable_list = omni_realm_strip_queue } }
+				trigger_event = { id = omni_item_dispatch.4 }
+			}
 		}
 	}
 }

@@ -100,6 +100,28 @@ def button_frame(work, key, lean=0):
     return Frame(x0, y0, width, height, (round(lx)-x0, round(ly)-y0, lw, lh) if named else ())
 
 
+def plate_spot(work, key, lean=0):
+    """Bottom middle of a name plate, in paces from the plot's center. The same place the overview wears its label."""
+    frame = button_frame(work, key, lean)
+    x, y, w, h = frame.label
+    return (frame.left+x+w/2)*PX, (frame.top+y+h)*PX
+
+
+def plate_type(work, text, width, visit, shown):
+    """A close-up name plate. It hangs from its bottom middle and keeps its size at every zoom."""
+    height, size, color = (24, 15, "0.98 0.86 0.59 1") if visit else (20, 13, "0.19 0.12 0.07 1")
+    art = "name_plate_visit" if visit else "name_plate"
+    return f'''	type city_plate_{work} = widget {{
+		size = {{ {width} {height} }} widgetanchor = bottom|hcenter alwaystransparent = yes
+		widget = {{
+			size = {{ 100% 100% }} visible = "[{shown}]" alwaystransparent = yes
+			icon = {{ size = {{ 100% 100% }} texture = "gfx/interface/omniluxia/city_view/{art}.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
+			textbox = {{ size = {{ 100% 100% }} using = BaseFontM fontsize = {size} fontsize_min = {size-4} fontcolor = {{ {color} }} align = center|vcenter alwaystransparent = yes block "Name" {{ text = "{text}" }} }}
+		}}
+	}}
+'''
+
+
 def nine_slice(image, size, border=6):
     out = Image.new("RGBA", size)
     (w, h), (sw, sh), b = size, image.size, border
@@ -271,11 +293,23 @@ class Townscape:
             out.append(f"\ttype city_plot_{key if key in SHARED_ART else work}{'_'*bool(family)+family} = city_plot {{\n")
             out.extend("\t\t"+line+"\n" for part in body for line in part.split("\n"))
             out.append("\t}\n")
+        shown = f"Not( Player.MakeScope.Var('{PREFIX}names_off').IsSet )"
+        for work in self.focus:
+            if work in VISITED or work in PLATES:
+                width = round(LABELS[work][0]*(1.06 if work in VISITED else 1.12))
+                out.append(plate_type(work, PREFIX+work if work in VISITED else f"{PREFIX}work_{work}", width, work in VISITED, shown))
         for work in self.focus:
             out.append(f"\ttype city_near_{work} = city_plot {{\n")
             out.extend(f"\t\t{line}\n" for line in (*self.behavior(work), f'down = "[{equals("focus", self.focus[work])}]"'))
+            if work in self.works and (work in VISITED or work in PLATES) and not self.wandering(work):
+                (x, y), middle, whole = plate_spot(work, work), cut_center(BY_KEY[work]), cut_size(BY_KEY[work])
+                out.append(f'\t\tblock "Plate" {{ city_plate_{work} = {{ position = {{ {100*(x+middle[0])/whole[0]:.3f}% {100*(y+middle[1])/whole[1]:.3f}% }} }} }}\n')
             out.append("\t}\n")
         return "".join(out)
+
+    def wandering(self, work):
+        """Whether a work's cutout, and so the place its name hangs, changes from plot to plot."""
+        return any(key != work for (_, name), numbers in self.plots.items() if name == work for key, _ in numbers)
 
     def ruin_types(self, equals):
         """Ruins in both sizes: art that lights up under the pointer, and a column of smoke while the fire is recent."""
@@ -361,6 +395,10 @@ class Townscape:
                     head, frame = ((f"city_near_{work}", f" framesize = {{ {width} {height} }}") if work in self.focus
                                    else ("icon", " alwaystransparent = yes"))
                     out.append(f'''		{head} = {{ position = {corner} size = {share(width, height)} texture = "{WORKS_DIR}/{family}_{key}_near.dds"{frame}{tint} visible = "[{shown}]" }}
+''')
+                    if work in self.focus and (work in VISITED or work in PLATES) and self.wandering(work):
+                        dx, dy = plate_spot(work, key, self.leans[family] if key.startswith(LEANING) else 0)
+                        out.append(f'''		city_plate_{work} = {{ position = {share((x+dx)*NEAR, (y+dy)*NEAR)} visible = "[{shown}]" }}
 ''')
                 else:
                     frame = button_frame(work, key, self.leans[family] if key.startswith(LEANING) else 0)
@@ -458,7 +496,7 @@ class Townscape:
         """Camera step for a place, and whether its card must stand at the right to leave the place in sight."""
         if work not in WIDE_CARDS:
             look = look_at(center)
-            return look, int(center[0]*NEAR-look[0]*CAMERA < 350)
+            return look, int(center[0]*NEAR-look[0]*CAMERA < 398)
         look = look_at((center[0]-75, center[1]-20))        # a wide, tall card covers the left
         return look, int(center[0]*NEAR-look[0]*CAMERA < 420)
 

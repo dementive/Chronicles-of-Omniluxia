@@ -41,6 +41,64 @@ omni_city_view_save_visit = {
 	var:omni_city_view_territory = { save_scope_as = omni_city_view_site }
 }
 
+# Country scope, before the map closes for a place the visitor walks into. omni_city_view_resume looks there again.
+omni_city_view_remember_place = {
+	if = {
+		limit = { has_variable = omni_city_view_focus has_variable = omni_city_view_territory }
+		set_variable = { name = omni_city_view_return value = var:omni_city_view_focus }
+		set_variable = { name = omni_city_view_return_site value = var:omni_city_view_territory }
+	}
+}
+omni_city_view_forget_place = {
+	omni_arena_forget = { VAR = omni_city_view_return }
+	omni_arena_forget = { VAR = omni_city_view_return_site }
+}
+
+# Country scope from here to omni_city_view_open: numbers for the cards that no window function gives.
+# The same price omni_tavern_open asks for, after omni_festival_find has looked at the city.
+omni_city_view_price_room = {
+	var:omni_city_view_territory = { save_scope_as = omni_city_view_site }
+	set_variable = { name = omni_city_view_room_price value = scope:omni_city_view_site.omni_tavern_room_price }
+	if = {
+		limit = { omni_festival_has_sale = yes }
+		set_variable = { name = omni_city_view_room_price value = { value = var:omni_city_view_room_price multiply = 0.9 round = yes } }
+	}
+	else_if = {
+		limit = { omni_feast_has_free_rooms = yes }
+		set_variable = { name = omni_city_view_room_price value = 0 }
+	}
+	set_variable = { name = omni_city_view_purse value = var:omni_city_view_guest.wealth }
+}
+omni_city_view_count_fights = {
+	set_variable = { name = omni_city_view_wins value = 0 }
+	set_variable = { name = omni_city_view_fights value = 0 }
+	if = {
+		limit = { var:omni_city_view_guest = { has_variable = omni_arena_wins } }
+		set_variable = { name = omni_city_view_wins value = var:omni_city_view_guest.var:omni_arena_wins }
+	}
+	if = {
+		limit = { var:omni_city_view_guest = { has_variable = omni_fights_survived } }
+		set_variable = { name = omni_city_view_fights value = var:omni_city_view_guest.var:omni_fights_survived }
+	}
+}
+# Goes over the library's whole catalog, so it runs in one hidden event of its own, as omni_lib_count_all does.
+omni_city_view_count_scrolls = {
+	set_variable = { name = omni_city_view_scrolls value = 0 }
+	trigger_event = { id = omni_city_view.91 }
+}
+# Only that event may call this. The catalog is free while the library window is shut.
+omni_city_view_count_scrolls_now = {
+	if = {
+		limit = { NOT = { has_variable = omni_lib_guest } }
+		set_variable = { name = omni_lib_count value = 0 }
+		set_variable = { name = omni_lib_task value = 3 }
+		omni_lib_catalog = yes
+		set_variable = { name = omni_city_view_scrolls value = var:omni_lib_count }
+		omni_arena_forget = { VAR = omni_lib_task }
+		omni_arena_forget = { VAR = omni_lib_count }
+	}
+}
+
 # Ruler event scope. Non-rulers are passed as the actual visitor.
 omni_city_view_open = {
 	if = {
@@ -50,6 +108,11 @@ omni_city_view_open = {
 	if = {
 		limit = { NOT = { exists = scope:omni_city_view_site } }
 		scope:omni_city_visitor = { omni_city_view_resolve_site = yes }
+		# Nobody who comes back from a place arrives without its city, so this is a new visit.
+		if = {
+			limit = { exists = employer }
+			employer = { omni_city_view_forget_place = yes }
+		}
 	}
 	if = {
 		limit = {

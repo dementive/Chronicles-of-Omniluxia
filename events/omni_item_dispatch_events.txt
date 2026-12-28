@@ -16,6 +16,7 @@ omni_item_dispatch.1 = {
 					set_variable = { name = omni_shop_slot_dispatch value = prev }
 					omni_apply_personal_army_item = { SLOT = dispatch }
 					omni_assert_ruler_army_layer = yes
+					omni_queue_commander_layer = yes
 					remove_variable = omni_shop_slot_dispatch
 				}
 			}
@@ -40,6 +41,8 @@ omni_item_dispatch.2 = {
 				prev = {
 					set_variable = { name = omni_shop_slot_dispatch value = prev }
 					omni_remove_personal_army_item = { SLOT = dispatch }
+					omni_drop_ruler_army_layer = yes
+					omni_queue_commander_layer = yes
 					remove_variable = omni_shop_slot_dispatch
 				}
 			}
@@ -198,6 +201,39 @@ omni_item_dispatch.7 = {
 				}
 			}
 			clear_variable_list = omni_gen_autoequip_queue
+		}
+	}
+
+	option = {}
+}
+
+# Generated gear worn by a general or admiral who is not the ruler: its army bonus
+# goes to the forces they lead. Removes before it applies, so it never stacks, and
+# lasts 60 days, so an army that changes hands loses it by itself.
+omni_item_dispatch.8 = {
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable_list = omni_gen_unit_sync_queue }
+			every_in_list = {
+				variable = omni_gen_unit_sync_queue
+				prev = {
+					set_variable = { name = omni_unit_gear_item value = prev }
+					if = {
+						limit = {
+							is_ruler = no
+							is_target_in_variable_list = { name = equiped_item_list target = var:omni_unit_gear_item }
+						}
+						set_variable = omni_unit_gear_worn
+					}
+					omni_gen_sync_commander_layer = yes
+					remove_variable = omni_unit_gear_item
+					remove_variable = omni_unit_gear_worn
+				}
+			}
+			clear_variable_list = omni_gen_unit_sync_queue
 		}
 	}
 

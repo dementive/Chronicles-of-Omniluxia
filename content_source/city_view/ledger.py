@@ -7,7 +7,7 @@ from collections import defaultdict
 from decimal import Decimal
 import re
 
-from city_life import SITE, now_lines, people_panel
+from city_life import CARD, SITE, now_lines, people_panel
 from works import BUILDINGS, VISITED
 
 PREFIX = "omni_city_view_"
@@ -30,7 +30,7 @@ MEASURES = {
     "local_food_capacity": ("Food storage", False, True),
     "local_pop_conversion_speed": ("Conversion speed", False, True),
     "local_pop_assimilation_speed": ("Assimilation speed", False, True),
-    "local_happiness_for_same_religion_modifier": ("Happiness of your own faith", True, True),
+    "local_happiness_for_same_religion_modifier": ("Own faith's happiness", True, True),
     "local_nobles_happyness": ("Noble happiness", True, True),
     "local_citizen_happyness": ("Citizen happiness", True, True),
     "local_serfs_happyness": ("Serf happiness", True, True),
@@ -39,7 +39,7 @@ MEASURES = {
     "local_ship_recruit_speed": ("Shipbuilding speed", True, True),
     "local_combat_width_modifier": ("Room for attackers to deploy", False, False),
     "local_research_points_modifier": ("Research", True, True),
-    "local_happiness_for_same_culture_modifier": ("Happiness of your own culture", True, True),
+    "local_happiness_for_same_culture_modifier": ("Own culture's happiness", True, True),
     "local_population_happiness": ("Happiness for everyone", True, True),
     "local_mages_happyness": ("Mage happiness", True, True),
     "local_freemen_happyness": ("Freeman happiness", True, True),
@@ -118,11 +118,21 @@ class Ledger:
         labels = [MEASURES[name][0] for name in order]
         return sorted(rows, key=lambda row: (not row[4], labels.index(row[3])))[:7]
 
+    def tiers(self, work):
+        """(tier, first level, last level) for each standing a place can reach. A short ladder climbs one word at a
+        time. A long one shares the words out by how much of it is built, so only a finished place is at the top."""
+        limit = self.limit(work)
+        if not limit or limit <= len(TIERS):
+            most = min(limit or len(TIERS), len(TIERS))
+            return [(t, t, t if limit or t < most else None) for t in range(1, most+1)]
+        ends = [limit*t//len(TIERS) for t in range(len(TIERS)+1)]
+        return [(t, ends[t-1]+1, ends[t]) for t in range(1, len(TIERS)+1)]
+
     def depth(self):
         return max(len(self.gains(work)) for work in self.works)
 
     def variables(self):
-        return [*(f"level_{work}" for work in self.leveled()), *(f"gain_{i}" for i in range(1, self.depth()+1))]
+        return [*(f"level_{work}" for work in self.leveled()), *(f"{kind}_{i}" for kind in ("gain", "next") for i in range(1, self.depth()+1))]
 
     # Script ---------------------------------------------------------------
 
@@ -147,6 +157,8 @@ class Ledger:
             out.append(f"\tset_variable = {{ name = {PREFIX}gain_{i} value = {abs(amount):f} }}\n")
             if self.limit(work) != 1:
                 out.append(f"\tchange_variable = {{ name = {PREFIX}gain_{i} multiply = var:{PREFIX}level_{work} }}\n")
+                out.append(f"\tset_variable = {{ name = {PREFIX}next_{i} value = var:{PREFIX}gain_{i} }}\n"
+                           f"\tchange_variable = {{ name = {PREFIX}next_{i} add = {abs(amount):f} }}\n")
         return "".join(out)
 
     # Window ---------------------------------------------------------------
@@ -159,25 +171,31 @@ class Ledger:
         height = 62+rows*18+extra
         level = variable(f"level_{work}")
         out = [f'''		widget = {{
-			position = {{ 20 63 }} size = {{ 252 {height} }}
+			position = {{ 20 63 }} size = {{ {CARD} {height} }}
 			state = {{ name = "_show" duration = 0.01 animation = {{ alpha = 0 }} bezier = {{ 0 0 1 1 }} next = "unroll" }}
 			state = {{ name = "unroll" delay = 0.25 duration = 0.35 animation = {{ alpha = 1 }} bezier = {{ 0 0 1 1 }} }}
 			icon = {{ size = {{ 100% 100% }} texture = "{texture_dir}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
 ''']
-        tiers = 1 if limit == 1 else min(limit or len(TIERS), len(TIERS))
-        for tier in range(1, tiers+1):
+        above = lambda n: f"GreaterThan_CFixedPoint( {level}.GetValue, '(CFixedPoint){n}' )"
+        for tier, first, last in self.tiers(work):
             color = TIERS[2 if limit == 1 else tier-1][1]
             if limit == 1:
                 shown = ""
-            elif tier == len(TIERS):
-                shown = f' visible = "[GreaterThan_CFixedPoint( {level}.GetValue, \'(CFixedPoint){tier-1}\' )]"'
+            elif last is None:
+                shown = f' visible = "[{above(first-1)}]"'
+            elif first == last:
+                shown = f' visible = "[{equals(f"level_{work}", first)}]"'
             else:
-                shown = f' visible = "[{equals(f"level_{work}", tier)}]"'
+                shown = f' visible = "[And( {above(first-1)}, Not( {above(last)} ) )]"'
             suffix = "" if limit == 1 else f"_{tier}"
-            out.append(f'''			textbox = {{ position = {{ 12 8 }} size = {{ 228 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}card_{work}"{shown} alwaystransparent = yes }}
-			textbox = {{ position = {{ 12 31 }} size = {{ 228 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}standing_{work}{suffix}"{shown} alwaystransparent = yes }}
+            out.append(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}card_{work}"{shown} alwaystransparent = yes }}
+			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}standing_{work}{suffix}"{shown} alwaystransparent = yes }}
 ''')
-        out.append(f'''			textbox = {{ position = {{ 12 52 }} size = {{ 228 {rows*18+4} }} multiline = yes using = BaseFontM fontsize = 14 fontcolor = {{ 0.87 0.82 0.71 1 }} align = left|top text = "{PREFIX}gains_{work}" alwaystransparent = yes }}
+        full = equals(f"level_{work}", limit or MOST)
+        for name, extra in (((f"gains_{work}", "alwaystransparent = yes"),) if limit == 1 else (
+                (f"gains_{work}", f'visible = "[{full}]" alwaystransparent = yes'),
+                (f"growth_{work}", f'visible = "[Not( {full} )]" tooltip = "{PREFIX}growth_tt"'))):
+            out.append(f'''			textbox = {{ position = {{ 12 52 }} size = {{ {CARD-24} {rows*18+4} }} multiline = yes using = BaseFontM fontsize = 14 fontcolor = {{ 0.87 0.82 0.71 1 }} align = left|top text = "{PREFIX}{name}" {extra} }}
 ''')
         if now:
             out.append(f'''			widget = {{
@@ -192,21 +210,27 @@ class Ledger:
 
     def localization(self):
         labels = defaultdict(str)
+        labels["growth_tt"] = "What it gives now, and what it would give with one more level."
         for work in self.works:
             limit = self.limit(work)
             name = f"${PREFIX}{work}$" if work in VISITED else f"${PREFIX}work_{work}$"
-            labels[f"card_{work}"] = f"Level 1 {name}" if limit == 1 else f"Level {self.level_text(work)} {name}"
+            labels[f"card_{work}"] = name if limit == 1 else f"Level {self.level_text(work)} {name}"
             if limit == 1:
                 labels[f"standing_{work}"] = "Fully built"
             else:
-                for tier in range(1, min(limit or len(TIERS), len(TIERS))+1):
-                    reach = "" if not limit else "  ·  Fully built" if tier == limit else f"  ·  {tier} of {limit} levels"
+                for tier, first, last in self.tiers(work):
+                    reach = ("" if not limit else "  ·  Fully built" if first == limit
+                             else f"  ·  {first if first == last else self.level_text(work)} of {limit} levels")
                     labels[f"standing_{work}_{tier}"] = TIERS[tier-1][0]+reach
-            lines = []
+            lines, growth = [], []
             for i, (amount, unit, places, label, welcome) in enumerate(self.gains(work), 1):
                 value = f"[Player.MakeScope.Var('{PREFIX}gain_{i}').GetValue|{places}]"
                 lines.append(f"#{'G' if welcome else 'R'} {'+' if amount > 0 else '-'}{value}{unit}#!  {label}")
+                after = f"[Player.MakeScope.Var('{PREFIX}next_{i}').GetValue|{places}]"
+                growth.append(f"#{'G' if welcome else 'R'} {'+' if amount > 0 else '-'}{value}#! › #Y {'' if amount > 0 else '-'}{after}{unit}#!  {label}")
             labels[f"gains_{work}"] = "\\n".join(lines)
+            if limit != 1:
+                labels[f"growth_{work}"] = "\\n".join(growth)
             count = "" if limit == 1 else f"  #Y Level {self.level_text(work)}#!"
             about = f"${PREFIX}{work}_tt$" if work in VISITED else f"${PREFIX}work_{work}_about$"
             labels[f"{work}_hint"] = f"#T {name}#!{count}\\n{about}"
