@@ -444,6 +444,13 @@ PixelShader =
 
 				float3 Color = CalculateSunLighting( MaterialProps, LightingProps, EnvironmentMap );
 
+				#if defined( OMNI_MYCELAR_ARMORY )
+					// Compress highlights before the preview target clips. Scale RGB together
+					// to keep the cap red, and retain diffuse detail on the pale tunic.
+					float peak = max( Color.r, max( Color.g, Color.b ) );
+					Color = Color / ( 1.0f + peak ) * 0.78f + Diffuse.rgb * 0.16f;
+				#endif
+
 				#if defined( OMNI_GUI_LIT )
 					// GUI-rendered race/joust models: lift exposure and add a flat fill light so they read against the arena backdrop
 					Color = Color * 1.35f + Diffuse.rgb * 0.45f;
@@ -545,6 +552,31 @@ Effect standardShadow
 	PixelShader = "PixelPdxMeshStandardShadow"
 
 	RasterizerState = ShadowRasterizerState
+}
+Effect omni_mycelar_armory
+{
+	VertexShader = "VS_standard"
+	PixelShader = "PS_standard"
+	Defines = { "DISABLE_FOG_OF_WAR" "OMNI_MYCELAR_ARMORY" }
+}
+Effect omni_mycelar_armoryShadow
+{
+	VertexShader = "VertexPdxMeshStandardShadow"
+	PixelShader = "PixelPdxMeshStandardShadow"
+	RasterizerState = ShadowRasterizerState
+}
+Effect omni_mycelar_armory_usercolor
+{
+	VertexShader = "VS_standard"
+	PixelShader = "PS_standard"
+	Defines = { "USER_COLOR" "DISABLE_FOG_OF_WAR" "OMNI_MYCELAR_ARMORY" }
+}
+Effect omni_mycelar_armory_usercolorShadow
+{
+	VertexShader = "VertexPdxMeshStandardShadow"
+	PixelShader = "PixelPdxMeshStandardShadow"
+	RasterizerState = ShadowRasterizerState
+	Defines = { "USER_COLOR" }
 }
 Effect omni_race_lit
 {
