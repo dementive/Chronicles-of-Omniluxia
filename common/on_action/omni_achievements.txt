@@ -9,13 +9,32 @@
 # never runs it, and it piggybacks on the existing monthly country pulse.
 
 # Poll all state-based achievements once a month for the human player.
-monthly_country_pulse = { on_actions = { omni_achievements_monthly_country_pulse } }
+monthly_country_pulse = {
+    on_actions = {
+        omni_achievements_monthly_country_pulse
+        omni_legacy_item_migrations_monthly
+    }
+}
 omni_achievements_monthly_country_pulse = {
+    trigger = { is_ai = no }
     effect = {
-        if = {
-            limit = { is_ai = no }
-            omni_check_achievements = yes
+        omni_check_achievements = yes
+    }
+}
+
+# One-time item/artifact catch-up for pre-existing saves only (new games set these flags in omni_items_game_start_effects).
+omni_legacy_item_migrations_monthly = {
+    trigger = {
+        OR = {
+            NOT = { has_global_variable = omni_artifact_categories_migrated_v1 }
+            NOT = { has_global_variable = omni_item_categories_rebuilt_v2 }
+            NOT = { has_global_variable = omni_mission_items_registered_v1 }
+            NOT = { has_global_variable = omni_worn_items_migrated_v1 }
+            NOT = { has_global_variable = omni_worn_items_migrated_v2 }
+            NOT = { has_global_variable = omni_nw_relics_registered_v2 }
         }
+    }
+    effect = {
         # One-time catch-up for saves that started before artifacts were given
         # item categories (see omni_assign_artifact_item_categories in
         # choo_items_effects.txt). New games already get this from

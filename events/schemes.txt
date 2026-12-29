@@ -216,8 +216,14 @@ scheme.5 = {
 	
 	option = {
 		name = "scheme.5.a"
-		scope:thief = {
-			add_gold = -50
+		if = {
+			limit = {
+				exists = scope:thief
+				scope:thief = { is_alive = yes }
+			}
+			scope:thief = {
+				add_gold = -50
+			}
 		}
 		if = {
 			limit = {
@@ -650,44 +656,61 @@ scheme.10 = {
 	
 	option = {
 		name = "scheme.10.b"
-		imprison = {
-			target = scope:failed_murderer
+		if = {
+			limit = {
+				exists = scope:failed_murderer
+				scope:failed_murderer = { is_alive = yes }
+			}
+			imprison = {
+				target = scope:failed_murderer
+			}
+			scope:failed_murderer = {
+				add_loyalty = loyalty_murder_guilt
+			}
 		}
-		scope:failed_murderer = {
-			add_loyalty = loyalty_murder_guilt
-			if = {
-				limit = {
-					is_minor_character = no
-					is_head_of_family = no
-				}
-				family.head_of_family = {
-					if = {
-						limit = {
-							is_ruler = no
+		if = {
+			limit = { exists = scope:failed_murderer }
+			scope:failed_murderer = {
+				if = {
+					limit = {
+						is_minor_character = no
+						is_head_of_family = no
+					}
+					family.head_of_family = {
+						if = {
+							limit = {
+								is_ruler = no
+							}
+							add_loyalty = loyalty_murder_guilt
 						}
-						add_loyalty = loyalty_murder_guilt
+					}
+				}
+				else_if = {
+					limit = {
+						is_minor_character = no
+						is_head_of_family = yes
+					}
+					family = {
+						every_family_member = {
+							limit = {
+								NOT = { this = scope:failed_murderer }
+								is_ruler = no
+							}
+							custom = all_members_tt
+							add_loyalty = loyalty_murder_guilt
+						}
 					}
 				}
 			}
-			else_if = {
-				limit = {
-					is_minor_character = no
-					is_head_of_family = yes
-				}
-				family = {
-					every_family_member = {
-						limit = {
-							NOT = { this = scope:failed_murderer }
-							is_ruler = no
-						}
-						custom = all_members_tt
-						add_loyalty = loyalty_murder_guilt
-					}
-				}
-			}
 		}
-		scope:ongoing_scheme_target = {
-			add_loyalty = loyalty_murder_guilt_victim
+		if = {
+			limit = {
+				exists = scope:ongoing_scheme_target
+				scope:ongoing_scheme_target = { is_alive = yes }
+			}
+			scope:ongoing_scheme_target = {
+				add_loyalty = loyalty_murder_guilt_victim
+			}
 		}
 	}
 }

@@ -15,15 +15,37 @@
 }
 
 choo_on_game_init_effects = {
-	# Game initialization has no country scope; visit the global living population.
+	# Game initialization has no country scope; visit the global living population once.
 	every_living_character = {
 		limit = {
 			exists = this
 			is_alive = yes
 		}
 		set_racial_trait_effect = yes
+		if = {
+			limit = {
+				omni_is_dragon_character = yes
+				NOT = { has_trait = omni_dragon_sovereign_trait }
+			}
+			omni_apply_dragon_sovereign_trait = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					omni_is_dragon_character = yes
+					has_trait = omni_dragon_sovereign_trait
+				}
+				omni_has_dragon_identity = no
+			}
+			set_variable = omni_dragon_descendant
+		}
 	}
 	bloodline_game_start_effects = yes
+	# Mark old-save character/bloodline/dragon backfill flags done so new games skip redundant Month-1/Year-1 sweeps.
+	set_global_variable = { name = omni_bloodline_initialization_v3 value = 1 }
+	set_global_variable = omni_bloodline_race_repair_v1
+	set_global_variable = omni_dragon_trait_backfill_done
+	set_global_variable = omni_dragon_identity_backfill_done
 	# Seed every country once at init. This is the run that actually matters -
 	# afterwards the modifier is permanent (duration = -1) and the yearly pulse
 	# early-outs on the any_country_culture guard inside the effect.
