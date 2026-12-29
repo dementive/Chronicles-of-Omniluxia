@@ -1,150 +1,68 @@
-﻿# What the two fighters in the arena wear (the 3D figures in gui/omni_arena.gui).
-#
-# An outfit is an entity from tools/build_armory_outfits.py. Its name is text put together from country variables
-# (omni_arena_outfit_a and _b in common/customizable_localization/omni_arena.txt):
-#   omni_arena_race_a    the body, 1..21. 0 hides the figure (dragons and beasts have models of their own)
-#   omni_arena_armor_a   the suit, see tools/armory_styles.py. 0 is plain clothes
-#   omni_arena_shield_a  0 none, 1 round, 2 tall, 3 metal
-#   omni_arena_curved_a  1 when the sword they own is a curved one
-# The weapon in hand is always the one picked for the bout, so it is read from the fighter when drawn.
-
-# Country scope, with scope:omni_arena_a and scope:omni_arena_b. Runs when a bout is weighed, not while it is fought.
+﻿# Arena and rival duels share the inventory resolver and exact rendered kits.
 omni_arena_dress_fighters = {
-	save_scope_as = omni_armory_country
-	omni_build_armory_visual_lists = yes
-	# The armory may be open behind the arena: its figure goes by omni_armory_model_id, which is borrowed below
-	set_variable = { name = omni_arena_dress_keep value = 0 }
-	if = {
-		limit = { has_variable = omni_armory_model_id }
-		set_variable = { name = omni_arena_dress_keep value = var:omni_armory_model_id }
-	}
+ set_variable = omni_arena_dressing
+ if = { limit = { has_variable = omni_armory_char } set_variable = { name = omni_arena_saved_inspect value = var:omni_armory_char } }
 
-	scope:omni_arena_a = { save_scope_as = omni_armory_char }
-	omni_arena_dress_one = yes
-	set_variable = { name = omni_arena_race_a value = var:omni_armory_model_id }
-	set_variable = { name = omni_arena_armor_a value = var:omni_armory_outfit_armor }
-	set_variable = { name = omni_arena_shield_a value = var:omni_armory_kit_shield }
-	set_variable = { name = omni_arena_curved_a value = var:omni_arena_dress_curved }
+ set_variable = { name = omni_armory_char value = scope:omni_arena_a }
+ omni_armory_refresh_visuals = yes
+ set_variable = { name = omni_arena_race_a value = var:omni_armory_model_id }
+ set_variable = { name = omni_arena_armor_a value = var:omni_armory_outfit_armor }
+ set_variable = { name = omni_arena_kit_a value = var:omni_armory_outfit_kit }
+ set_variable = { name = omni_arena_shield_a value = var:omni_armory_kit_shield }
+ set_variable = { name = omni_arena_normal_kit_a value = var:omni_armory_outfit_kit }
+ omni_arena_apply_weapon_override = yes
 
-	scope:omni_arena_b = { save_scope_as = omni_armory_char }
-	omni_arena_dress_one = yes
-	set_variable = { name = omni_arena_race_b value = var:omni_armory_model_id }
-	set_variable = { name = omni_arena_armor_b value = var:omni_armory_outfit_armor }
-	set_variable = { name = omni_arena_shield_b value = var:omni_armory_kit_shield }
-	set_variable = { name = omni_arena_curved_b value = var:omni_arena_dress_curved }
-	if = {
-		# Fire, bone and claws (omni_monster_battles.txt)
-		limit = { scope:omni_arena_b = { has_variable = omni_arena_weapon var:omni_arena_weapon > 5 } }
-		set_variable = { name = omni_arena_race_b value = 0 }
-	}
+ set_variable = { name = omni_armory_char value = scope:omni_arena_b }
+ omni_armory_refresh_visuals = yes
+ set_variable = { name = omni_arena_race_b value = var:omni_armory_model_id }
+ set_variable = { name = omni_arena_armor_b value = var:omni_armory_outfit_armor }
+ set_variable = { name = omni_arena_kit_b value = var:omni_armory_outfit_kit }
 
-	if = {
-		limit = { has_variable = omni_arena_dress_keep var:omni_arena_dress_keep > 0 }
-		set_variable = { name = omni_armory_model_id value = var:omni_arena_dress_keep }
-		# The armory's own outfit is worked out again
-		if = { limit = { has_variable = omni_armory_open has_variable = omni_armory_char } current_ruler = { trigger_event = { id = omni_item_dispatch.5 } } }
-	}
-	else = { remove_variable = omni_armory_model_id }
-	remove_variable = omni_arena_dress_keep
-	remove_variable = omni_arena_dress_curved
-	remove_variable = omni_arena_dress_seen
-	remove_variable = omni_vis_probe
+ if = { limit = { scope:omni_arena_b = { has_variable = omni_arena_weapon var:omni_arena_weapon > 5 } } set_variable = { name = omni_arena_race_b value = 0 } }
+ remove_variable = omni_arena_dressing
+ if = {
+  limit = { has_variable = omni_arena_saved_inspect }
+  set_variable = { name = omni_armory_char value = var:omni_arena_saved_inspect }
+  remove_variable = omni_arena_saved_inspect
+  omni_armory_refresh_visuals = yes
+ }
+ else = { remove_variable = omni_armory_char }
 }
 
-# Country scope, for scope:omni_armory_char. Leaves the answer in omni_armory_model_id, omni_armory_outfit_armor,
-# omni_armory_kit_shield and omni_arena_dress_curved.
-omni_arena_dress_one = {
-	omni_armory_resolve_model = yes
-	set_variable = { name = omni_armory_foreign_armor_id value = 0 }
-	set_variable = { name = omni_armory_kit_shield value = 0 }
-	set_variable = { name = omni_arena_dress_curved value = 0 }
-	set_variable = { name = omni_arena_dress_seen value = 0 }
-	scope:omni_armory_char = {
-		# Their own gear
-		if = {
-			limit = { has_variable_list = equiped_item_list }
-			every_in_list = {
-				variable = equiped_item_list
-				prev = {
-					set_variable = { name = omni_char_vis_tmp value = prev }
-					if = {
-						limit = { has_variable = omni_char_vis_tmp }
-						scope:omni_armory_country = {
-							set_variable = { name = omni_vis_probe value = scope:omni_armory_char.var:omni_char_vis_tmp }
-							omni_arena_dress_probe = yes
-						}
-					}
-					remove_variable = omni_char_vis_tmp
-				}
-			}
-		}
-		# A ruler also wears what the realm bought
-		if = {
-			limit = { is_ruler = yes exists = employer }
-			employer = { save_scope_as = omni_arena_dress_realm }
-			scope:omni_armory_country = {
-				if = {
-					limit = { scope:omni_arena_dress_realm = { has_variable = omni_army_slot_weapon } }
-					set_variable = { name = omni_vis_probe value = scope:omni_arena_dress_realm.var:omni_army_slot_weapon }
-					omni_arena_dress_probe = yes
-				}
-				if = {
-					limit = { scope:omni_arena_dress_realm = { has_variable = omni_army_slot_armour } }
-					set_variable = { name = omni_vis_probe value = scope:omni_arena_dress_realm.var:omni_army_slot_armour }
-					omni_arena_dress_probe = yes
-				}
-				if = {
-					limit = { scope:omni_arena_dress_realm = { has_variable = omni_army_slot_shield } }
-					set_variable = { name = omni_vis_probe value = scope:omni_arena_dress_realm.var:omni_army_slot_shield }
-					omni_arena_dress_probe = yes
-				}
-			}
-		}
-	}
-	set_variable = { name = omni_armory_outfit_armor value = var:omni_armory_foreign_armor_id }
-	if = {
-		limit = {
-			OR = {
-				var:omni_armory_outfit_armor = 99
-				AND = { has_variable = omni_armory_model_id var:omni_armory_model_id = 7 } # golems are one solid piece
-			}
-		}
-		omni_armory_own_soldier_armor = yes
-	}
-	else_if = {
-		# Somebody else's fighter who owns nothing gets the armor and shield of their people from the arena.
-		# Ours goes in plain clothes, as in the Royal Armory: buy them something.
-		limit = {
-			has_variable = omni_arena_dress_seen var:omni_arena_dress_seen = 0
-			NOT = { scope:omni_armory_char = { exists = employer employer = scope:omni_armory_country } }
-		}
-		omni_armory_own_soldier_armor = yes
-		omni_armory_own_soldier_shield = yes
-	}
-}
+# Country scope. Changes only the rendered kit and the bout weapon.
+omni_arena_apply_weapon_override = {
+ if = {
+  limit = { has_variable = omni_arena_normal_kit_a }
+  set_variable = { name = omni_arena_kit_a value = var:omni_arena_normal_kit_a }
+  if = {
+   limit = { NOT = { has_variable = omni_arena_weapon_override } has_variable = omni_arena_fighter }
+   set_variable = { name = omni_arena_normal_hand value = var:omni_arena_normal_kit_a }
+   if = { limit = { var:omni_arena_normal_hand >= 23 } change_variable = { name = omni_arena_normal_hand subtract = 23 } }
+   var:omni_arena_fighter = { set_variable = { name = omni_arena_weapon value = 5 } }
+   if = { limit = { var:omni_arena_normal_hand >= 4 var:omni_arena_normal_hand < 12 } var:omni_arena_fighter = { set_variable = { name = omni_arena_weapon value = 4 } } }
+   else_if = { limit = { var:omni_arena_normal_hand >= 12 var:omni_arena_normal_hand < 16 } var:omni_arena_fighter = { set_variable = { name = omni_arena_weapon value = 1 } } }
+   else_if = { limit = { var:omni_arena_normal_hand >= 16 var:omni_arena_normal_hand < 20 } var:omni_arena_fighter = { set_variable = { name = omni_arena_weapon value = 2 } } }
+   remove_variable = omni_arena_normal_hand
+  }
 
-# Country scope. One item (var:omni_vis_probe) of the fighter being dressed.
-omni_arena_dress_probe = {
-	omni_armory_probe_foreign_armor = yes
-	if = {
-		limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_vis_probe } }
-		set_variable = { name = omni_arena_dress_seen value = 1 }
-	}
-	else_if = {
-		limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_vis_probe } }
-		set_variable = { name = omni_arena_dress_seen value = 1 }
-		set_variable = { name = omni_armory_kit_shield value = 1 }
-		if = {
-			limit = { is_target_in_global_variable_list = { name = omni_vis_k_shield_tall target = var:omni_vis_probe } }
-			set_variable = { name = omni_armory_kit_shield value = 2 }
-		}
-		else_if = {
-			limit = { is_target_in_global_variable_list = { name = omni_vis_k_shield_metal target = var:omni_vis_probe } }
-			set_variable = { name = omni_armory_kit_shield value = 3 }
-		}
-	}
-	else_if = {
-		limit = { is_target_in_global_variable_list = { name = omni_vis_k_sword_curved target = var:omni_vis_probe } }
-		set_variable = { name = omni_arena_dress_curved value = 1 }
-	}
+  if = {
+   limit = { has_variable = omni_arena_weapon_override }
+   # Retain the normal helmet flag, discard the normal hand attachments.
+   set_variable = { name = omni_arena_override_helm value = 0 }
+   if = { limit = { var:omni_arena_normal_kit_a >= 23 } set_variable = { name = omni_arena_override_helm value = 23 } }
+   set_variable = { name = omni_arena_kit_a value = 0 }
+   if = { limit = { var:omni_arena_weapon_override = 1 } set_variable = { name = omni_arena_kit_a value = 12 } }
+   else_if = { limit = { var:omni_arena_weapon_override = 2 } set_variable = { name = omni_arena_kit_a value = 16 } }
+   else_if = { limit = { var:omni_arena_weapon_override = 3 } set_variable = { name = omni_arena_kit_a value = 16 } }
+   else_if = { limit = { var:omni_arena_weapon_override = 4 } set_variable = { name = omni_arena_kit_a value = 4 } }
+   if = { limit = { NOT = { var:omni_arena_weapon_override = 5 } } change_variable = { name = omni_arena_kit_a add = var:omni_arena_shield_a } }
+   change_variable = { name = omni_arena_kit_a add = var:omni_arena_override_helm }
+   remove_variable = omni_arena_override_helm
+  }
+ }
+}
+omni_arena_clear_weapon_override = {
+ remove_variable = omni_arena_weapon_override
+ omni_arena_apply_weapon_override = yes
+ if = { limit = { has_variable = omni_arena_normal_kit_a } set_variable = { name = omni_arena_kit_a value = var:omni_arena_normal_kit_a } }
 }

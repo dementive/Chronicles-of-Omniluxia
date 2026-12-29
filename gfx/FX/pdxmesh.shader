@@ -421,6 +421,10 @@ PixelShader =
 				#endif
 
 				Diffuse.rgb *= UserColor;
+				#if defined( OMNI_ARMORY_PLAIN_CLOTH )
+					// Subdued linen, scoped to the preview's clothing materials.
+					Diffuse.rgb *= float3( 0.72f, 0.69f, 0.64f );
+				#endif
 
 				#if defined( ATLAS )
 					float4 Unique = PdxTex2D( UniqueMap, UNIQUE_UV_SET );
@@ -440,9 +444,17 @@ PixelShader =
 
 
 				SMaterialProperties MaterialProps = GetMaterialProperties( Diffuse.rgb, Normal, Properties.a, Properties.g, Properties.b );
+				#if defined( OMNI_ARMORY_PLAIN_CLOTH )
+					MaterialProps._SpecularColor *= 0.25f;
+				#endif
 				SLightingProperties LightingProps = GetSunLightingProperties( Input.WorldSpacePos, ShadowTexture );
 
 				float3 Color = CalculateSunLighting( MaterialProps, LightingProps, EnvironmentMap );
+				#if defined( OMNI_ARMORY_PLAIN_CLOTH )
+					// Preserve folds in pale cloth under the bright preview lighting.
+					float clothPeak = max( Color.r, max( Color.g, Color.b ) );
+					Color = Color / ( 1.0f + clothPeak ) * 0.90f + Diffuse.rgb * 0.10f;
+				#endif
 
 				#if defined( OMNI_MYCELAR_ARMORY )
 					// Compress highlights before the preview target clips. Scale RGB together
@@ -551,6 +563,18 @@ Effect standardShadow
 	VertexShader = "VertexPdxMeshStandardShadow"
 	PixelShader = "PixelPdxMeshStandardShadow"
 
+	RasterizerState = ShadowRasterizerState
+}
+Effect omni_armory_plain_cloth
+{
+	VertexShader = "VS_standard"
+	PixelShader = "PS_standard"
+	Defines = { "DISABLE_FOG_OF_WAR" "OMNI_ARMORY_PLAIN_CLOTH" }
+}
+Effect omni_armory_plain_clothShadow
+{
+	VertexShader = "VertexPdxMeshStandardShadow"
+	PixelShader = "PixelPdxMeshStandardShadow"
 	RasterizerState = ShadowRasterizerState
 }
 Effect omni_mycelar_armory

@@ -1,15 +1,20 @@
 """Territory-specific landmarks and surveyed districts for the capital maps."""
+
+from functools import cached_property
 from math import cos, pi, sin
 from random import Random
 
 from cultural_atlas import AtlasDrawing
 from geography import LIES
+from kyaxares import draw_quarter, reserve_quarter
 from mountain import Mountain
 from outlines import shoreline
+from outskirts import draw_outskirts, reserve_outskirts, survey_outskirts
 from sunlit_ink import INK, ellipse_points, lit, mix, rect, rgb, shade
 from atlas_plots import softened
 from sum_khaya_layout import LANES, PLOTS
 from wonder_sites import CAPITAL_WONDERS
+from works import BY_KEY
 
 
 class CapitalDrawing(Mountain, AtlasDrawing):
@@ -253,8 +258,21 @@ class CapitalDrawing(Mountain, AtlasDrawing):
             "Q03": ((-46, 51), (0, 65), (53, 52)),
         }.get(self.capital.tag, super().harbor_piers())
 
+    @cached_property
+    def outskirts(self):
+        self.grow()
+        return survey_outskirts(self)
+
     def draw_city(self):
+        if self.style.key == "kyaxares":
+            reserve_quarter(self)
+        for quarter in self.outskirts:
+            reserve_outskirts(self, quarter)
         super().draw_city()
+        if self.style.key == "kyaxares":
+            draw_quarter(self, BY_KEY)
+        for quarter in self.outskirts:
+            draw_outskirts(self, quarter)
         self.stacked = True     # courts, halls and colonnades rise from their own terraces
         self.landmark()
         if self.capital.composition not in ("ruin", "ziggurat"):

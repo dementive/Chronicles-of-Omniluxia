@@ -8,14 +8,17 @@ plots, so the window stays small. Plots are remembered in plots.json.
     python build.py                 everything, several minutes
     python build.py --scripts       window, effects and text only; run it after editing building modifiers
     python build.py --only tiuban   repaint one map
+    python build.py --named          repaint the capital, historic and wonder maps and update their scripts
     python build.py --survey tiuban --only tiuban     move one city's plots after its walls or land have changed
     python build.py --works         repaint the building cutouts, weather and cards
+    python build.py --suburb-art    repaint just the population-based suburb cutouts
 """
 
 from argparse import ArgumentParser
 from dataclasses import dataclass
 from functools import partial
 import json
+from math import dist
 from pathlib import Path
 import re
 from textwrap import indent
@@ -28,16 +31,17 @@ from capital_profiles import CAPITALS
 from historic_sites import CIVIC_SITES, HISTORIC_SITES, SUM_KHAYA
 import monuments
 from inland_drawing import InlandDrawing
+from pedestrians import FRAMES, LOOKS, SOLIDS, pedestrian_asset, routes_for, save_solids
 from village_atlas import VILLAGES, VillageDrawing
 from lots import PX, Lot, Survey, plan_lots, plan_village
 from sunlit_ink import SCALE
 from wonder_sites import CAPITAL_WONDERS, WONDER_SITES
 from city_life import CARD, deity_pictures, person, shared_effects
-from townscape import (CAMERA, NEAR, SHEET, VISIT_IDS, WORKS_DIR, Townscape, cream_plate, look_at, paint_all_ruins, paint_works,
+from townscape import (CAMERA, NEAR, SHEET, SUBURBS, VISIT_IDS, WORKS_DIR, Townscape, cream_plate, look_at, paint_all_ruins, paint_works,
                        plate_type, share)
 from ruins import OLD_CITY, RUINED, memory
 from weather import paint_weather
-from scenes import HELD, MOURNING, SIEGE, Scenes, paint_scenes, read_grounds, survey, write_grounds
+from scenes import HELD, MOURNING, SIEGE, Scenes, outdoors, paint_scenes, read_grounds, survey, write_grounds
 from works import BUILDINGS, BY_KEY, VISITED, family_of
 
 NAMED_ATLASES = (*CAPITALS, *HISTORIC_SITES, *WONDER_SITES, *CIVIC_SITES, SUM_KHAYA)
@@ -273,10 +277,10 @@ def in_village():
 def siege_smoke(w, h, x, y):
     """The same dark column that stands over a sacked quarter."""
     sway = lambda name, seconds, dx, alpha, after: (
-        f'\t\t\tstate = {{ name = "{name}" duration = {seconds} animation = {{ position = {{ {x+dx} {y} }} }} '
+        f'\t\t\tstate = {{ name = "{name}"{" trigger_on_create = yes" if name == "start" else ""} duration = {seconds} animation = {{ position = {{ {x+dx} {y} }} }} '
         f'animation = {{ alpha = {alpha} }} bezier = {{ 0.4 0 0.6 1 }} next = "{after}" }}\n')
     return (f'\t\ticon = {{\n\t\t\tposition = {{ {x} {y} }} size = {{ {w} {h} }} texture = "{WORKS_DIR}/plume.dds" alwaystransparent = yes\n'
-            + sway("_show", .01, 0, .8, "lean") + sway("lean", 3.4, 4, .5, "back") + sway("back", 2.9, 0, .8, "lean") + "\t\t}\n")
+            + sway("start", .01, 0, .8, "lean") + sway("lean", 3.4, 4, .5, "back") + sway("back", 2.9, 0, .8, "lean") + "\t\t}\n")
 
 
 def hear(sound, visible=None):
@@ -395,11 +399,10 @@ def painted_places(index, sheet):
 
 
 def loop(start, end, seconds, delay=0):
-    """Endless straight drift, in the same shape the race track uses."""
+    """Endless straight drift. It starts once: from _show, every reopening would add a second loop."""
     wait = f" delay = {delay}" if delay else ""
-    return (f'state = {{ name = "_show" duration = 0.01 animation = {{ position = {{ {start[0]} {start[1]} }} }} bezier = {{ 0.2 0.6 0.4 1 }} next = "drift" }}\n'
-            f'state = {{ name = "drift"{wait} duration = {seconds} animation = {{ position = {{ {end[0]} {end[1]} }} }} bezier = {{ 0 0 1 1 }} next = "rewind" }}\n'
-            f'state = {{ name = "rewind" duration = 0.01 animation = {{ position = {{ {start[0]} {start[1]} }} }} bezier = {{ 0.2 0.6 0.4 1 }} next = "drift" }}\n')
+    return (f'state = {{ name = "drift"{wait} duration = {seconds} animation = {{ position = {{ {end[0]} {end[1]} }} }} bezier = {{ 0 0 1 1 }} next = "rewind" }}\n'
+            f'state = {{ name = "rewind" trigger_on_create = yes duration = 0.01 animation = {{ position = {{ {start[0]} {start[1]} }} }} bezier = {{ 0.2 0.6 0.4 1 }} next = "drift" }}\n')
 
 
 def drifting(texture, size, start, end, seconds, delay=0, visible=None):
@@ -436,6 +439,68 @@ def sailing_ship():
 
 
 
+def zoom_level(value):
+    return f"Not( {has('zoom')} )" if value is None else f"And( {has('zoom')}, {equals('zoom', value)} )"
+
+
+def walker_states(pace, corners, scale, size, pauses):
+    """There and back in pixel keyframes, with a rest at each end.
+
+    The loop starts once, when the widget is made. Started from _show or trigger_when, it would start
+    again on every reopening and zoom, and two loops pulling at one figure drag it across the roofs.
+    """
+    width, height = size
+    route = (*corners, *corners[-2::-1])
+    states = []
+    for step, (start, end) in enumerate(zip(route, route[1:]), 1):
+        rest = {1: f" delay = {pauses[0]}", len(corners): f" delay = {pauses[1]}"}.get(step, "")
+        begin = " trigger_on_create = yes" if step == 1 else ""
+        states.append(f'state = {{ name = "walk_{step}"{begin}{rest} duration = {dist(start, end)/pace:.2f} '
+                      f'animation = {{ position = {{ {round(end[0]*scale-width/2)} {round(end[1]*scale-height/2)} }} }} '
+                      f'bezier = {{ 0 0 1 1 }} next = "walk_{step % (len(route)-1) + 1}" }}\n')
+    return "".join(states)
+
+
+def walker_icon(person, pace, corners, scale, size, view):
+    pauses = 1+person*7 % 5, 2+person*3 % 4
+    x, y = (round(p*scale-side/2) for p, side in zip(corners[0], size))
+    return (f'icon = {{ position = {{ {x} {y} }} size = {{ {size[0]} {size[1]} }} texture = "{TEXTURE_DIR}/pedestrians_{view}.dds" '
+            f'framesize = {{ {FRAMES[view]} {FRAMES[view]} }} frame = {person % LOOKS + 1} alwaystransparent = yes\n'
+            + indent(walker_states(pace, corners, scale, size, pauses), "\t") + "}\n")
+
+
+def pedestrian_type(keys, routes, *, near=False):
+    """Only the active atlas and current map view show pedestrians."""
+    icons = []
+    for city, (key, walks) in enumerate(routes.items()):
+        if not walks:
+            continue
+        base = key.removesuffix("_regular")
+        visible = chosen(keys.index(base))
+        if base in TWO_PLANS:
+            plan = has("regular") if key != base else f"Not( {has('regular')} )"
+            visible = f"And( {visible}, {plan} )"
+        # Five frames apart, so neighbors in one city never share a color.
+        crowd = lambda scale, size, view: "".join(walker_icon(city+5*i, *walk, scale, size, view) for i, walk in enumerate(walks))
+        if near:                               # one set of figures for each zoom, with its own pixel route
+            people = "".join(f'widget = {{ size = {{ 100% 100% }} visible = "[{zoom_level(value)}]" alwaystransparent = yes\n'
+                             + indent(crowd(NEAR*zoom, (round(10*zoom),)*2, "near"), "\t") + "}\n"
+                             for _, value, zoom in ZOOMS)
+        else:
+            people = crowd(MAP_WIDTH/WORLD_WIDTH, (6, 6), "overview")
+        icons.append(f'\t\twidget = {{ size = {{ 100% 100% }} visible = "[{visible}]" alwaystransparent = yes\n'
+                     + indent(people, "\t"*3) + "\t\t}\n")
+    visible = f"Not( {equals('scene', SIEGE)} )"
+    if near:
+        visible = f"And( {has('focus')}, {visible} )"
+    view = "near" if near else "overview"
+    return f'''	type city_pedestrians_{view} = widget {{
+		size = {{ 100% 100% }} alwaystransparent = yes
+		visible = "[{visible}]"
+{"".join(icons)}	}}
+'''
+
+
 def arena_controls():
     """One button for each activity. Each closes the map and opens its own window (omni_city_view.13)."""
     buttons = "".join(action_button(FOOT + i * 146, 684, 140, f"arena_{action}", f"{PREFIX}arena_{action}", f"{PREFIX}arena_{action}_tt",
@@ -452,6 +517,16 @@ def city_line(x, y, width, extra=""):
     """People, civilization and building slots: what a card about one building cannot say."""
     return (f'\t\ttextbox = {{ datacontext = "[{SITE}]" position = {{ {x} {y} }} size = {{ {width} 20 }} using = BaseFontM fontsize = 14 '
             f'fontsize_min = 10 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}city_line" tooltip = "{PREFIX}city_line_tt"{extra} }}\n')
+
+
+def card_close():
+    return f'''city_atlas_card_close = {{
+	position = {{ -6 6 }} size = {{ 18 18 }}
+	parentanchor = top|right widgetanchor = top|right
+	tooltip = "{PREFIX}dismiss_card_tt"
+	onclick = "[{execute('dismiss_card')}]"
+}}
+'''
 
 
 def district_panel(district, town):
@@ -505,7 +580,7 @@ def district_panel(district, town):
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }}
 			visible = "[{equals('focus', district.id)}]"
-{indent(details + shut + enter + card_side(town.ledger.card(district.key, TEXTURE_DIR, variable, equals)), chr(9))}		}}
+{indent(details + shut + enter + card_side(town.ledger.card(district.key, TEXTURE_DIR, variable, equals, card_close())), chr(9))}		}}
 '''
 
 
@@ -534,8 +609,6 @@ def closeup(sheets, town):
     wide, high = SHEET
     across, down = (wide-MAP_WIDTH)//CAMERA, (high-MAP_HEIGHT)//CAMERA
     near = lambda test: f"And( {has('focus')}, {test} )"
-    level = lambda value: (f"Not( {has('zoom')} )" if value is None
-                           else f"And( {has('zoom')}, {equals('zoom', value)} )")
 
     def offset(n, view, sheet, scale):
         """Keeps the camera stop in the middle at any zoom, without showing past the edge of the sheet."""
@@ -549,13 +622,13 @@ def closeup(sheets, town):
             for name, test, spot in place(value, scale))
 
     slide_x = stops("position", (0, 0), lambda value, scale: [
-        (n, f"And( {equals('camera_x', n)}, {level(value)} )", (offset(n, MAP_WIDTH, wide, scale), 0))
+        (n, f"And( {equals('camera_x', n)}, {zoom_level(value)} )", (offset(n, MAP_WIDTH, wide, scale), 0))
         for n in range(across+1)])
     slide_y = stops("position", (0, 0), lambda value, scale: [
-        (n, f"And( {equals('camera_y', n)}, {level(value)} )", (0, offset(n, MAP_HEIGHT, high, scale)))
+        (n, f"And( {equals('camera_y', n)}, {zoom_level(value)} )", (0, offset(n, MAP_HEIGHT, high, scale)))
         for n in range(down+1)])
     grow = stops("size", (MAP_WIDTH, MAP_HEIGHT), lambda value, scale: [
-        (0, level(value), (round(wide*scale), round(high*scale)))])
+        (0, zoom_level(value), (round(wide*scale), round(high*scale)))])
     room_wide, room_high = (round(side*max(scale for *_, scale in ZOOMS)) for side in SHEET)
     # Left to right along the bottom, where no card can cover them: names, whole city, out, in.
     buttons = "".join(f'''				city_atlas_button = {{
@@ -573,7 +646,7 @@ def closeup(sheets, town):
     buttons += (symbol("reset", 2) + symbol("names_on", 3, f' visible = "[Not( {has("names_off")} )]"')
                 + symbol("names_off", 3, f' visible = "[{has("names_off")}]"'))
     keys = [sheet.key for sheet in sheets]
-    contents = (base_maps(keys, "near", ("100%", "100%")) + ground()
+    contents = (base_maps(keys, "near", ("100%", "100%")) + ground() + "\t\tcity_pedestrians_near = {}\n"
                 + "".join(painted_places(i, sheet) for i, sheet in enumerate(sheets)) + town.scenes.layer(equals, share, near=True)
                 + town.layer(equals, near=True))
     return f'''		widget = {{
@@ -627,13 +700,14 @@ def shrine_panel():
     card = (panel(330, 124) + ''
             + "".join(f'icon = {{ position = {{ 11 14 }} size = {{ 78 78 }} texture = "gfx/interface/icons/deities/{god}.dds" visible = "[{equals("god", i)}]" alwaystransparent = yes }}\n'
                       for i, god in enumerate(deity_pictures(ROOT), 1))
-            + words((97, 9, 222, 26), "[Deity.GetNameWithNoTooltip]", 21, "0.98 0.79 0.36 1", "HeaderFont")
+            + words((97, 9, 201, 26), "[Deity.GetNameWithNoTooltip]", 21, "0.98 0.79 0.36 1", "HeaderFont")
             + words((97, 35, 222, 17), PREFIX + "shrine_belongs", 13, "0.80 0.85 0.90 1")
-            + words((97, 55, 222, 62), "[Deity.GetPassiveEffect]", 13, BODY_IVORY, extra="multiline = yes align = left|top"))
+            + words((97, 55, 222, 62), "[Deity.GetPassiveEffect]", 13, BODY_IVORY, extra="multiline = yes align = left|top")
+            + card_close())
     # Ground at the sheet's left edge cannot be brought to the middle, so its card moves to the right instead.
     aside = f'widget = {{ size = {{ {MAP_WIDTH-354} 1 }} visible = "[{equals("card_right", 1)}]" }}'
     column = f'''		flowcontainer = {{
-			position = {{ 20 63 }} ignoreinvisible = yes
+			position = {{ 20 63 }} ignoreinvisible = yes visible = "[Not( {has('card_dismissed')} )]"
 			{aside}
 			flowcontainer = {{
 			direction = vertical ignoreinvisible = yes spacing = 4
@@ -677,7 +751,7 @@ def wonder_panel(town):
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }} visible = "[{equals('focus', town.focus['wonder'])}]"
 {indent(hear("marketplace"), chr(9))}			flowcontainer = {{
-				position = {{ 20 63 }} ignoreinvisible = yes
+				position = {{ 20 63 }} ignoreinvisible = yes visible = "[Not( {has('card_dismissed')} )]"
 				widget = {{ size = {{ {MAP_WIDTH-354} 1 }} visible = "[{equals('card_right', 1)}]" }}
 				widget = {{
 					size = {{ 330 390 }} datacontext = "[{site}]"
@@ -687,8 +761,8 @@ def wonder_panel(town):
 						icon = {{ position = {{ 10 10 }} size = {{ 104 104 }} texture = "[GetGreatWorkImage(Province.GetGreatWork)]" alwaystransparent = yes }}
 						widget = {{
 							size = {{ 330 124 }} datacontext = "[Province.GetGreatWork]" alwaystransparent = yes
-							{label(124, 12, 196, 72, 18, "0.98 0.79 0.36 1", "[GreatWork.GetName]", "HeaderFont", "multiline = yes align = left|top")}							{label(124, 90, 196, 18, 13, "0.80 0.85 0.90 1", PREFIX+"wonder", "BaseFontM", "align = left|vcenter")}						}}
-					}}
+							{label(124, 12, 174, 72, 18, "0.98 0.79 0.36 1", "[GreatWork.GetName]", "HeaderFont", "multiline = yes align = left|top")}							{label(124, 90, 196, 18, 13, "0.80 0.85 0.90 1", PREFIX+"wonder", "BaseFontM", "align = left|vcenter")}						}}
+{indent(card_close(), chr(9)*6)}					}}
 					widget = {{
 						position = {{ 0 128 }} size = {{ 330 262 }} datacontext = "[Province.GetGreatWork]"
 						icon = {{ size = {{ 330 262 }} {back} }}
@@ -729,7 +803,7 @@ def stroll_panel(town):
 
 def ruin_panel(town):
     """The card for whatever burned: its name, and what can still be done about it."""
-    names = "".join(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 14 fontcolor = {{ 0.86 0.80 0.72 1 }} align = left|vcenter text = "{PREFIX}ruin_{work}" visible = "[{equals('ruin_name', i)}]" alwaystransparent = yes }}
+    names = "".join(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-44} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 14 fontcolor = {{ 0.86 0.80 0.72 1 }} align = left|vcenter text = "{PREFIX}ruin_{work}" visible = "[{equals('ruin_name', i)}]" alwaystransparent = yes }}
 ''' for i, work in enumerate((*RUINED, "old_city"), 1))
     old = equals("ruin_name", len(RUINED)+1)
     body = "".join(f'''			textbox = {{ position = {{ 12 {y} }} size = {{ {CARD-24} {h} }} multiline = yes using = BaseFontM fontsize = 14 fontcolor = {{ {color} }} align = left|top text = "{PREFIX}{key}" visible = "[{test}]" alwaystransparent = yes }}
@@ -739,10 +813,10 @@ def ruin_panel(town):
 			position = {{ 20 63 }} size = {{ {CARD} 136 }}
 			icon = {{ size = {{ 100% 100% }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
 {names}			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.92 0.42 0.32 1 }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
-{body}		}}
+{body}{indent(card_close(), chr(9)*3)}		}}
 '''
     return f'''		widget = {{
-			size = {{ 976 {WINDOW_HEIGHT} }} visible = "[{equals('focus', town.rubble)}]" alwaystransparent = yes
+			size = {{ 976 {WINDOW_HEIGHT} }} visible = "[{equals('focus', town.rubble)}]"
 {indent(hear("war"), chr(9))}{indent(card_side(card), chr(9))}			textbox = {{ position = {{ {FOOT} 683 }} size = {{ {956-FOOT} 20 }} using = HeaderFont fontsize = 17 fontcolor = {{ {HEADING_GOLD} }} align = left|vcenter text = "{PREFIX}in_ruins" alwaystransparent = yes }}
 			textbox = {{ position = {{ {FOOT} 704 }} size = {{ {956-FOOT} 24 }} using = BaseFontM fontsize = 13 fontcolor = {{ {BODY_IVORY} }} align = left|vcenter text = "{PREFIX}stroll_about" alwaystransparent = yes }}
 		}}
@@ -752,7 +826,7 @@ def ruin_panel(town):
 def card_side(cards):
     """Cards stand at the left, or at the right when they would cover the place they describe."""
     return f'''		flowcontainer = {{
-			ignoreinvisible = yes
+			ignoreinvisible = yes visible = "[Not( {has('card_dismissed')} )]"
 			widget = {{ size = {{ {MAP_WIDTH-CARD-24} 1 }} visible = "[{equals('card_right', 1)}]" }}
 			widget = {{
 				size = {{ {CARD+24} {MAP_Y+MAP_HEIGHT} }}
@@ -768,16 +842,16 @@ def plain_panel(work, town):
         name += "_full"
     if work in town.ledger.works:
         name, about = PREFIX + "work_" + work, PREFIX + f"work_{work}_about"
-        card = town.ledger.card(work, TEXTURE_DIR, variable, equals)
+        card = town.ledger.card(work, TEXTURE_DIR, variable, equals, card_close())
     else:
         about = PREFIX + "landmark_about"
         card = f'''		widget = {{
-			position = {{ 20 63 }} size = {{ {CARD} 172 }} alwaystransparent = yes
+			position = {{ 20 63 }} size = {{ {CARD} 172 }}
 			icon = {{ size = {{ 100% 100% }} texture = "{TEXTURE_DIR}/stat_card.dds" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}
-			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ 0.98 0.79 0.36 1 }} align = left|vcenter text = "{name}" alwaystransparent = yes }}
+			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-44} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ 0.98 0.79 0.36 1 }} align = left|vcenter text = "{name}" alwaystransparent = yes }}
 			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ 0.82 0.60 1.00 1 }} align = left|vcenter text = "{PREFIX}landmark" alwaystransparent = yes }}
 			textbox = {{ position = {{ 12 52 }} size = {{ {CARD-24} 112 }} multiline = yes using = BaseFontM fontsize = 14 fontsize_min = 11 fontcolor = {{ {BODY_IVORY} }} align = left|top text = "{PREFIX}work_{work.split("_")[0]}_about" alwaystransparent = yes }}
-		}}
+{indent(card_close(), chr(9)*3)}		}}
 '''
     return f'''		widget = {{
 			size = {{ 976 {WINDOW_HEIGHT} }}
@@ -787,13 +861,14 @@ def plain_panel(work, town):
 '''
 
 
-def window_script(sheets, town):
+def window_script(sheets, town, routes):
     keys = [sheet.key for sheet in sheets]
+    overview_people = "\t\tcity_pedestrians_overview = {}\n"
     overview = f'''		widget = {{
 			position = {{ {MAP_X} {MAP_Y} }} size = {{ {MAP_WIDTH} {MAP_HEIGHT} }} scissor = yes
 			state = {{ name = "_show" duration = 0.01 animation = {{ alpha = 0 }} bezier = {{ 0 0 1 1 }} next = "settle" }}
 			state = {{ name = "settle" delay = {FLIGHT} duration = 0.2 animation = {{ alpha = 1 }} bezier = {{ 0 0 1 1 }} }}
-{indent(base_maps(keys, "overview", (MAP_WIDTH, MAP_HEIGHT)) + sailing_ship() + town.scenes.layer(equals, share)
+{indent(base_maps(keys, "overview", (MAP_WIDTH, MAP_HEIGHT)) + overview_people + sailing_ship() + town.scenes.layer(equals, share)
         + town.layer(equals), chr(9))}			city_weather = {{}}
 {indent("".join(map_labels(i, sheet) for i, sheet in enumerate(sheets)), chr(9))}			city_atlas_button = {{
 				position = {{ {MAP_WIDTH-52} {MAP_HEIGHT-52} }} size = {{ 40 40 }}
@@ -869,6 +944,20 @@ def window_script(sheets, town):
 	}}
 ''' for role, ink in (("secondary", BODY_IVORY), ("primary", "0.99 0.89 0.64 1")))
     return GENERATED + f'''types OmniCityAtlas {{
+	type city_atlas_card_close = button {{
+		texture = "gfx/interface/base_parts/white_button_color_200fs.dds"
+		spriteType = Corneredtiled spriteborder = {{ 100 100 }}
+		gfxtype = framedbuttongfx
+		framesize = {{ 100 100 }}
+		upframe = 1 overframe = 2 downframe = 3 disableframe = 4
+		modify_texture = {{
+			name = "Alpha"
+			texture = "gfx/interface/base_parts/button_alpha_close.dds"
+			blend_mode = alphamultiply
+		}}
+		clicksound = "event:/SFX/UI/Generic/2.0/sfx_ui_button_close"
+	}}
+
 	type city_atlas_button = button {{
 		texture = "gfx/interface/omniluxia/arena/ui_button.dds"
 		spriteType = Corneredtiled spriteborder = {{ 6 6 }}
@@ -948,7 +1037,7 @@ def window_script(sheets, town):
 		}}
 	}}
 
-{weather(town)}{town.scenes.types(equals, has, WORKS_DIR, siege_smoke)}{town.types(equals)}{town.ruin_types(equals)}
+{weather(town)}{pedestrian_type(keys, routes)}{pedestrian_type(keys, routes, near=True)}{town.scenes.types(equals, has, WORKS_DIR, siege_smoke)}{town.types(equals)}{town.ruin_types(equals)}
 	type omni_city_view_window = base_window {{
 		name = "omni_city_view_window"
 		layer = top
@@ -1012,6 +1101,8 @@ def gui_actions(town):
     middle = look_at((WORLD_WIDTH/2, WORLD_HEIGHT/2))
     out = [
         button("close", "always = yes", f"{PREFIX}close = yes"),
+        button("dismiss_card", f"{open_now} has_variable = {PREFIX}focus",
+               f"set_variable = {{ name = {PREFIX}card_dismissed value = 1 }}"),
         button("overview", open_now, whole_city),
         # One step at a time: the whole city (no focus), far, usual (no variable), close.
         button("zoom_in", f"{open_now} NOT = {{ AND = {{ {at_zoom(2)} }} }}",
@@ -1071,7 +1162,7 @@ def status_effects(town):
     out = [GENERATED, f"{PREFIX}clear_destinations = {{\n"]
     for d in DISTRICTS:
         out.append(f"\tomni_arena_forget = {{ VAR = {PREFIX}{d.key} }}\n")
-    out.extend(f"\tomni_arena_forget = {{ VAR = {PREFIX}{name} }}\n" for name in ("wonder", "shrine", *town.variables()))
+    out.extend(f"\tomni_arena_forget = {{ VAR = {PREFIX}{name} }}\n" for name in ("card_dismissed", "wonder", "shrine", *town.variables()))
     out.append(f"}}\n\n# Ruler event scope. Snapshot only this territory on open or return.\n{PREFIX}snapshot = {{\n")
     for d in DISTRICTS:
         var = PREFIX + d.key
@@ -1366,6 +1457,7 @@ def localization(town):
         "arena_tournament": "Royal Tournament",
         "arena_tournament_tt": "Requires your ruler in an owned city at peace, 100 personal gold, and no tournament cooldown. Calling it off after the announcement costs popularity.",
         "overview": "‹  City Map",
+        "dismiss_card_tt": "Close details",
         "overview_tt": "Return to the full city map.\\n#Y Backspace#! does the same.",
         "zoom_in_tt": "Look closer.",
         "zoom_out_tt": "Step back. The last step shows the whole city.",
@@ -1570,9 +1662,12 @@ def every_drawing():
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--review-dir", type=Path, help="Write contact sheets of the maps here.")
-    parser.add_argument("--only", nargs="+", metavar="ATLAS",
-                        help="Repaint just these maps, e.g. bharamunta, and leave everything else alone.")
+    atlases = parser.add_mutually_exclusive_group()
+    atlases.add_argument("--only", nargs="+", metavar="ATLAS",
+                         help="Repaint just these maps, e.g. bharamunta, and leave everything else alone.")
+    atlases.add_argument("--named", action="store_true", help="Repaint the named city maps and update their scripts.")
     parser.add_argument("--works", action="store_true", help="Repaint just the building cutouts and weather.")
+    parser.add_argument("--suburb-art", action="store_true", help="Repaint just the suburb cutouts.")
     parser.add_argument("--ruins", action="store_true", help="Repaint just the ruins and their smoke.")
     parser.add_argument("--scenes", nargs="*", metavar="ATLAS",
                         help="Repaint camps and fairs, and find ground for them outside every city, or just the ones named.")
@@ -1585,28 +1680,45 @@ def main():
     if unknown:
         raise SystemExit(f"Unknown atlas: {', '.join(sorted(unknown))}. Choose from: {', '.join(drawings)}")
     plans = saved_plots(args.survey)
-    whole = not (args.only or args.works or args.ruins or args.scripts or args.scenes is not None)
+    if args.suburb_art:
+        wanted = {(family_of(drawings[key]().style), work, lot.key) for key, lots in plans.items()
+                  for work, lot in lots.items() if work in SUBURBS}
+        paint_works(ROOT, wanted)
+        return
+    named_keys = [capital.style.key for capital in NAMED_ATLASES]
+    whole = not (args.only or args.named or args.works or args.ruins or args.scripts or args.scenes is not None)
     if args.scenes is not None or whole:
         paint_scenes(ROOT / WORKS_DIR)
         saved_grounds(plans, drawings, args.scenes or list(plans))
         print("painted the camps and the fairs", flush=True)
         if args.scenes is not None:
             return
-    if args.only or whole:
-        for key in args.only or drawings:
+    if args.only or args.named or whole:
+        for key in args.only or (named_keys if args.named else drawings):
             drawing = drawings[key]()
             drawing.reserve(plans[key.removesuffix("_regular")], BY_KEY)
             atlas_assets(key, drawing.render())
+            save_solids(key, drawing)
             print("painted", key, flush=True)
     if args.only:
+        if args.review_dir:
+            review_sheets(args.review_dir, args.only)
         return
-    sheets, styles = [], {}
+    sheets, styles, routes, grounds = [], {}, {}, saved_grounds(plans, drawings)
     for key in drawings:
+        drawing = drawings[key]()           # one at a time; each holds a full-size canvas
         if not key.endswith("_regular"):
-            drawing = drawings[key]()           # one at a time; each holds a full-size canvas
             sheets.append(survey_sheet(key, drawing, plans[key]))
             styles[key] = drawing.style
-    town = Townscape(ROOT, {key: plans[key] for key in styles}, styles, Scenes(saved_grounds(plans, drawings)))
+        city = key.removesuffix("_regular")
+        if not (SOLIDS / f"{key}.png").exists():
+            painted = drawings[key]()
+            painted.reserve(plans[city], BY_KEY)
+            painted.render()
+            save_solids(key, painted)
+        routes[key] = routes_for(key, drawing, plans[city], ROOT / TEXTURE_DIR / f"{key}_near.dds",
+                                 outdoors(grounds.get(city, {})), ROOT / WORKS_DIR)
+    town = Townscape(ROOT, {key: plans[key] for key in styles}, styles, Scenes(grounds))
     if args.works or whole:
         footer_assets()
         wonder_card_asset()
@@ -1619,7 +1731,8 @@ def main():
         print("painted the ruins", flush=True)
     if args.works or args.ruins:
         return
-    write("gui/omni_city_view.gui", window_script(sheets, town))
+    pedestrian_asset(ROOT / TEXTURE_DIR)
+    write("gui/omni_city_view.gui", window_script(sheets, town, routes))
     write("common/scripted_effects/omni_city_view_atlas.txt", atlas_selection(town, sheets), bom=True)
     write("common/scripted_guis/omni_city_view.txt", gui_actions(town), bom=True)
     write("common/scripted_effects/omni_city_view_destinations.txt", status_effects(town), bom=True)
@@ -1629,7 +1742,7 @@ def main():
     write("common/on_action/omni_monuments.txt", GENERATED+monuments.ON_ACTIONS, bom=True)
     write("localization/english/mechanics/omni_city_view_l_english.yml", localization(town), bom=True)
     if args.review_dir:
-        review_sheets(args.review_dir, list(drawings))
+        review_sheets(args.review_dir, named_keys if args.named else list(drawings))
 
 
 if __name__ == "__main__":

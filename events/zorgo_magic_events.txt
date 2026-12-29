@@ -202,7 +202,7 @@ me_zorgo_magic_focus.3 = { # Omnic School
                     add_city_smoke_effect = yes
                     add_city_fire_effect = yes
                     ordered_pops_in_province = {
-                        order_by = pop_hapiness
+                        order_by = { value = 0 subtract = pop_hapiness }
                         max = {
                             value = total_population
                             divide = 3
@@ -609,7 +609,7 @@ me_zorgo_magic_focus.5 = { # Amten School
                     add_city_smoke_effect = yes
                     add_city_fire_effect = yes
                     ordered_pops_in_province = {
-                        order_by = pop_hapiness
+                        order_by = { value = 0 subtract = pop_hapiness }
                         max = {
                             value = total_population
                             divide = 4
@@ -1094,6 +1094,7 @@ me_zorgo_magic_focus.7 = { # Folk Magic
                 OR = {
                     omni_knows_spell = { SPELL = cafeas_breath }
                     has_culture = waldonian
+                    has_culture = illadian
                 }
             }
         }
@@ -1592,7 +1593,7 @@ me_zorgo_magic_focus.7 = { # Folk Magic
                         add_city_smoke_effect = yes
                         add_city_fire_effect = yes
                         ordered_pops_in_province = {
-                            order_by = pop_hapiness
+                            order_by = { value = 0 subtract = pop_hapiness }
                             max = {
                                 value = total_population
                                 divide = 5
@@ -4874,6 +4875,7 @@ me_zorgo_magic_focus.21 = { # Folk Magic
                         has_culture = usrevani
                         has_culture = alu
                         has_culture = sreirrie
+                        has_culture = cafeus
                         has_culture = atheusian
                         has_culture = enasthean
                         has_culture = cymevan
@@ -6272,6 +6274,39 @@ me_zorgo_magic_focus.29 = { # Friendly Buff Menu - Cast a good spell on your own
         custom_tooltip = folk_spell_tt
         custom_tooltip = 50_mana_tt
         name = "me_zorgo_magic_focus.29.psalm"
+    }
+    option = { # Clear Sky - Ayrith folk magic: strips folk blessings from every commander in the battle
+        trigger = {
+            exists = scope:battle_spell_context
+            scope:selected_mage = { NOT = { has_variable = omni_cd_clear_sky } }
+            scope:selected_mage = {
+                is_alive = yes
+                omni_character_is_eligible_caster = yes
+                omni_knows_spell = { SPELL = clear_sky }
+                omni_can_afford_spell = { BASE = 40 }
+                omni_clear_sky_has_target = { COUNTRY = root }
+            }
+        }
+        scope:selected_mage = {
+            omni_spell_mana_cost_effect = { BASE = 40 }
+            set_variable = { name = omni_cd_clear_sky days = 3 }
+        }
+        hidden_effect = {
+            scope:selected_mage = {
+                omni_counterspell_site_from_battle = yes
+                omni_counterspell_check = { SPELL = clear_sky ID = 71 TIER = 2 COST = 20 }
+            }
+        }
+        if = {
+            limit = { scope:selected_mage = { NOT = { has_variable = omni_spell_countered } } }
+            hidden_effect = { scope:selected_mage = { omni_cast_clear_sky_effect = yes } }
+        }
+        hidden_effect = { scope:selected_mage = { omni_counterspell_end = yes } }
+        custom_tooltip = omni_folk_discovery.effect_clear_sky
+        custom_tooltip = folk_spell_tt
+        custom_tooltip = 40_mana_tt
+        custom_tooltip = omni_counterspell_risk_tt
+        name = "me_zorgo_magic_focus.29.clear_sky"
     }
     option = { # Overchannel - burn health for mana (OMNI_counterspells.txt)
         trigger = { exists = scope:selected_mage scope:selected_mage = { omni_can_overchannel = yes } }

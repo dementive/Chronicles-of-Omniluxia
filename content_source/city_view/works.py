@@ -671,30 +671,32 @@ class Cutout(Landmarks, AtlasDrawing):
         self.crowd(0, 24, 9, .8, 8)
 
     def suburb(self):
-        """Houses spilling along the roads once the walls are full."""
+        """Compact street frontage with rear yards and a small public space."""
         f = self.fx
         second = self.work.key.endswith("2")
-        lane = [(x, (5 if second else -3)*sin(x*.055+second)) for x in range(-36, 37, 4)]
+        lane = [(x, (3 if second else -2)*sin(x*.055+second)) for x in range(-36, 37, 4)]
         pale = mix(self.mood.paper, (255, 248, 224), .42)
-        for (a, b), (c, d) in zip(lane, lane[1:]):
-            self.solid_pen.line(self.pixels([(a, b), (c, d)]), fill=255, width=5*SCALE)
-        self.line(lane, pale, 5)
-        placed = []
-        for _ in range(700):
-            x, y = f.uniform(-35, 35), f.uniform(-21, 21)
-            if (x/36)**2+(y/22)**2 > 1 or any(hypot(x-a, y-b) < 10.5 for a, b in placed):
-                continue
-            gap = min(hypot(x-a, y-b) for a, b in lane)
-            if 7 < gap < 22:
-                placed.append((x, y))
-        build = self.house
-        for i, (x, y) in enumerate(placed):
-            if i % 7 == 6:
-                self.plant(x, y, f.uniform(3, 6), "leafy")
-            else:
-                build(x, y, f.uniform(9.5, 14), f.uniform(7.5, 10), f.uniform(-.06, .06))
-        for x, y in lane[1:-1:2]:
-            self.crowd(x, y, 3, 1.4, 2)
+        court_x = -13 if second else 15
+        cross = [(court_x, -22), (court_x+2, 0), (court_x-2, 22)]
+        for path, width in ((lane, 6), (cross, 4)):
+            self.solid_pen.line(self.pixels(path), fill=255, width=width*SCALE)
+            self.line(path, pale, width)
+        self.ground(ellipse_points(court_x+3, 0, 7, 5, 18), mix(pale, self.style.stone, .25), None)
+
+        for side in (-1, 1):
+            for x in (-30, -20, -10, 0, 10, 20, 30):
+                if abs(x-court_x) < 7:
+                    continue
+                y = (3 if second else -2)*sin(x*.055+second)
+                self.house(x+f.uniform(-.6, .6), y+side*8.5, f.uniform(7.2, 9), f.uniform(6.5, 8),
+                           f.uniform(-.09, .09))
+                if abs(x-court_x) < 13 or x in (-30, 30):
+                    self.crates(x, y+side*14, 2, 1.4)
+                elif f.random() < .72:
+                    self.house(x+f.uniform(-1, 1), y+side*17, f.uniform(6, 8), f.uniform(5, 6), f.uniform(-.14, .14))
+                else:
+                    self.plant(x, y+side*17, 3, "leafy")
+        self.crowd(court_x+3, 0, 5, 2, 5)
         self.cart(-6, lane[7][1], 0)
 
     # -- settlements ----------------------------------------------------------

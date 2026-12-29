@@ -2351,7 +2351,16 @@ omni_armory_refresh_visuals = {
 		set_variable = { name = omni_armory_vis_aura value = 0 }
 		set_variable = { name = omni_armory_relic value = 0 }
 		set_variable = { name = omni_armory_foreign_armor_id value = 0 }
-		# 1. Scan character's personal equipped items (fixed, generated, artifacts)
+		# 2. If inspecting the ruler, also include realm loadout slots (omni_army_slot_*)
+		if = {
+			limit = { scope:omni_armory_char = { is_ruler = yes exists = employer } }
+			scope:omni_armory_char.employer = { save_scope_as = omni_equipment_realm }
+			if = { limit = { scope:omni_equipment_realm = { has_variable = omni_army_slot_weapon } } set_variable = { name = omni_vis_probe value = scope:omni_equipment_realm.var:omni_army_slot_weapon } omni_armory_probe_one_item = yes }
+			if = { limit = { scope:omni_equipment_realm = { has_variable = omni_army_slot_ranged } } set_variable = { name = omni_vis_probe value = scope:omni_equipment_realm.var:omni_army_slot_ranged } omni_armory_probe_one_item = yes }
+			if = { limit = { scope:omni_equipment_realm = { has_variable = omni_army_slot_armour } } set_variable = { name = omni_vis_probe value = scope:omni_equipment_realm.var:omni_army_slot_armour } omni_armory_probe_one_item = yes }
+			if = { limit = { scope:omni_equipment_realm = { has_variable = omni_army_slot_shield } } set_variable = { name = omni_vis_probe value = scope:omni_equipment_realm.var:omni_army_slot_shield } omni_armory_probe_one_item = yes }
+		}
+		# Personal items override realm gear. Scan character's personal equipped items (fixed, generated, artifacts)
 		scope:omni_armory_char = {
 			if = {
 				limit = { has_variable_list = equiped_item_list }
@@ -2371,19 +2380,11 @@ omni_armory_refresh_visuals = {
 				}
 			}
 		}
-		# 2. If inspecting the ruler, also include realm loadout slots (omni_army_slot_*)
-		if = {
-			limit = { scope:omni_armory_char = { is_ruler = yes } }
-			if = { limit = { has_variable = omni_army_slot_weapon } set_variable = { name = omni_vis_probe value = var:omni_army_slot_weapon } omni_armory_probe_one_item = yes }
-			if = { limit = { has_variable = omni_army_slot_ranged } set_variable = { name = omni_vis_probe value = var:omni_army_slot_ranged } omni_armory_probe_one_item = yes }
-			if = { limit = { has_variable = omni_army_slot_armour } set_variable = { name = omni_vis_probe value = var:omni_army_slot_armour } omni_armory_probe_one_item = yes }
-			if = { limit = { has_variable = omni_army_slot_shield } set_variable = { name = omni_vis_probe value = var:omni_army_slot_shield } omni_armory_probe_one_item = yes }
-		}
 		# 2b. In Market Mode, overlay the currently selected shop item so the 3D figure tries it on,
 		#     and apply its foreign armor model if it is armor.
 		set_local_variable = { name = omni_preview_is_bow value = 0 }
 		if = {
-			limit = { has_variable = omni_armory_shop_pick_item }
+			limit = { has_variable = omni_armory_shop_pick_item NOT = { has_variable = omni_arena_dressing } }
 			set_variable = { name = omni_vis_probe value = var:omni_armory_shop_pick_item }
 			if = { limit = { has_variable = omni_vis_probe trigger_if = { limit = { has_variable = omni_vis_probe } is_target_in_global_variable_list = { name = omni_vis_bow target = var:omni_vis_probe } } } set_local_variable = { name = omni_preview_is_bow value = 1 } }
 			omni_armory_probe_one_item = yes
@@ -2399,7 +2400,7 @@ omni_armory_refresh_visuals = {
 						trigger_if = { limit = { has_variable = omni_armory_has_ranged } var:omni_armory_has_ranged = 1 }
 						OR = {
 							AND = { has_variable = omni_armory_melee_vis trigger_if = { limit = { has_variable = omni_armory_melee_vis } var:omni_armory_melee_vis = 0 } }
-							AND = { has_variable = omni_armory_ranged_preview trigger_if = { limit = { has_variable = omni_armory_ranged_preview } var:omni_armory_ranged_preview = 1 } }
+							AND = { NOT = { has_variable = omni_arena_dressing } has_variable = omni_armory_ranged_preview trigger_if = { limit = { has_variable = omni_armory_ranged_preview } var:omni_armory_ranged_preview = 1 } }
 						}
 					}
 				}

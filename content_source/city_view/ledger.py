@@ -163,7 +163,7 @@ class Ledger:
 
     # Window ---------------------------------------------------------------
 
-    def card(self, work, texture_dir, variable, equals):
+    def card(self, work, texture_dir, variable, equals, close_button):
         if work not in self.works:
             return ""
         limit, rows = self.limit(work), len(self.gains(work))
@@ -188,7 +188,7 @@ class Ledger:
             else:
                 shown = f' visible = "[And( {above(first-1)}, Not( {above(last)} ) )]"'
             suffix = "" if limit == 1 else f"_{tier}"
-            out.append(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-24} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}card_{work}"{shown} alwaystransparent = yes }}
+            out.append(f'''			textbox = {{ position = {{ 12 8 }} size = {{ {CARD-44} 24 }} using = HeaderFont fontsize = 21 fontsize_min = 15 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}card_{work}"{shown} alwaystransparent = yes }}
 			textbox = {{ position = {{ 12 31 }} size = {{ {CARD-24} 17 }} using = BaseFontM fontsize = 13 fontcolor = {{ {color} }} align = left|vcenter text = "{PREFIX}standing_{work}{suffix}"{shown} alwaystransparent = yes }}
 ''')
         full = equals(f"level_{work}", limit or MOST)
@@ -201,6 +201,7 @@ class Ledger:
             out.append(f'''			widget = {{
 				size = {{ 100% 100% }} datacontext = "[{SITE}]" alwaystransparent = yes
 ''' + "".join("\t"*4+row+"\n" for row in now.splitlines())+"\t\t\t}\n")
+        out.extend("\t"*3 + row + "\n" for row in close_button.splitlines())
         out.append("\t\t}\n")
         people = people_panel(work, 63+height+6, texture_dir)
         return "".join(out)+"".join("\t\t"+row+"\n" for row in people.splitlines())

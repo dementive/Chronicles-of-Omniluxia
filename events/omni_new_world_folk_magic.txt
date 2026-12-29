@@ -1,0 +1,313 @@
+﻿namespace = omni_nw_folk
+
+# Events for New World folk magic, second set. Effects: common/scripted_effects/omni_new_world_folk_magic.txt.
+
+# Rootclaim: every 30 days, for the caster's country. Scopes: rootclaim_country, rootclaim_caster, rootclaim_site.
+omni_nw_folk.1 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				exists = scope:rootclaim_site
+				scope:rootclaim_site = { has_province_modifier = omni_rootclaim_rooting }
+			}
+			# Settled the ordinary way first. If it was us, the roots simply join in.
+			if = {
+				limit = { scope:rootclaim_site = { has_owner = yes } }
+				if = {
+					limit = { scope:rootclaim_site = { NOT = { owner = root } } }
+					trigger_event = { id = omni_nw_folk.3 }
+				}
+				scope:rootclaim_site = { omni_rootclaim_wither = yes }
+			}
+			# The mage must still be alive, ours, and in command of an army on the spot.
+			else_if = {
+				limit = {
+					NOT = {
+						any_character = {
+							this = scope:rootclaim_caster
+							is_alive = yes
+							employer = root
+							any_character_unit = {
+								is_army = yes
+								unit_location = { this = scope:rootclaim_site }
+							}
+						}
+					}
+				}
+				scope:rootclaim_site = { omni_rootclaim_wither = yes }
+				trigger_event = { id = omni_nw_folk.4 }
+			}
+			else_if = {
+				limit = { scope:rootclaim_site = { omni_rootclaim_trampled = { COUNTRY = root } } }
+				scope:rootclaim_site = { omni_rootclaim_wither = yes }
+				trigger_event = { id = omni_nw_folk.5 }
+			}
+			else = {
+				scope:rootclaim_site = { change_variable = { name = omni_rootclaim_checks add = 1 } }
+				if = {
+					limit = { scope:rootclaim_site = { var:omni_rootclaim_checks >= 6 } }
+					scope:rootclaim_site = {
+						omni_rootclaim_wither = yes
+						set_owned_by = root
+						add_province_modifier = { name = omni_rootclaim_shallow_roots duration = 1825 }
+					}
+					trigger_event = { id = omni_nw_folk.2 }
+				}
+				else = { trigger_event = { id = omni_nw_folk.1 days = 30 } }
+			}
+		}
+	}
+}
+
+omni_nw_folk.2 = { # Rootclaim: the land is ours
+	type = country_event
+	title = omni_nw_folk.2.t
+	desc = omni_nw_folk.2.desc
+	picture = event_deep_forest
+	left_portrait = current_ruler
+	right_portrait = scope:rootclaim_caster
+	goto_location = scope:rootclaim_site
+	option = {
+		name = omni_nw_folk.2.a
+		custom_tooltip = omni_nw_folk.2.a_tt
+	}
+}
+
+omni_nw_folk.3 = { # Rootclaim: somebody settled it first
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.3.t
+	desc = omni_nw_folk.3.desc
+	left_portrait = current_ruler
+	goto_location = scope:rootclaim_site
+	option = { name = omni_nw_folk.3.a }
+}
+
+omni_nw_folk.4 = { # Rootclaim: the mage or the army left
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.4.t
+	desc = omni_nw_folk.4.desc
+	left_portrait = current_ruler
+	goto_location = scope:rootclaim_site
+	option = { name = omni_nw_folk.4.a }
+}
+
+omni_nw_folk.5 = { # Rootclaim: a rival army trampled it
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.5.t
+	desc = omni_nw_folk.5.desc
+	left_portrait = current_ruler
+	goto_location = scope:rootclaim_site
+	option = { name = omni_nw_folk.5.a }
+}
+
+omni_nw_folk.6 = { # Rootclaim: warning to a neighboring player
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.6.t
+	desc = omni_nw_folk.6.desc
+	left_portrait = current_ruler
+	goto_location = scope:rootclaim_site
+	option = {
+		name = omni_nw_folk.6.a
+		custom_tooltip = omni_nw_folk.6.a_tt
+	}
+}
+
+omni_nw_folk.7 = { # The Long Call: we lost a pop
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.7.t
+	desc = omni_nw_folk.7.desc
+	left_portrait = current_ruler
+	goto_location = scope:long_call_source
+	option = {
+		name = omni_nw_folk.7.a
+		custom_tooltip = omni_nw_folk.7.a_tt
+	}
+}
+
+omni_nw_folk.8 = { # The Long Call: they arrived
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.8.t
+	desc = omni_nw_folk.8.desc
+	left_portrait = current_ruler
+	goto_location = scope:long_call_home
+	option = {
+		name = omni_nw_folk.8.a
+		custom_tooltip = omni_nw_folk.8.a_tt
+	}
+}
+
+omni_nw_folk.9 = { # Trial of Coals: unburned
+	type = country_event
+	title = omni_nw_folk.9.t
+	desc = omni_nw_folk.9.desc
+	picture = event_dwarven_hall
+	left_portrait = current_ruler
+	right_portrait = scope:coals_accused
+	option = {
+		name = omni_nw_folk.9.a
+		custom_tooltip = omni_nw_folk.9.a_tt
+	}
+}
+
+omni_nw_folk.10 = { # Trial of Coals: burned
+	type = country_event
+	title = omni_nw_folk.10.t
+	desc = omni_nw_folk.10.desc
+	picture = event_dwarven_hall
+	left_portrait = current_ruler
+	right_portrait = scope:coals_accused
+	option = {
+		name = omni_nw_folk.10.a
+		custom_tooltip = omni_nw_folk.10.a_tt
+	}
+}
+
+omni_nw_folk.11 = { # Porcelain Face: cracked
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.11.t
+	desc = omni_nw_folk.11.desc
+	left_portrait = current_ruler
+	option = {
+		name = omni_nw_folk.11.a
+		custom_tooltip = omni_nw_folk.11.a_tt
+	}
+}
+
+# The Sea Collects: thirty days on, for the caster's country. Scopes: sea_debt_fleet, sea_debt_country, sea_collects_caster.
+omni_nw_folk.12 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				exists = scope:sea_debt_fleet
+				scope:sea_debt_fleet = { has_unit_modifier = omni_sea_debt_mod }
+			}
+			scope:sea_debt_fleet = {
+				remove_unit_modifier = omni_sea_debt_mod
+				if = {
+					limit = { unit_location = { is_sea = yes } }
+					unit_location = { save_scope_as = sea_debt_place }
+					unit_owner = {
+						save_scope_as = sea_debt_owner
+						if = {
+							limit = { is_ai = no }
+							trigger_event = { id = omni_nw_folk.13 }
+						}
+					}
+					root = {
+						if = {
+							limit = { is_ai = no }
+							trigger_event = { id = omni_nw_folk.14 }
+						}
+					}
+					damage_unit_percent = 0.15
+				}
+				else = {
+					unit_owner = { save_scope_as = sea_debt_owner }
+					root = {
+						if = {
+							limit = { is_ai = no }
+							trigger_event = { id = omni_nw_folk.15 }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+omni_nw_folk.13 = { # The Sea Collects: our fleet paid
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.13.t
+	desc = omni_nw_folk.13.desc
+	left_portrait = current_ruler
+	goto_location = scope:sea_debt_place
+	option = {
+		name = omni_nw_folk.13.a
+		custom_tooltip = omni_nw_folk.13.a_tt
+	}
+}
+
+omni_nw_folk.14 = { # The Sea Collects: their fleet paid
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.14.t
+	desc = omni_nw_folk.14.desc
+	left_portrait = current_ruler
+	goto_location = scope:sea_debt_place
+	option = {
+		name = omni_nw_folk.14.a
+		custom_tooltip = omni_nw_folk.14.a_tt
+	}
+}
+
+omni_nw_folk.15 = { # The Sea Collects: they made port
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.15.t
+	desc = omni_nw_folk.15.desc
+	left_portrait = current_ruler
+	option = { name = omni_nw_folk.15.a }
+}
+
+omni_nw_folk.16 = { # Porcelain Face: a neighbor's mask cracked in front of us
+	type = minor_country_event
+	interface_lock = no
+	title = omni_nw_folk.16.t
+	desc = omni_nw_folk.16.desc
+	left_portrait = current_ruler
+	option = {
+		name = omni_nw_folk.16.a
+		custom_tooltip = omni_nw_folk.16.a_tt
+	}
+}
+
+# Console only: event omni_nw_folk.90. Teaches the ruler all ten spells, refills mana, clears their cooldowns, and gives the
+# realm something to cast them on: war exhaustion, aggressive expansion and an outbreak in the capital. Can be repeated.
+omni_nw_folk.90 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = { limit = { has_variable = omni_cd_rootclaim } remove_variable = omni_cd_rootclaim }
+		if = { limit = { has_variable = omni_cd_long_call } remove_variable = omni_cd_long_call }
+		if = { limit = { has_variable = omni_cd_winter_reading } remove_variable = omni_cd_winter_reading }
+		if = { limit = { has_variable = omni_cd_porcelain_face } remove_variable = omni_cd_porcelain_face }
+		add_war_exhaustion = 5
+		add_aggressive_expansion = 10
+		capital_scope = { add_province_modifier = { name = omni_marsh_ague_light duration = 180 } }
+		current_ruler = {
+			omni_folk_initiate_practitioner = yes
+			omni_learn_spell = { SPELL = rootclaim }
+			omni_learn_spell = { SPELL = clear_sky }
+			omni_learn_spell = { SPELL = long_call }
+			omni_learn_spell = { SPELL = trial_of_coals }
+			omni_learn_spell = { SPELL = wolf_winter }
+			omni_learn_spell = { SPELL = winter_reading }
+			omni_learn_spell = { SPELL = porcelain_face }
+			omni_learn_spell = { SPELL = sea_collects }
+			omni_learn_spell = { SPELL = spawning_water }
+			omni_learn_spell = { SPELL = buried_cistern }
+			if = { limit = { has_variable = omni_cd_clear_sky } remove_variable = omni_cd_clear_sky }
+			if = { limit = { has_variable = omni_cd_trial_of_coals } remove_variable = omni_cd_trial_of_coals }
+			if = { limit = { has_variable = omni_cd_wolf_winter } remove_variable = omni_cd_wolf_winter }
+			if = { limit = { has_variable = omni_cd_sea_collects } remove_variable = omni_cd_sea_collects }
+			if = { limit = { has_variable = omni_cd_spawning_water } remove_variable = omni_cd_spawning_water }
+			if = { limit = { has_variable = omni_cd_buried_cistern } remove_variable = omni_cd_buried_cistern }
+			refill_character_magic_to_max = yes
+		}
+	}
+}

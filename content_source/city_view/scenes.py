@@ -13,6 +13,7 @@ import numpy as np
 
 from lots import HIGH, PX, WIDE, Hamlet, Survey
 from scene_art import ART, BATTERY, FIELD, SAIL, TURNS, WORKS, Scene
+from kyaxares import QUARTER_EDGE
 from works import BY_KEY, cut_center, cut_size
 
 PREFIX = "omni_city_view_"
@@ -43,8 +44,10 @@ HILLY = ("pass", "forest_pass", "cliffs", "mountain_harbor", "caldera", "marble_
 def survey(drawings, lots, reuse):
     """{kind_n: sheet position} for one city, on open ground that no building plot uses."""
     for drawing in drawings:                            # only painting it tells where the mountains came out
-        if getattr(drawing, "lie", None) or drawing.style.landscape in HILLY:
+        hilly = getattr(drawing, "lie", None) or drawing.style.landscape in HILLY
+        if hilly or hasattr(drawing, "capital"):
             drawing.reserve(lots, BY_KEY)
+        if hilly:
             drawing.draw_city()
     first, village = drawings[0], not hasattr(drawings[0], "outline") or hasattr(drawings[0], "profile")
     if not village:
@@ -66,6 +69,11 @@ def survey(drawings, lots, reuse):
     for drawing in drawings:
         for x, y, r in drawing.peaks:
             cv2.circle(land, tuple(round(v) for v in drawing.point(x, y)), round(r*1.1), 0, -1)
+        edges = [quarter.edge for quarter in getattr(drawing, "outskirts", ())]
+        if drawing.style.key == "kyaxares":
+            edges.append(QUARTER_EDGE)
+        for edge in edges:
+            cv2.fillPoly(taken, [np.rint(edge).astype(np.int32)], 255)
     away = cv2.distanceTransform(255-walls, cv2.DIST_L2, 5)
     gx, gy = first.point(*first.sites["gate"][:2])
     found, used = {}, np.zeros((HIGH, WIDE), np.uint8)
@@ -167,6 +175,17 @@ def paint_scenes(folder):
             scene = Scene(key, turn)
             for name, scale in (("", 1/PX), ("_near", 2)):
                 scene.shrink(scale).save(folder/f"scene_{key}_{turn}{name}.dds", pixel_format="DXT5")
+
+
+def outdoors(spots):
+    """(picture, version, spot) for every camp and fair the townsfolk must walk around. Nobody is out in a siege."""
+    out = []
+    for name, spot in spots.items():
+        kind = name.rsplit("_", 1)[0]
+        if kind in ("meadow", "green", "common"):
+            arts, turn = Scenes.art_of(kind, spot)
+            out += [(art, turn, spot) for art, days in arts.items() if days != (SIEGE,)]
+    return out
 
 
 class Scenes:

@@ -317,10 +317,10 @@ class Townscape:
 
         def smoke(w, h, x, y):
             sway = lambda name, seconds, dx, alpha, after: (
-                f'\t\t\tstate = {{ name = "{name}" duration = {seconds} animation = {{ position = {{ {x+dx} {y} }} }} '
+                f'\t\t\tstate = {{ name = "{name}"{" trigger_on_create = yes" if name == "start" else ""} duration = {seconds} animation = {{ position = {{ {x+dx} {y} }} }} '
                 f'animation = {{ alpha = {alpha} }} bezier = {{ 0.4 0 0.6 1 }} next = "{after}" }}\n')
             return (f'\t\ticon = {{\n\t\t\tposition = {{ {x} {y} }} size = {{ {w} {h} }} texture = "{WORKS_DIR}/plume.dds" visible = "[{smoking}]" alwaystransparent = yes\n'
-                    + sway("_show", .01, 0, .9, "lean") + sway("lean", 3.4, 4, .62, "back") + sway("back", 2.9, 0, .9, "lean") + "\t\t}\n")
+                    + sway("start", .01, 0, .9, "lean") + sway("lean", 3.4, 4, .62, "back") + sway("back", 2.9, 0, .9, "lean") + "\t\t}\n")
         out = []
         for size, w, h in (("ruin", 60, 100), ("ruin_near", 150, 250)):
             for work in (*RUINED, "old_city"):
@@ -369,9 +369,8 @@ class Townscape:
         x, y = x-frame.left-8, y-frame.top-18
         return f'''icon = {{
 	size = {{ 16 20 }} texture = "{WORKS_DIR}/smoke.dds" alwaystransparent = yes
-	state = {{ name = "_show" duration = 0.01 animation = {{ position = {{ {x} {y} }} }} animation = {{ alpha = 0.75 }} bezier = {{ 0 0 1 1 }} next = "rise" }}
 	state = {{ name = "rise" duration = 3.2 animation = {{ position = {{ {x+7} {y-15} }} }} animation = {{ alpha = 0 }} bezier = {{ 0.2 0.4 0.7 1 }} next = "again" }}
-	state = {{ name = "again" duration = 0.01 animation = {{ position = {{ {x} {y} }} }} animation = {{ alpha = 0.75 }} bezier = {{ 0 0 1 1 }} next = "rise" }}
+	state = {{ name = "again" trigger_on_create = yes duration = 0.01 animation = {{ position = {{ {x} {y} }} }} animation = {{ alpha = 0.75 }} bezier = {{ 0 0 1 1 }} next = "rise" }}
 }}'''
 
     def layer(self, equals, near=False):

@@ -46,8 +46,9 @@ class Street:
 
 
 class Town:
-    def __init__(self, drawing, plots, roads, walls):
+    def __init__(self, drawing, plots, roads, walls, *, outskirts=False):
         self.drawing, self.plots = drawing, plots
+        self.outskirts = outskirts
         self.rng = Random(sum(map(ord, drawing.style.key))*7+len(roads))
         self.streets = [Street(w, path) for w, path in roads if len(path) > 1 and hypot(
             path[0][0]-path[-1][0], path[0][1]-path[-1][1])+len(path) > 4]
@@ -77,6 +78,9 @@ class Town:
 
     def claim(self, *shapes):
         """Take the ground under every shape, or none of it."""
+        if self.outskirts and any(self.drawing.inside(x, y) or not self.drawing.dry(x, y, 1)
+                                  for shape in shapes for x, y in shape):
+            return False
         shapes = [self.raster(shape) for shape in shapes]
         every = np.concatenate(shapes)
         (x0, y0), (x1, y1) = every.min(0), every.max(0)+1
@@ -197,8 +201,8 @@ class Town:
                 d.house(x, y, size, deep, angle, f.choice(plot.palette), "flat" if plot.spacing < 12 and d.style.roof not in FOLK_ROOFS else None)
 
 
-def build_town(drawing, plots, roads, walls):
-    town = Town(drawing, plots, roads, walls)
+def build_town(drawing, plots, roads, walls, *, outskirts=False):
+    town = Town(drawing, plots, roads, walls, outskirts=outskirts)
     boxes, drawing.lot_boxes = drawing.lot_boxes, []    # rows may cross a plot, but only wholly inside or out
     town.rows()
     town.corners()

@@ -1,0 +1,400 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# New World folk magic, second set (December 2026): Rootclaim, Clear Sky, The Long Call, Trial of Coals, Wolf Winter,
+# The Winter Reading, Porcelain Face, The Sea Collects, Spawning Water, The Buried Cistern.
+# The Spellbook cast events and the AI (omni_ai_new_world_folk_magic.txt) share these. Callers pay the mana and set the
+# omni_cd_<spell> cooldown, where tools/spellbook/build_spellbook.py reads it.
+# ----------------------------------------------------------------------------------------------------------------------
+
+# --- Rootclaim ---
+# COUNTRY scope, scope:rootclaim_caster = the mage. The army must hold the ground for 180 days: omni_nw_folk.1 looks in
+# every 30 days and gives up if somebody settles the land, the mage or the army leaves, or a rival army marches in.
+omni_begin_rootclaim = {
+	save_scope_as = rootclaim_country
+	scope:rootclaim_caster = {
+		random_character_unit = {
+			limit = {
+				is_army = yes
+				in_combat = no
+				unit_location = { omni_rootclaim_site = { COUNTRY = scope:rootclaim_country } }
+			}
+			unit_location = { save_scope_as = rootclaim_site }
+		}
+	}
+	scope:rootclaim_site = {
+		add_province_modifier = { name = omni_rootclaim_rooting duration = 200 }
+		set_variable = { name = omni_rootclaim_checks value = 0 }
+	}
+	trigger_event = { id = omni_nw_folk.1 days = 30 }
+	# Neighbors with a player are told, and told how to stop it.
+	scope:rootclaim_site = {
+		every_neighbor_province = {
+			limit = {
+				has_owner = yes
+				owner = {
+					is_ai = no
+					NOT = { this = scope:rootclaim_country }
+					NOT = { has_variable = omni_told_rootclaim }
+				}
+			}
+			owner = {
+				set_variable = { name = omni_told_rootclaim days = 5 }
+				trigger_event = { id = omni_nw_folk.6 days = 1 }
+			}
+		}
+	}
+}
+
+# PROVINCE scope.
+omni_rootclaim_wither = {
+	if = {
+		limit = { has_province_modifier = omni_rootclaim_rooting }
+		remove_province_modifier = omni_rootclaim_rooting
+	}
+	if = {
+		limit = { has_variable = omni_rootclaim_checks }
+		remove_variable = omni_rootclaim_checks
+	}
+}
+
+# --- Clear Sky ---
+# CHARACTER scope.
+omni_strip_folk_blessing = {
+	if = {
+		limit = { has_trait = $TRAIT$ }
+		remove_trait = $TRAIT$
+		if = {
+			limit = { has_variable = omni_spell_active_$TRAIT$ }
+			remove_variable = omni_spell_active_$TRAIT$
+		}
+	}
+}
+omni_strip_folk_blessings = {
+	omni_strip_folk_blessing = { TRAIT = copper_halfling_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = austropetolian_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = milon_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = drow_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = dragkhan_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = viktriec_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = ob_psalm_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = northlander_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = high_elf_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = aneic_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = mycelar_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = tsaalan_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = vothkin_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = ulvenar_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = khedrim_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = tenmari_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = tide_mothers_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = hive_concord_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = sky_covenant_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = dust_oracles_folk_trait }
+	omni_strip_folk_blessing = { TRAIT = mycelium_folk_trait }
+}
+# CHARACTER scope: the caster, in battle. Friend and foe alike lose their folk blessings.
+omni_cast_clear_sky_effect = {
+	save_scope_as = clear_sky_caster
+	employer = { save_scope_as = clear_sky_country }
+	random_character_unit = {
+		limit = { in_combat = yes }
+		unit_location = {
+			every_unit_in_province = {
+				limit = {
+					in_combat = yes
+					exists = commander
+					commander = { omni_has_folk_blessing = yes }
+				}
+				if = {
+					limit = {
+						exists = unit_owner
+						unit_owner = { is_ai = no war_with = scope:clear_sky_country }
+					}
+					commander = { save_scope_as = clear_sky_struck }
+					scope:clear_sky_caster = {
+						omni_es_notify_cmdr_owner = { CMDR = scope:clear_sky_struck EVENT = omni_enemy_spell.71 }
+					}
+				}
+				commander = { omni_strip_folk_blessings = yes }
+			}
+		}
+	}
+}
+
+# --- The Long Call ---
+# COUNTRY scope, scope:long_call_caster = the mage. Prefers the territory the mage's army stands in.
+omni_cast_long_call = {
+	save_scope_as = long_call_country
+	scope:long_call_caster = {
+		if = {
+			limit = {
+				any_character_unit = {
+					is_army = yes
+					unit_location = { omni_long_call_home = { COUNTRY = scope:long_call_country } }
+				}
+			}
+			random_character_unit = {
+				limit = {
+					is_army = yes
+					unit_location = { omni_long_call_home = { COUNTRY = scope:long_call_country } }
+				}
+				unit_location = { save_scope_as = long_call_home }
+			}
+		}
+		else = { location = { save_scope_as = long_call_home } }
+	}
+	scope:long_call_home = {
+		random_neighbor_province = {
+			limit = { omni_long_call_target = { COUNTRY = scope:long_call_country } }
+			save_scope_as = long_call_source
+		}
+	}
+	if = {
+		limit = { exists = scope:long_call_source }
+		scope:long_call_source = {
+			# Ordered lists run from high to low, so the least happy pop has to be asked for by a negative.
+			ordered_pops_in_province = {
+				limit = { pop_hapiness < 0.5 }
+				order_by = {
+					value = 0
+					subtract = pop_hapiness
+				}
+				move_pop = scope:long_call_home
+			}
+			add_province_modifier = { name = omni_long_call_answered duration = 1825 }
+			owner = {
+				add_opinion = { modifier = omni_long_call_opinion target = scope:long_call_country }
+				if = {
+					limit = { is_ai = no }
+					trigger_event = { id = omni_nw_folk.7 }
+				}
+			}
+		}
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = omni_nw_folk.8 }
+		}
+	}
+}
+
+# --- Trial of Coals ---
+# COUNTRY scope, scope:coals_accused = the character on trial. The truer the heart, the cooler the coals.
+omni_hold_trial_of_coals = {
+	save_scope_as = coals_country
+	scope:coals_accused = {
+		set_variable = { name = omni_cd_coals_tried days = 3650 }
+		if = {
+			limit = { loyalty >= 75 }
+			random_list = {
+				95 = { set_variable = { name = omni_coals_passed days = 2 } }
+				5 = { }
+			}
+		}
+		else_if = {
+			limit = { loyalty >= 50 }
+			random_list = {
+				80 = { set_variable = { name = omni_coals_passed days = 2 } }
+				20 = { }
+			}
+		}
+		else_if = {
+			limit = { loyalty >= 33 }
+			random_list = {
+				45 = { set_variable = { name = omni_coals_passed days = 2 } }
+				55 = { }
+			}
+		}
+		else = {
+			random_list = {
+				10 = { set_variable = { name = omni_coals_passed days = 2 } }
+				90 = { }
+			}
+		}
+		if = {
+			limit = { has_variable = omni_coals_passed }
+			remove_variable = omni_coals_passed
+			add_loyalty = loyalty_omni_coals_passed
+			scope:coals_country = {
+				if = { limit = { is_ai = no } trigger_event = { id = omni_nw_folk.9 } }
+			}
+		}
+		else = {
+			if = {
+				limit = { NOT = { has_trait = wounded } }
+				force_add_trait = wounded
+			}
+			if = {
+				limit = { exists = family }
+				family = {
+					every_family_member = {
+						limit = {
+							is_alive = yes
+							is_ruler = no
+							employer = scope:coals_country
+							NOT = { this = scope:coals_accused }
+						}
+						add_loyalty = loyalty_omni_coals_kin_burned
+					}
+				}
+			}
+			scope:coals_country = {
+				imprison = { target = scope:coals_accused }
+				add_tyranny = 3
+				if = { limit = { is_ai = no } trigger_event = { id = omni_nw_folk.10 } }
+			}
+		}
+	}
+}
+
+# --- Wolf Winter ---
+# CHARACTER scope, scope:wolf_winter_country = the realm.
+omni_cast_wolf_winter = {
+	save_scope_as = wolf_winter_caster
+	if = {
+		limit = {
+			any_character_unit = {
+				is_army = yes
+				unit_location = { omni_wolf_winter_site = { COUNTRY = scope:wolf_winter_country } }
+			}
+		}
+		random_character_unit = {
+			limit = {
+				is_army = yes
+				unit_location = { omni_wolf_winter_site = { COUNTRY = scope:wolf_winter_country } }
+			}
+			unit_location = { omni_wolf_winter_falls = yes }
+		}
+	}
+	else = { location = { omni_wolf_winter_falls = yes } }
+}
+# PROVINCE scope. The territory and every winter territory of ours beside it.
+omni_wolf_winter_falls = {
+	add_province_modifier = { name = omni_wolf_winter_mod duration = 180 }
+	every_neighbor_province = {
+		limit = { omni_wolf_winter_site = { COUNTRY = scope:wolf_winter_country } }
+		add_province_modifier = { name = omni_wolf_winter_mod duration = 180 }
+	}
+	# Every player at war with the realm hears of it.
+	save_scope_as = wolf_winter_place
+	scope:wolf_winter_caster = { omni_es_prepare_caster_scopes = yes }
+	every_country = {
+		limit = {
+			is_ai = no
+			war_with = scope:wolf_winter_country
+		}
+		scope:wolf_winter_place = { save_scope_as = omni_es_province }
+		trigger_event = { id = omni_enemy_spell.73 }
+	}
+}
+
+# --- Porcelain Face ---
+# COUNTRY scope.
+omni_cast_porcelain_face = {
+	random_list = {
+		90 = { add_aggressive_expansion = -5 }
+		10 = {
+			save_scope_as = porcelain_country
+			every_neighbour_country = {
+				add_opinion = { modifier = omni_cracked_mask_opinion target = scope:porcelain_country }
+				if = { limit = { is_ai = no } trigger_event = { id = omni_nw_folk.16 } }
+			}
+			if = { limit = { is_ai = no } trigger_event = { id = omni_nw_folk.11 } }
+		}
+	}
+}
+
+# --- The Sea Collects ---
+# CHARACTER scope: the enemy admiral. scope:sea_collects_caster = the mage.
+omni_mark_sea_debt = {
+	random_character_unit = {
+		limit = { omni_sea_collects_fleet = yes }
+		if = {
+			limit = { omni_unit_ward_blocks = { TIER = 2 } }
+			omni_spend_unit_ward = yes
+			save_scope_as = sea_debt_fleet
+			scope:sea_collects_caster = {
+				omni_es_notify_unit_owner = { UNIT = scope:sea_debt_fleet EVENT = omni_enemy_spell.172 }
+			}
+		}
+		else = {
+			add_unit_modifier = { name = omni_sea_debt_mod duration = 35 }
+			save_scope_as = sea_debt_fleet
+			scope:sea_collects_caster = {
+				omni_es_notify_unit_owner = { UNIT = scope:sea_debt_fleet EVENT = omni_enemy_spell.72 }
+				employer = {
+					save_scope_as = sea_debt_country
+					trigger_event = { id = omni_nw_folk.12 days = 30 }
+				}
+			}
+		}
+	}
+}
+
+# --- Spawning Water ---
+# PROVINCE scope. Ends any outbreak here, heals the governor of it, and keeps new ones out for a year. The later events of
+# the outbreak's own chain check for omni_spawning_water_mod and stay silent.
+omni_cure_outbreak = {
+	if = {
+		limit = { has_province_modifier = $MOD$ }
+		remove_province_modifier = $MOD$
+	}
+}
+omni_cast_spawning_water = {
+	omni_cure_outbreak = { MOD = omni_grey_cough_outbreak }
+	omni_cure_outbreak = { MOD = omni_sailors_rot_outbreak }
+	omni_cure_outbreak = { MOD = omni_river_flux_outbreak }
+	omni_cure_outbreak = { MOD = omni_marsh_ague_light }
+	omni_cure_outbreak = { MOD = omni_marsh_ague_severe }
+	omni_cure_outbreak = { MOD = omni_deep_rot_light }
+	omni_cure_outbreak = { MOD = omni_deep_rot_severe }
+	omni_cure_outbreak = { MOD = omni_glacier_chill_light }
+	omni_cure_outbreak = { MOD = omni_glacier_chill_severe }
+	omni_cure_outbreak = { MOD = omni_wasting_fever_light }
+	omni_cure_outbreak = { MOD = omni_wasting_fever_severe }
+	omni_cure_outbreak = { MOD = omni_mycelial_rot_light }
+	omni_cure_outbreak = { MOD = omni_mycelial_rot_severe }
+	omni_cure_outbreak = { MOD = omni_jungle_rot_light }
+	omni_cure_outbreak = { MOD = omni_jungle_rot_plague }
+	omni_cure_outbreak = { MOD = omni_jungle_rot_epidemic }
+	omni_cure_outbreak = { MOD = omni_grass_pox_light }
+	omni_cure_outbreak = { MOD = omni_grass_pox_plague }
+	omni_cure_outbreak = { MOD = omni_grass_pox_epidemic }
+	omni_cure_outbreak = { MOD = omni_mana_sickness_light }
+	omni_cure_outbreak = { MOD = omni_mana_sickness_plague }
+	omni_cure_outbreak = { MOD = omni_mana_sickness_epidemic }
+	if = {
+		limit = { exists = governor governor = { is_alive = yes } }
+		governor = {
+			if = {
+				limit = { has_character_modifier = omni_disease_infected }
+				remove_character_modifier = omni_disease_infected
+			}
+			if = {
+				limit = { has_trait = mycelial_rot_trait }
+				remove_trait = mycelial_rot_trait
+			}
+		}
+	}
+	add_province_modifier = { name = omni_spawning_water_mod duration = 365 }
+}
+
+# --- The Buried Cistern ---
+# CHARACTER scope. The hungriest thing in a dry country is an army.
+omni_cast_buried_cistern = {
+	random_character_unit = {
+		limit = { omni_buried_cistern_army = yes }
+		if = {
+			limit = {
+				unit_location = {
+					OR = {
+						terrain = desert
+						terrain = desert_hills
+						terrain = badlands
+						terrain = salt_flats
+					}
+				}
+			}
+			add_food = 1000
+		}
+		else = { add_food = 500 }
+	}
+}

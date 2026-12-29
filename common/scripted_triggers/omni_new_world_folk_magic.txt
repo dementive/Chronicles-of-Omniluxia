@@ -1,0 +1,223 @@
+﻿# ----------------------------------------------------------------------------------------------------------------------
+# New World folk magic, second set (December 2026). Ten spells, one per New World people.
+# Effects: common/scripted_effects/omni_new_world_folk_magic.txt. Events: events/omni_new_world_folk_magic.txt.
+# Spellbook routes: tools/spellbook/folk_routes.txt. Lessons: common/scripted_triggers/omni_folk_discovery.txt.
+# ----------------------------------------------------------------------------------------------------------------------
+
+# --- Rootclaim (Mycelar) ---
+
+# Province scope. Ground the mycelium can take.
+omni_rootclaim_living_ground = {
+	OR = {
+		terrain = forest
+		terrain = taiga
+		terrain = jungle
+		terrain = marsh
+		terrain = mushroom_forest
+		terrain = spore_mire
+		terrain = eldritch_forest
+	}
+}
+
+# Province scope. Somebody else's army is standing on the roots. Subjects and allies do no harm.
+omni_rootclaim_trampled = {
+	any_unit_in_province = {
+		is_army = yes
+		exists = unit_owner
+		unit_owner = {
+			NOR = {
+				this = $COUNTRY$
+				is_subject_of = $COUNTRY$
+				alliance_with = $COUNTRY$
+			}
+		}
+	}
+}
+
+# Province scope. Small unowned land beside ours, on living ground, with no rival army on it.
+omni_rootclaim_site = {
+	has_owner = no
+	is_sea = no
+	is_uninhabitable = no
+	omni_rootclaim_living_ground = yes
+	total_population >= 1
+	total_population <= 4
+	NOT = { has_province_modifier = omni_rootclaim_rooting }
+	any_neighbor_province = {
+		has_owner = yes
+		owner = $COUNTRY$
+	}
+	NOT = { omni_rootclaim_trampled = { COUNTRY = $COUNTRY$ } }
+}
+
+# --- Clear Sky (Ayrith) ---
+
+# Character scope. Carries a timed folk blessing that Clear Sky blows away.
+omni_has_folk_blessing = {
+	OR = {
+		has_trait = copper_halfling_folk_trait
+		has_trait = austropetolian_folk_trait
+		has_trait = milon_folk_trait
+		has_trait = drow_folk_trait
+		has_trait = dragkhan_folk_trait
+		has_trait = viktriec_folk_trait
+		has_trait = ob_psalm_folk_trait
+		has_trait = northlander_folk_trait
+		has_trait = high_elf_folk_trait
+		has_trait = aneic_folk_trait
+		has_trait = mycelar_folk_trait
+		has_trait = tsaalan_folk_trait
+		has_trait = vothkin_folk_trait
+		has_trait = ulvenar_folk_trait
+		has_trait = khedrim_folk_trait
+		has_trait = tenmari_folk_trait
+		has_trait = tide_mothers_folk_trait
+		has_trait = hive_concord_folk_trait
+		has_trait = sky_covenant_folk_trait
+		has_trait = dust_oracles_folk_trait
+		has_trait = mycelium_folk_trait
+	}
+}
+
+# Character scope: a caster in battle. An enemy commander in the same fight carries a folk blessing.
+omni_clear_sky_has_target = {
+	any_character_unit = {
+		in_combat = yes
+		unit_location = {
+			any_unit_in_province = {
+				in_combat = yes
+				exists = commander
+				exists = unit_owner
+				unit_owner = { war_with = $COUNTRY$ }
+				commander = { omni_has_folk_blessing = yes }
+			}
+		}
+	}
+}
+
+# --- The Long Call (Chivix) ---
+
+# Province scope. A foreign territory whose unhappiest pop would come. Allies and subjects are left alone.
+omni_long_call_target = {
+	has_owner = yes
+	owner = {
+		NOR = {
+			this = $COUNTRY$
+			is_subject_of = $COUNTRY$
+			alliance_with = $COUNTRY$
+		}
+	}
+	total_population >= 3
+	NOR = {
+		has_province_modifier = omni_long_call_answered
+		omni_province_ward_blocks = { TIER = 1 }
+	}
+	any_pops_in_province = { pop_hapiness < 0.5 }
+}
+
+# Province scope. Our border territory the pop walks to.
+omni_long_call_home = {
+	has_owner = yes
+	owner = $COUNTRY$
+	controller = $COUNTRY$
+	any_neighbor_province = { omni_long_call_target = { COUNTRY = $COUNTRY$ } }
+}
+
+# Character scope. In, or leading an army in, such a territory.
+omni_long_call_in_place = {
+	OR = {
+		any_character_unit = {
+			is_army = yes
+			unit_location = { omni_long_call_home = { COUNTRY = $COUNTRY$ } }
+		}
+		location = { omni_long_call_home = { COUNTRY = $COUNTRY$ } }
+	}
+}
+
+# --- Wolf Winter (Ulvenar) ---
+
+omni_wolf_winter_land = {
+	OR = {
+		terrain = taiga
+		terrain = tundra
+		terrain = glacier
+	}
+}
+
+omni_wolf_winter_site = {
+	has_owner = yes
+	owner = $COUNTRY$
+	omni_wolf_winter_land = yes
+	NOT = { has_province_modifier = omni_wolf_winter_mod }
+}
+
+# Character scope. In, or leading an army in, winter land of ours.
+omni_wolf_winter_in_place = {
+	OR = {
+		any_character_unit = {
+			is_army = yes
+			unit_location = { omni_wolf_winter_site = { COUNTRY = $COUNTRY$ } }
+		}
+		location = { omni_wolf_winter_site = { COUNTRY = $COUNTRY$ } }
+	}
+}
+
+# --- Spawning Water (Saurthi) ---
+
+# Province scope. Any outbreak from events/omni_disease_outbreaks.txt.
+omni_province_has_outbreak = {
+	OR = {
+		has_province_modifier = omni_grey_cough_outbreak
+		has_province_modifier = omni_sailors_rot_outbreak
+		has_province_modifier = omni_river_flux_outbreak
+		has_province_modifier = omni_marsh_ague_light
+		has_province_modifier = omni_marsh_ague_severe
+		has_province_modifier = omni_deep_rot_light
+		has_province_modifier = omni_deep_rot_severe
+		has_province_modifier = omni_glacier_chill_light
+		has_province_modifier = omni_glacier_chill_severe
+		has_province_modifier = omni_wasting_fever_light
+		has_province_modifier = omni_wasting_fever_severe
+		has_province_modifier = omni_mycelial_rot_light
+		has_province_modifier = omni_mycelial_rot_severe
+		has_province_modifier = omni_jungle_rot_light
+		has_province_modifier = omni_jungle_rot_plague
+		has_province_modifier = omni_jungle_rot_epidemic
+		has_province_modifier = omni_grass_pox_light
+		has_province_modifier = omni_grass_pox_plague
+		has_province_modifier = omni_grass_pox_epidemic
+		has_province_modifier = omni_mana_sickness_light
+		has_province_modifier = omni_mana_sickness_plague
+		has_province_modifier = omni_mana_sickness_epidemic
+	}
+}
+
+# --- The Buried Cistern (Tsaalan) ---
+
+# Unit scope. food_percentage runs from 0 to 100.
+omni_buried_cistern_army = {
+	is_army = yes
+	food_percentage < 90
+}
+
+# --- The Sea Collects (Selkanu) ---
+
+# Unit scope. A fleet at sea that is not already marked. A fleet in port sits in a land territory.
+omni_sea_collects_fleet = {
+	is_navy = yes
+	unit_location = { is_sea = yes }
+	NOT = { has_unit_modifier = omni_sea_debt_mod }
+}
+
+# --- Trial of Coals (Khedrim) ---
+
+# Character scope. May be put to the ordeal.
+omni_coals_can_be_tried = {
+	is_alive = yes
+	is_adult = yes
+	is_ruler = no
+	prisoner = no
+	omni_character_is_present = yes
+	NOT = { has_variable = omni_cd_coals_tried }
+	NOT = { any_character_unit = { in_combat = yes } }
+}
