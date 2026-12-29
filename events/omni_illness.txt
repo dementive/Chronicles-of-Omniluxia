@@ -16,6 +16,7 @@ omni_illness.1 = { # A character falls ill
 				amount >= 3
 				has_trait = hemorrhagic_fever
 				has_trait = plague
+				has_trait = the_hollowing_trait
 				has_trait = mentagra
 				has_trait = arthritis
 				has_trait = pox
@@ -217,7 +218,7 @@ omni_illness.4 = { # Recovery without a physician: vanilla traits.15, rarer with
 	trigger = {
 		exists = employer
 		char_valid_for_country_events_trigger = yes
-		recoverable_ailments_trigger = yes
+		omni_can_recover_unaided_trigger = yes
 	}
 
 	weight_multiplier = {
@@ -241,5 +242,269 @@ omni_illness.4 = { # Recovery without a physician: vanilla traits.15, rarer with
 
 	immediate = {
 		trigger_event = { id = traits.15 }
+	}
+}
+
+############################################
+# THE HOLLOWING - who catches it, and what it does to them
+############################################
+# Everyone who catches it comes through .5, by way of omni_catch_the_hollowing_effect. Outbreaks in
+# events/omni_disease_outbreaks.txt (.34 to .37) give it to governors, and .6 passes it from person to person.
+# There is no pulse: only the sick have an event waiting for them, so a healthy world pays nothing for this.
+
+omni_illness.5 = { # Someone catches the Hollowing
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		omni_can_catch_the_hollowing_trigger = yes
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				exists = employer
+				employer = { is_ai = no } # first, so AI courts skip the family checks
+				char_valid_for_country_events_trigger = yes
+				OR = {
+					omni_illness_court_trigger = yes
+					omni_illness_family_trigger = yes
+				}
+			}
+			force_add_trait = the_hollowing_trait
+			save_scope_as = hollowing_patient
+			employer = { trigger_event = { id = omni_illness.7 } }
+		}
+		else = {
+			force_add_trait = the_hollowing_trait
+			random = {
+				chance = 50
+				add_character_modifier = {
+					name = omni_hollowing_shut_away
+					duration = -1
+				}
+			}
+		}
+		trigger_event = {
+			id = omni_illness.6
+			days = { 90 150 }
+		}
+	}
+}
+
+omni_illness.6 = { # The course of the Hollowing: it spreads, and then it kills, passes or goes on
+	type = character_event
+	hidden = yes
+
+	trigger = {
+		is_alive = yes
+	}
+
+	immediate = {
+		if = {
+			limit = { has_trait = the_hollowing_trait }
+			# Contagion. It stays on its own side of the ocean, so a governor sent out from the Old World does not bring it home.
+			if = {
+				limit = {
+					exists = employer
+					NOT = { has_character_modifier = omni_hollowing_shut_away }
+					employer = { omni_hears_new_world_news = yes }
+				}
+				random = {
+					chance = 40
+					employer = {
+						random_character = {
+							limit = {
+								NOT = { this = root }
+								prisoner = no
+								omni_can_catch_the_hollowing_trigger = yes
+							}
+							weight = {
+								modifier = {
+									factor = 10
+									is_spouse_of = root
+								}
+								modifier = {
+									factor = 6
+									is_close_relative = root
+								}
+								modifier = { # whoever is treating the sick
+									factor = 6
+									has_doctor_office_trigger = yes
+									root = { has_variable = seeking_treatment }
+								}
+							}
+							omni_catch_the_hollowing_effect = yes
+						}
+					}
+				}
+			}
+			# About two in five die of it unaided, before counting what it takes from their health while it lasts.
+			random_list = {
+				20 = {
+					modifier = {
+						factor = 0.5
+						has_variable = seeking_treatment
+					}
+					modifier = {
+						factor = 0.6
+						age < 16
+					}
+					modifier = {
+						factor = 1.5
+						age >= 60
+						omni_is_ageless_trigger = no
+						omni_is_long_lived_trigger = no
+					}
+					modifier = {
+						factor = 1.5
+						OR = {
+							has_trait = frail
+							health < 40
+						}
+					}
+					death = { death_reason = death_the_hollowing }
+				}
+				25 = {
+					modifier = {
+						factor = 1.5
+						has_variable = seeking_treatment
+					}
+					omni_end_the_hollowing_effect = yes
+					random = {
+						chance = 25
+						if = {
+							limit = { NOT = { has_trait = frail } }
+							add_trait = frail
+						}
+					}
+					if = {
+						limit = {
+							exists = employer
+							employer = { is_ai = no }
+							omni_illness_court_trigger = yes
+							char_valid_for_country_events_trigger = yes
+						}
+						save_scope_as = hollowing_patient
+						employer = { trigger_event = { id = omni_illness.8 } }
+					}
+				}
+				55 = {
+					trigger_event = {
+						id = omni_illness.6
+						days = { 90 150 }
+					}
+				}
+			}
+		}
+		else = { # cured by a spell since the last turn
+			omni_end_the_hollowing_effect = yes
+		}
+	}
+}
+
+omni_illness.7 = { # The player is told, and decides who may go near the patient
+	type = country_event
+	title = omni_illness.7.t
+	desc = omni_illness.7.desc
+	picture = throneroom
+
+	left_portrait = scope:hollowing_patient
+	right_portrait = scope:hollowing_physician
+
+	trigger = {
+		exists = scope:hollowing_patient
+		scope:hollowing_patient = {
+			is_alive = yes
+			has_trait = the_hollowing_trait
+		}
+	}
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					any_character = {
+						has_doctor_office_trigger = yes
+						NOT = { this = scope:hollowing_patient }
+					}
+				}
+				random_character = {
+					limit = {
+						has_doctor_office_trigger = yes
+						NOT = { this = scope:hollowing_patient }
+					}
+					save_scope_as = hollowing_physician
+				}
+			}
+		}
+	}
+
+	option = { # shut the door
+		name = omni_illness.7.a
+		custom_tooltip = omni_hollowing_shut_away_tt
+		scope:hollowing_patient = {
+			add_character_modifier = {
+				name = omni_hollowing_shut_away
+				duration = -1
+			}
+		}
+	}
+
+	option = { # the physician, on the same terms as omni_illness.3.b
+		name = omni_illness.3.b
+		trigger = {
+			treasury >= omni_treatment_cost_country_svalue
+			any_character = {
+				has_doctor_office_trigger = yes
+				NOT = { this = scope:hollowing_patient }
+			}
+			scope:hollowing_patient = {
+				NOR = {
+					has_ambition = scheme_seek_treatment
+					has_variable = seeking_treatment
+					has_variable = untreatable_flag
+				}
+			}
+		}
+		custom_tooltip = omni_hollowing_physician_tt
+		add_treasury = {
+			value = omni_treatment_cost_country_svalue
+			multiply = -1
+		}
+		scope:hollowing_patient = {
+			clear_ambition_effect_ci = yes
+			set_variable = { name = manually_sought_treatment } # already paid for, see scheme_seek_treatment_start
+			hidden_effect = { set_ambition = scheme_seek_treatment }
+			show_as_tooltip = { set_ambition = scheme_seek_treatment }
+		}
+	}
+
+	option = { # let the family in
+		name = omni_illness.7.c
+		custom_tooltip = omni_hollowing_family_tt
+		scope:hollowing_patient = {
+			add_popularity = 5
+		}
+	}
+}
+
+omni_illness.8 = { # The patient recovers
+	type = minor_country_event
+	title = omni_illness.8.t
+	desc = omni_illness.8.desc
+	picture = throneroom
+
+	left_portrait = scope:hollowing_patient
+
+	interface_lock = no
+
+	trigger = {
+		exists = scope:hollowing_patient
+		scope:hollowing_patient = { is_alive = yes }
+	}
+
+	option = {
+		name = omni_illness.8.a
 	}
 }

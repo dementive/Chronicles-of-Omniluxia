@@ -1810,3 +1810,517 @@ omni_disease.33 = { #Mycelial Rot - resolution
 		name = omni_disease.33.a
 	}
 }
+
+############################################
+# THE HOLLOWING (long chain, epidemic-capable) - the plague of 917-997 LC, New World only
+############################################
+# Differs from the other long chains:
+#  - It kills pops, using the same province_pop_disaster effects as the great disasters.
+#  - The governor catches the_hollowing_trait itself, not the shared Infected status, and can pass it on at court.
+#    The course of the trait is in events/omni_illness.txt (.5 to .8), so nothing here has to resolve it.
+#  - An epidemic can cross into a neighboring country and start this chain there.
+#  - It returns after 10 years instead of 25, as it always has. Nobody has caught it since 997 LC, so it is quiet until 1007.
+#  - Peoples who had an answer to it in the old days (Kyoshii, Chivix, Ulvenar) still have it.
+
+omni_disease.34 = { #The Hollowing - first cases
+	type = country_event
+	title = omni_disease.34.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { NOT = { has_global_variable = omni_hollowing_has_returned } }
+				desc = omni_disease.34.desc_first
+			}
+			triggered_desc = {
+				trigger = { exists = scope:hollowing_border_province }
+				desc = omni_disease.34.desc_border
+			}
+			desc = omni_disease.34.desc
+		}
+	}
+	picture = city_country
+
+	left_portrait = current_ruler
+	right_portrait = scope:hollowing_province.governor
+	goto_location = scope:hollowing_province
+
+	trigger = {
+		NOT = {
+			has_variable = hollowing_cooldown
+		}
+		OR = {
+			current_date >= 1007.1.1
+			exists = scope:hollowing_border_province
+		}
+		any_owned_province = {
+			omni_hollowing_target_trigger = yes
+		}
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				exists = scope:hollowing_border_province
+				scope:hollowing_border_province = {
+					owner = root
+					omni_hollowing_target_trigger = yes
+				}
+			}
+			scope:hollowing_border_province = {
+				save_scope_as = hollowing_province
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					omni_hollowing_target_trigger = yes
+				}
+				save_scope_as = hollowing_province
+			}
+		}
+		scope:hollowing_province = {
+			add_province_modifier = {
+				name = omni_hollowing_light
+				duration = 180
+			}
+			hidden_effect = {
+				omni_hollowing_reaches_governor_effect = { CHANCE = 35 }
+			}
+		}
+	}
+
+	option = { #Kyoshii: close the harbors, as in 940 LC
+		name = omni_disease.34.kyoshii
+		trigger = {
+			country_culture_group = islander_mycelar
+		}
+		custom_tooltip = omni_hollowing_contained_tt
+		add_country_modifier = {
+			name = omni_hollowing_harbors_closed
+			duration = 365
+		}
+		set_variable = {
+			name = hollowing_contained
+			days = 1
+		}
+		ai_chance = { factor = 60 }
+	}
+
+	option = { #Chivix: wall up the spire. It ends quickly here, and the raids for new captives bring it back sooner
+		name = omni_disease.34.chivix
+		trigger = {
+			country_culture_group = chivix
+		}
+		custom_tooltip = omni_hollowing_walled_tt
+		scope:hollowing_province = {
+			province_pop_disaster_medium = yes
+		}
+		set_variable = {
+			name = hollowing_contained
+			days = 1
+		}
+		set_variable = {
+			name = hollowing_walled_up
+			days = 1
+		}
+		ai_chance = { factor = 60 }
+	}
+
+	option = { #Ulvenar: a share of every kill
+		name = omni_disease.34.ulvenar
+		trigger = {
+			country_culture_group = ulvenar
+		}
+		custom_tooltip = omni_hollowing_share_tt
+		scope:hollowing_province = {
+			state = {
+				add_state_food = -100
+			}
+			add_province_modifier = {
+				name = omni_hollowing_share_of_the_kill
+				duration = 365
+			}
+		}
+		set_variable = {
+			name = act_against_hollowing
+			days = 1
+		}
+		set_variable = {
+			name = hollowing_share_of_the_kill
+			days = 365
+		}
+		ai_chance = { factor = 60 }
+	}
+
+	option = { #close the roads
+		name = omni_disease.34.a
+		custom_tooltip = omni_hollowing_act_tt
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 10
+			min = -300
+			max = -50
+		}
+		set_variable = {
+			name = act_against_hollowing
+			days = 1
+		}
+		ai_chance = {
+			factor = 60
+			modifier = {
+				factor = 0.1
+				treasury < 100
+			}
+		}
+	}
+
+	option = { #only a cough
+		name = omni_disease.34.b
+		custom_tooltip = omni_hollowing_ignore_tt
+		ai_chance = { factor = 20 }
+	}
+
+	after = {
+		hidden_effect = {
+			set_global_variable = {
+				name = omni_hollowing_has_returned
+				value = 1
+			}
+			if = {
+				limit = {
+					has_variable = hollowing_walled_up
+				}
+				set_variable = {
+					name = hollowing_cooldown
+					days = 1825 #5yrs
+				}
+			}
+			else = {
+				set_variable = {
+					name = hollowing_cooldown
+					days = 3650 #10yrs
+				}
+			}
+			if = {
+				limit = {
+					has_variable = hollowing_contained
+				}
+				trigger_event = {
+					id = omni_disease.37
+					days = { 30 60 }
+				}
+			}
+			else = {
+				random_list = {
+					10 = {
+						trigger = {
+							has_variable = act_against_hollowing
+						}
+						trigger_event = {
+							id = omni_disease.37
+							days = { 30 60 }
+						}
+					}
+					7 = {
+						trigger_event = {
+							id = omni_disease.35
+							days = { 14 30 }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+omni_disease.35 = { #The Hollowing - takes hold
+	type = country_event
+	title = omni_disease.35.t
+	desc = omni_disease.35.desc
+	picture = omni_forest_night_moonlight
+
+	left_portrait = current_ruler
+	right_portrait = scope:hollowing_province.governor
+	goto_location = scope:hollowing_province
+
+	trigger = {
+		scope:hollowing_province = {
+			owner = root
+			NOT = { has_province_modifier = omni_spawning_water_mod }
+		}
+	}
+
+	immediate = {
+		set_variable = {
+			name = hollowing_took_hold
+			days = 400
+		}
+		scope:hollowing_province = {
+			omni_hollowing_clear_province_effect = yes
+			add_province_modifier = {
+				name = omni_hollowing_plague
+				duration = 240
+			}
+			if = {
+				limit = {
+					root = { has_variable = hollowing_share_of_the_kill }
+				}
+				province_pop_disaster_minor = yes
+			}
+			else = {
+				province_pop_disaster_medium = yes
+			}
+			hidden_effect = {
+				omni_hollowing_reaches_governor_effect = { CHANCE = 60 }
+			}
+		}
+	}
+
+	option = { #bar the towns
+		name = omni_disease.35.a
+		custom_tooltip = omni_hollowing_act_tt
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 14
+			min = -400
+			max = -75
+		}
+		set_variable = {
+			name = act_against_hollowing
+			days = 1
+		}
+		ai_chance = {
+			factor = 60
+			modifier = {
+				factor = 0.1
+				treasury < 150
+			}
+		}
+	}
+
+	option = { #hold the fairs
+		name = omni_disease.35.b
+		custom_tooltip = omni_hollowing_ignore_tt
+		ai_chance = { factor = 20 }
+	}
+
+	after = {
+		hidden_effect = {
+			random_list = {
+				10 = {
+					trigger = {
+						has_variable = act_against_hollowing
+					}
+					trigger_event = {
+						id = omni_disease.37
+						days = { 30 60 }
+					}
+				}
+				10 = {
+					trigger_event = {
+						id = omni_disease.36
+						days = { 14 21 }
+					}
+				}
+			}
+		}
+	}
+}
+
+omni_disease.36 = { #The Hollowing - epidemic, and over the border
+	type = country_event
+	title = omni_disease.36.t
+	desc = omni_disease.36.desc
+	picture = omni_empty_wheat_fields
+
+	left_portrait = current_ruler
+	right_portrait = scope:hollowing_province.governor
+	goto_location = scope:hollowing_province
+
+	trigger = {
+		scope:hollowing_province = {
+			owner = root
+			NOT = { has_province_modifier = omni_spawning_water_mod }
+		}
+	}
+
+	immediate = {
+		custom_tooltip = omni_disease_spreading_tt
+		scope:hollowing_province = {
+			omni_hollowing_clear_province_effect = yes
+			add_province_modifier = {
+				name = omni_hollowing_epidemic
+				duration = 365
+			}
+			if = {
+				limit = {
+					root = { has_variable = hollowing_share_of_the_kill }
+				}
+				province_pop_disaster_medium = yes
+			}
+			else = {
+				province_pop_disaster_major = yes
+			}
+		}
+		hidden_effect = {
+			scope:hollowing_province = {
+				omni_hollowing_reaches_governor_effect = { CHANCE = 75 }
+				# The country next door gets its own outbreak, and its own chance to stop it.
+				random_neighbor_province = {
+					limit = {
+						has_owner = yes
+						NOT = { owner = root }
+						omni_hollowing_target_trigger = yes
+						owner = {
+							NOT = { has_variable = hollowing_cooldown }
+						}
+					}
+					random = {
+						chance = 60
+						save_scope_as = hollowing_border_province
+						owner = {
+							trigger_event = {
+								id = omni_disease.34
+								days = { 10 40 }
+							}
+						}
+					}
+				}
+				every_neighbor_province = {
+					limit = {
+						total_population >= 1
+						trigger_if = {
+							limit = { has_owner = yes }
+							owner = root
+						}
+						NOR = {
+							has_province_modifier = omni_hollowing_light
+							has_province_modifier = omni_hollowing_plague
+							has_province_modifier = omni_hollowing_epidemic
+							has_province_modifier = omni_spawning_water_mod
+						}
+					}
+					add_province_modifier = {
+						name = omni_hollowing_light
+						duration = 180
+					}
+					province_pop_disaster_minor = yes
+					omni_hollowing_reaches_governor_effect = { CHANCE = 25 }
+				}
+			}
+		}
+	}
+
+	option = { #pay the nurses
+		name = omni_disease.36.a
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 18
+			min = -500
+			max = -100
+		}
+		current_ruler = {
+			add_popularity = 5
+		}
+		ai_chance = {
+			factor = 60
+			modifier = {
+				factor = 0.1
+				treasury < 200
+			}
+		}
+	}
+
+	option = { #each house to its own
+		name = omni_disease.36.b
+		scope:hollowing_province = {
+			province_pop_disaster_minor = yes
+		}
+		current_ruler = {
+			add_popularity = -5
+		}
+		ai_chance = { factor = 20 }
+	}
+
+	after = {
+		hidden_effect = {
+			trigger_event = {
+				id = omni_disease.37
+				days = { 60 100 }
+			}
+		}
+	}
+}
+
+omni_disease.37 = { #The Hollowing - resolution
+	type = country_event
+	title = omni_disease.37.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = hollowing_took_hold }
+				desc = omni_disease.37.desc_emptied
+			}
+			desc = omni_disease.37.desc
+		}
+	}
+	picture = omni_countryside_road
+
+	left_portrait = current_ruler
+	right_portrait = scope:hollowing_province.governor
+	goto_location = scope:hollowing_province
+
+	trigger = {
+		scope:hollowing_province = {
+			owner = root
+			NOT = { has_province_modifier = omni_spawning_water_mod }
+		}
+	}
+
+	immediate = {
+		scope:hollowing_province = {
+			omni_hollowing_clear_province_effect = yes
+			if = {
+				limit = {
+					root = { has_variable = hollowing_took_hold }
+				}
+				add_province_modifier = {
+					name = omni_hollowing_emptied
+					duration = 3650
+				}
+			}
+		}
+	}
+
+	option = {
+		name = omni_disease.37.a
+	}
+}
+
+# DEBUG: see DEBUG_COMMANDS.md. The border scope skips the date check.
+omni_disease.90 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = { has_variable = hollowing_cooldown }
+			remove_variable = hollowing_cooldown
+		}
+		capital_scope = {
+			save_scope_as = hollowing_border_province
+		}
+		trigger_event = { id = omni_disease.34 }
+	}
+}
+
+omni_disease.91 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		current_ruler = {
+			omni_catch_the_hollowing_effect = yes
+		}
+	}
+}

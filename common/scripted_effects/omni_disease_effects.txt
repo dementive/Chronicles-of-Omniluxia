@@ -16,7 +16,8 @@ omni_infect_province_governor_effect = {
 		governor = {
 			add_character_modifier = {
 				name = omni_disease_infected
-				duration = -1 #cleared explicitly by the resolve effects below, not by a timer
+				duration = 400 #normally cleared by the resolve effects below. The timer outlasts every chain, and frees
+				#governors who were moved, or caught it when an epidemic crossed into their lands and are never resolved
 			}
 		}
 	}
@@ -118,5 +119,78 @@ omni_disease_resolve_mycelial_rot_effect = {
 				1 = { }
 			}
 		}
+	}
+}
+
+############################################
+# THE HOLLOWING
+############################################
+
+# Call with a CHARACTER in scope. The only way anyone should catch the Hollowing: omni_illness.5 adds the trait,
+# tells the player when it matters, and starts the course of the disease.
+omni_catch_the_hollowing_effect = {
+	if = {
+		limit = { omni_can_catch_the_hollowing_trigger = yes }
+		trigger_event = { id = omni_illness.5 }
+	}
+}
+
+# Call with a CHARACTER in scope. Ends the Hollowing however it was cured. Survivors never catch it again.
+omni_end_the_hollowing_effect = {
+	if = {
+		limit = { has_trait = the_hollowing_trait }
+		remove_trait = the_hollowing_trait
+	}
+	if = {
+		limit = { has_character_modifier = omni_hollowing_shut_away }
+		remove_character_modifier = omni_hollowing_shut_away
+	}
+	if = {
+		limit = { NOT = { has_character_modifier = omni_hollowing_survivor } }
+		add_character_modifier = {
+			name = omni_hollowing_survivor
+			duration = -1
+		}
+	}
+	if = { # the physician was treating this
+		limit = {
+			has_variable = seeking_treatment
+			var:seeking_treatment = 13
+		}
+		remove_variable = seeking_treatment
+		if = {
+			limit = { has_variable = manually_sought_treatment }
+			remove_variable = manually_sought_treatment
+		}
+	}
+}
+
+# Call with a PROVINCE in scope. $CHANCE$ in 100 that its governor catches it.
+omni_hollowing_reaches_governor_effect = {
+	if = {
+		limit = {
+			exists = governor
+			governor = { omni_can_catch_the_hollowing_trigger = yes }
+		}
+		random = {
+			chance = $CHANCE$
+			governor = { omni_catch_the_hollowing_effect = yes }
+		}
+	}
+}
+
+# Call with a PROVINCE in scope.
+omni_hollowing_clear_province_effect = {
+	if = {
+		limit = { has_province_modifier = omni_hollowing_light }
+		remove_province_modifier = omni_hollowing_light
+	}
+	if = {
+		limit = { has_province_modifier = omni_hollowing_plague }
+		remove_province_modifier = omni_hollowing_plague
+	}
+	if = {
+		limit = { has_province_modifier = omni_hollowing_epidemic }
+		remove_province_modifier = omni_hollowing_epidemic
 	}
 }
