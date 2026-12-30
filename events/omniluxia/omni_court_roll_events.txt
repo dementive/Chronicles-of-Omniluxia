@@ -1,0 +1,312 @@
+﻿namespace = omni_court_roll
+
+# The paid rolls on the city map, modeled on Crusader Kings II's Promote Commander and Present Debutante
+# decisions and on Crusader Kings III's commissioned artisans. The buttons are in common/scripted_guis/omni_court_roll.txt.
+# Each hidden gate checks the guest is still in the city, closes the map, and every option opens it again
+# through omni_city_view.1, which looks at the same building once more.
+
+###########################################################################
+# Training camp: the muster (.1 - .2)
+###########################################################################
+
+omni_court_roll.1 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = military_building }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			omni_muster_roll_recruit = yes
+			omni_arena_forget = { VAR = omni_court_roll_paid }
+			trigger_event = { id = omni_court_roll.2 }
+		}
+		else = {
+			# The guest left or the city fell in the same moment. Give the silver back.
+			if = {
+				limit = { has_variable = omni_court_roll_paid }
+				add_treasury = var:omni_court_roll_paid
+				remove_variable = omni_court_roll_paid
+			}
+			omni_arena_forget = { VAR = omni_muster_cooldown }
+		}
+	}
+}
+
+omni_court_roll.2 = {
+	type = country_event
+	title = omni_court_roll.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_muster_kind = 1 } desc = omni_court_roll.2.desc.drillmaster }
+			triggered_desc = { trigger = { var:omni_muster_kind = 2 } desc = omni_court_roll.2.desc.youth }
+			triggered_desc = { trigger = { var:omni_muster_kind = 3 } desc = omni_court_roll.2.desc.sellsword }
+			triggered_desc = { trigger = { var:omni_muster_kind = 4 } desc = omni_court_roll.2.desc.scout }
+			triggered_desc = { desc = omni_court_roll.2.desc.officer }
+		}
+	}
+	picture = omni_armies_drawn_up
+	left_portrait = scope:omni_city_visitor
+	right_portrait = scope:omni_muster_recruit
+
+	option = { # Keep him
+		name = omni_court_roll.2.a
+		custom_tooltip = omni_court_roll.2.a.tt
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_muster_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Send him back to the ranks
+		name = omni_court_roll.2.b
+		custom_tooltip = omni_court_roll.2.b.tt
+		hidden_effect = {
+			scope:omni_muster_recruit = { death = { death_reason = death_poof } }
+			omni_arena_forget = { VAR = omni_muster_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Palace: a daughter of the city presented at court (.11 - .12)
+###########################################################################
+
+omni_court_roll.11 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = palace_building }
+				scope:omni_city_visitor = { is_ruler = yes }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			omni_debut_roll_lady = yes
+			omni_arena_forget = { VAR = omni_court_roll_paid }
+			trigger_event = { id = omni_court_roll.12 }
+		}
+		else = {
+			if = {
+				limit = { has_variable = omni_court_roll_paid }
+				add_treasury = var:omni_court_roll_paid
+				remove_variable = omni_court_roll_paid
+			}
+			omni_arena_forget = { VAR = omni_debut_cooldown }
+		}
+	}
+}
+
+omni_court_roll.12 = {
+	type = country_event
+	title = omni_court_roll.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_debut_kind = 1 } desc = omni_court_roll.12.desc.fair }
+			triggered_desc = { trigger = { var:omni_debut_kind = 2 } desc = omni_court_roll.12.desc.charming }
+			triggered_desc = { trigger = { var:omni_debut_kind = 3 } desc = omni_court_roll.12.desc.shy }
+			triggered_desc = { trigger = { var:omni_debut_kind = 4 } desc = omni_court_roll.12.desc.bold }
+			triggered_desc = { desc = omni_court_roll.12.desc.sly }
+		}
+	}
+	picture = event_royal_court
+	left_portrait = scope:omni_city_visitor
+	right_portrait = scope:omni_debut_lady
+
+	option = { # Welcome her to court
+		name = omni_court_roll.12.a
+		custom_tooltip = omni_court_roll.12.a.tt
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_debut_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Thank her family and send her home
+		name = omni_court_roll.12.b
+		custom_tooltip = omni_court_roll.12.b.tt
+		hidden_effect = {
+			scope:omni_debut_lady = { death = { death_reason = death_poof } }
+			omni_arena_forget = { VAR = omni_debut_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Foundry: a commissioned piece for the Royal Armory (.21 - .25)
+###########################################################################
+
+omni_court_roll.21 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = foundry_building }
+				NOT = { has_variable = omni_forge_pending }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			omni_forge_read_standing = yes
+			trigger_event = { id = omni_court_roll.22 }
+		}
+	}
+}
+
+# The master smith names the price and says what the city's forges can do.
+omni_court_roll.22 = {
+	type = country_event
+	title = omni_court_roll.22.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_forge_band = 4 } desc = omni_court_roll.22.desc.masterful }
+			triggered_desc = { trigger = { var:omni_forge_band = 3 } desc = omni_court_roll.22.desc.fine }
+			triggered_desc = { trigger = { var:omni_forge_band = 2 } desc = omni_court_roll.22.desc.good }
+			triggered_desc = { desc = omni_court_roll.22.desc.modest }
+		}
+	}
+	picture = great_work_supplies
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Commission the piece
+		name = omni_court_roll.22.a
+		trigger = {
+			trigger_if = {
+				limit = { scope:omni_city_visitor = { is_ruler = yes } }
+				treasury >= omni_forge_price
+			}
+			trigger_else = {
+				scope:omni_city_visitor = { wealth >= omni_forge_price }
+			}
+		}
+		if = {
+			limit = { scope:omni_city_visitor = { is_ruler = yes } }
+			add_treasury = omni_forge_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = omni_forge_price_neg }
+			hidden_effect = { set_variable = { name = omni_forge_from_purse value = 1 } }
+		}
+		custom_tooltip = omni_court_roll.22.a.tt
+		hidden_effect = {
+			set_variable = { name = omni_forge_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_forge_pending value = 1 days = 400 }
+			set_variable = { name = omni_forge_patron value = scope:omni_city_visitor }
+			set_variable = { name = omni_forge_site value = scope:omni_city_view_site }
+			set_variable = { name = omni_forge_paid value = omni_forge_price }
+			trigger_event = { id = omni_court_roll.23 days = { 90 150 } }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Not today
+		name = omni_court_roll.22.b
+		custom_tooltip = omni_court_roll.22.b.tt
+		hidden_effect = {
+			omni_forge_forget = yes
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+# Months later. The piece goes to whoever ordered it, or to the ruler if that person is gone.
+omni_court_roll.23 = {
+	type = country_event
+	hidden = yes
+	trigger = { has_variable = omni_forge_pending }
+	immediate = {
+		save_scope_as = omni_forge_realm
+		if = {
+			limit = { exists = var:omni_forge_site }
+			var:omni_forge_site = { save_scope_as = omni_forge_place }
+		}
+		if = {
+			limit = {
+				exists = var:omni_forge_patron
+				var:omni_forge_patron = { is_alive = yes employer = root }
+			}
+			var:omni_forge_patron = { save_scope_as = omni_forge_owner }
+		}
+		else_if = {
+			limit = { exists = current_ruler }
+			current_ruler = { save_scope_as = omni_forge_owner }
+		}
+		if = {
+			limit = { exists = scope:omni_forge_owner }
+			scope:omni_forge_owner = { trigger_event = { id = omni_court_roll.24 } }
+		}
+		else = {
+			omni_forge_forget = yes
+		}
+	}
+}
+
+# On the owner, because generated items are handed to ROOT.
+omni_court_roll.24 = {
+	type = character_event
+	hidden = yes
+	immediate = {
+		omni_forge_roll_piece = { REALM = scope:omni_forge_realm }
+		if = {
+			limit = { exists = scope:omni_gen_item_pick }
+			scope:omni_forge_realm = { set_variable = { name = omni_forge_item value = scope:omni_gen_item_pick } }
+		}
+		else = {
+			# No design for this realm's smiths at all. The fee goes back to whoever paid it.
+			scope:omni_forge_realm = {
+				if = {
+					limit = {
+						has_variable = omni_forge_from_purse
+						exists = var:omni_forge_patron
+						var:omni_forge_patron = { is_alive = yes }
+					}
+					var:omni_forge_patron = { add_gold = omni_forge_price }
+				}
+				else = {
+					add_treasury = omni_forge_price
+				}
+			}
+		}
+		trigger_event = { id = omni_court_roll.25 }
+	}
+}
+
+omni_court_roll.25 = {
+	type = character_event
+	title = omni_court_roll.25.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { NOT = { scope:omni_forge_realm = { has_variable = omni_forge_item } } }
+				desc = omni_court_roll.25.desc.none
+			}
+			triggered_desc = { trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 3 } } desc = omni_court_roll.25.desc.rare }
+			triggered_desc = { trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 2 } } desc = omni_court_roll.25.desc.uncommon }
+			triggered_desc = { desc = omni_court_roll.25.desc.common }
+		}
+	}
+	picture = omni_busy_market
+	left_portrait = root
+
+	option = {
+		name = omni_court_roll.25.a
+		trigger = { scope:omni_forge_realm = { has_variable = omni_forge_item } }
+		custom_tooltip = omni_court_roll.25.a.tt
+		hidden_effect = { scope:omni_forge_realm = { omni_forge_forget = yes } }
+	}
+
+	option = {
+		name = omni_court_roll.25.b
+		trigger = { NOT = { scope:omni_forge_realm = { has_variable = omni_forge_item } } }
+		custom_tooltip = omni_court_roll.25.b.tt
+		hidden_effect = { scope:omni_forge_realm = { omni_forge_forget = yes } }
+	}
+}

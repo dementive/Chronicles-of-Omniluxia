@@ -1,0 +1,56 @@
+﻿# Country scope, checked by the city map's buttons. The guest stands in the pinned city,
+# which the country owns and holds without a siege. Characters can't order anything from a city they aren't in.
+omni_court_roll_home_visit = {
+	exists = current_ruler
+	exists = var:omni_city_view_territory
+	exists = var:omni_city_view_guest
+	var:omni_city_view_territory = {
+		has_owner = yes
+		owner = root
+		controller = root
+		has_siege = no
+	}
+	var:omni_city_view_guest = {
+		is_alive = yes
+		employer = root
+		omni_character_is_present = yes
+		OR = {
+			location = root.var:omni_city_view_territory
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = root.var:omni_city_view_territory
+			}
+		}
+	}
+}
+
+# Country scope, in the events once the map has closed and only the saved scopes are left.
+omni_court_roll_still_home = {
+	exists = scope:omni_city_visitor
+	exists = scope:omni_city_view_site
+	scope:omni_city_view_site = {
+		has_owner = yes
+		owner = root
+		controller = root
+		has_siege = no
+	}
+	scope:omni_city_visitor = {
+		is_alive = yes
+		employer = root
+		omni_city_view_at_site = yes
+	}
+}
+
+# Country scope. The foundry's fee comes out of the treasury when the ruler orders the work,
+# and out of the guest's own purse when somebody else does, as at the market.
+omni_forge_can_pay = {
+	exists = var:omni_city_view_guest
+	exists = current_ruler
+	trigger_if = {
+		limit = { var:omni_city_view_guest = { this = root.current_ruler } }
+		treasury >= omni_forge_price
+	}
+	trigger_else = {
+		var:omni_city_view_guest = { wealth >= omni_forge_price }
+	}
+}

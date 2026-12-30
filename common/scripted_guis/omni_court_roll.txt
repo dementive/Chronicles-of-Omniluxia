@@ -1,0 +1,104 @@
+﻿# The paid rolls on the city map: the training camp's muster, the palace's presentation at court
+# and the foundry's commission. Each closes the map through a hidden event in omni_court_roll, which
+# checks again that the guest is still there, and the map opens again on the same building afterwards.
+
+omni_city_view_muster = {
+	scope = country
+	is_valid = {
+		custom_tooltip = {
+			text = omni_muster_need_camp_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { has_building = military_building }
+		}
+		custom_tooltip = {
+			text = omni_court_roll_need_home_tt
+			omni_court_roll_home_visit = yes
+		}
+		custom_tooltip = {
+			text = omni_muster_cooldown_tt
+			NOT = { has_variable = omni_muster_cooldown }
+		}
+		treasury >= omni_muster_price
+	}
+	effect = {
+		add_treasury = omni_muster_price_neg
+		custom_tooltip = omni_muster_effect_tt
+		hidden_effect = {
+			set_variable = { name = omni_muster_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_court_roll_paid value = omni_muster_price }
+			omni_city_view_save_visit = yes
+			trigger_event = { id = omni_court_roll.1 }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+omni_city_view_debut = {
+	scope = country
+	is_valid = {
+		custom_tooltip = {
+			text = omni_debut_need_palace_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { has_building = palace_building }
+		}
+		custom_tooltip = {
+			text = omni_court_roll_need_home_tt
+			omni_court_roll_home_visit = yes
+		}
+		custom_tooltip = {
+			text = omni_debut_need_ruler_tt
+			exists = var:omni_city_view_guest
+			exists = current_ruler
+			var:omni_city_view_guest = { this = root.current_ruler }
+		}
+		custom_tooltip = {
+			text = omni_debut_cooldown_tt
+			NOT = { has_variable = omni_debut_cooldown }
+		}
+		treasury >= omni_debut_price
+	}
+	effect = {
+		add_treasury = omni_debut_price_neg
+		custom_tooltip = omni_debut_effect_tt
+		hidden_effect = {
+			set_variable = { name = omni_debut_cooldown value = 1 days = 730 }
+			set_variable = { name = omni_court_roll_paid value = omni_debut_price }
+			omni_city_view_save_visit = yes
+			trigger_event = { id = omni_court_roll.11 }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+# Nothing is paid here. The commission event shows the forge's standing first and asks for the fee there.
+omni_city_view_forge = {
+	scope = country
+	is_valid = {
+		custom_tooltip = {
+			text = omni_forge_need_foundry_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { has_building = foundry_building }
+		}
+		custom_tooltip = {
+			text = omni_court_roll_need_home_tt
+			omni_court_roll_home_visit = yes
+		}
+		custom_tooltip = {
+			text = omni_forge_busy_tt
+			NOT = { has_variable = omni_forge_pending }
+		}
+		custom_tooltip = {
+			text = omni_forge_cooldown_tt
+			NOT = { has_variable = omni_forge_cooldown }
+		}
+		omni_forge_can_pay = yes
+	}
+	effect = {
+		custom_tooltip = omni_forge_effect_tt
+		hidden_effect = {
+			omni_city_view_save_visit = yes
+			trigger_event = { id = omni_court_roll.21 }
+		}
+	}
+	ai_is_valid = { always = no }
+}
