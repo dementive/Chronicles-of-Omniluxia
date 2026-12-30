@@ -145,6 +145,25 @@ PixelShader =
 		#ifndef JOMINIWATER_GlobalTime
 			#define JOMINIWATER_GlobalTime GlobalTime
 		#endif
+
+		float CalcSnakeIslesMask( float2 WorldPosXZ )
+		{
+			#ifdef OMNI_BLACK_WATER
+				return 0.0;
+			#else
+				// Fast bounding box reject outside the Snake Isles archipelago
+				if ( WorldPosXZ.x < 1500.0 || WorldPosXZ.x > 2360.0 || WorldPosXZ.y < 2000.0 || WorldPosXZ.y > 2740.0 )
+				{
+					return 0.0;
+				}
+				float2 d = ( WorldPosXZ - float2( 1920.0, 2380.0 ) ) / float2( 345.0, 295.0 );
+				float warp = 0.09 * sin( WorldPosXZ.x * 0.011 + WorldPosXZ.y * 0.008 )
+						   + 0.06 * cos( WorldPosXZ.x * 0.018 - WorldPosXZ.y * 0.014 )
+						   + 0.04 * sin( WorldPosXZ.x * 0.029 + WorldPosXZ.y * 0.025 );
+				float r = length( d ) + warp;
+				return 1.0 - smoothstep( 0.62, 1.08, r );
+			#endif
+		}
 		
 		struct SWaterParameters
 		{
@@ -198,7 +217,19 @@ PixelShader =
 		
 		float3 CalcRefraction( float3 WorldSpacePos, float3 Normal, float2 ScreenPos, float3 WaterColor, float Depth )
 		{
+			float ArchMask = CalcSnakeIslesMask( WorldSpacePos.xz );
+			float3 SunkenTurquoise = float3( 0.032, 0.315, 0.365 );
+			float3 MidTropicalTeal = float3( 0.012, 0.145, 0.185 );
+
 			float3 WaterColorMap = lerp( WaterColor, WaterColorMapTint, WaterColorMapTintFactor );
+			if ( ArchMask > 0.001 )
+			{
+				// Depth-driven tropical archipelago water: shallow inter-island shelves glow pale turquoise,
+				// deeper channels naturally transition to rich tropical teal and outer deep sea.
+				float ShallowWeight = 1.0 - smoothstep( 0.65, 3.05, Depth );
+				float3 DepthWaterTint = lerp( MidTropicalTeal, SunkenTurquoise, ShallowWeight );
+				WaterColorMap = lerp( WaterColorMap, DepthWaterTint, ArchMask * ( 0.25 + 0.65 * ShallowWeight ) );
+			}
 			//return WaterColorMap;
 			
 			#ifdef JOMINI_REFRACTION_ENABLED
@@ -208,11 +239,13 @@ PixelShader =
 		
 				Depth = min( Depth, RefractionDepth );
 				//return vec3(Depth);
-				float RefractionShoreMask = 1.0 - saturate( (WaterRefractionShoreMaskDepth - Depth) * WaterRefractionShoreMaskSharpness );
+				float RefShoreDepth = lerp( WaterRefractionShoreMaskDepth, 1.4, ArchMask );
+				float RefShoreSharpness = lerp( WaterRefractionShoreMaskSharpness, 1.0, ArchMask );
+				float RefractionShoreMask = 1.0 - saturate( (RefShoreDepth - Depth) * RefShoreSharpness );
 				//return vec3( RefractionShoreMask );
 				
 				float2 RefractionOffset = mul( ViewMatrix, float4( Normal.x, 0, Normal.z, 0 ) ).xy * float2(-1, 1);
-				RefractionOffset *= WaterRefractionScale * RefractionShoreMask * WaterRefractionFade;
+				RefractionOffset *= WaterRefractionScale * lerp( 1.0, 0.28, ArchMask ) * RefractionShoreMask * WaterRefractionFade;
 				//return float3( saturate( RefractionOffset ), 0 );
 			
 				float4 OffsetRefractionSample = PdxTex2DLod0( RefractionTexture, ( ScreenPos + RefractionOffset ) / ScreenResolution );
@@ -228,8 +261,26 @@ PixelShader =
 				float2 RefractionWaterColorUV = float2( RefractionWorldSpacePos.x / JOMINIWATER_MapSize.x, 1.0 - RefractionWorldSpacePos.z / JOMINIWATER_MapSize.y );
 				float3 RefractionWaterColorMap = PdxTex2D( WaterColorTexture, RefractionWaterColorUV ).rgb;
 				RefractionWaterColorMap = lerp( RefractionWaterColorMap, WaterColorMapTint, WaterColorMapTintFactor );
+				if ( ArchMask > 0.001 )
+				{
+					float ShallowLift = 1.0 - smoothstep( 0.65, 2.85, RefractionDepth );
+					float3 LocalTurquoise = lerp( MidTropicalTeal, SunkenTurquoise * 1.08, ShallowLift );
+					RefractionWaterColorMap = lerp( RefractionWaterColorMap, LocalTurquoise, ArchMask * ( 0.22 + 0.68 * ShallowLift ) );
+				}
 			
 				float3 Refraction = CalcTerrainUnderwaterSeeThrough( RefractionDepth, RefractionWorldSpacePos, RefractionWaterColorMap, RefractionSample.rgb );
+				if ( ArchMask > 0.001 )
+				{
+					float3 ToCameraDir = normalize( CameraPosition.xyz - RefractionWorldSpacePos );
+					float WaterDistance = max( RefractionDepth, 0.0 ) / max( ToCameraDir.y, 0.15 );
+					float LocalDensity = lerp( WaterSeeThroughDensity, 0.34, ArchMask );
+					float LocalShoreDepth = lerp( WaterSeeThroughShoreMaskDepth, 4.0, ArchMask );
+					float LocalShoreSharpness = lerp( WaterSeeThroughShoreMaskSharpness, 0.50, ArchMask );
+					float3 LocalRefraction = lerp( RefractionWaterColorMap, RefractionSample.rgb, saturate( exp( -LocalDensity * WaterDistance ) ) );
+					float LocalShoreMask = 1.0 - saturate( (LocalShoreDepth - RefractionDepth) * LocalShoreSharpness );
+					LocalRefraction = lerp( LocalRefraction, RefractionWaterColorMap, LocalShoreMask );
+					Refraction = lerp( Refraction, LocalRefraction, ArchMask );
+				}
 				//return Refraction;
 				
 				Refraction = lerp( WaterColorMap, Refraction, pow( 1.0 - WaterZoomedInZoomedOutFactor, 2.0 ) );
@@ -405,6 +456,8 @@ PixelShader =
 			//return float4( saturate( Input._FlowNormal ), 1 );
 			
 			float3 Normal = NormalMap1 + NormalMap2 + NormalMap3 + Input._FlowNormal;
+			float ArchNormalMask = CalcSnakeIslesMask( Input._WorldSpacePos.xz );
+			Normal.y *= lerp( 1.0, 1.65, ArchNormalMask );
 			#ifdef WATER_LOCAL_SPACE_NORMALS
 				float3x3 TBN = Create3x3( Input._Tangent, Input._Bitangent, Input._Normal );
 				Normal = normalize( mul( Normal.xzy, TBN ) );

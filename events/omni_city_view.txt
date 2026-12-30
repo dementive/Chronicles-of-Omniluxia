@@ -30,7 +30,6 @@ omni_city_view.2 = {
 omni_city_view.90 = {
 	type = province_event
 	hidden = yes
-	trigger = { has_owner = yes }
 	immediate = { omni_city_forget_spared = yes }
 }
 
@@ -39,6 +38,75 @@ omni_city_view.91 = {
 	type = country_event
 	hidden = yes
 	immediate = { omni_city_view_count_scrolls_now = yes }
+}
+
+# The open city after something in it was ordered, cancelled, finished or pulled down.
+omni_city_view.96 = {
+	type = character_event
+	hidden = yes
+	immediate = { if = { limit = { exists = employer } employer = { omni_city_view_reread = yes } } }
+}
+
+# Timed completion of a building ordered from the city view.
+omni_city_view.95 = {
+	type = province_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				has_variable = omni_city_build_work
+				# A cancelled order's event finds a later due date here, or no work at all, and does nothing.
+				OR = {
+					NOT = { has_variable = omni_city_build_end }
+					omni_city_build_hours_left <= 24
+				}
+			}
+			if = {
+				limit = { has_owner = yes controller = owner has_siege = no free_building_slots > 0 }
+			if = { limit = { var:omni_city_build_work = 1 } add_building_level = library_building }
+			else_if = { limit = { var:omni_city_build_work = 2 } add_building_level = commerce_building }
+			else_if = { limit = { var:omni_city_build_work = 3 } add_building_level = circus_building }
+			else_if = { limit = { var:omni_city_build_work = 4 } add_building_level = brewery_building }
+			else_if = { limit = { var:omni_city_build_work = 5 } add_building_level = adventurer_guild_building }
+			else_if = { limit = { var:omni_city_build_work = 6 } add_building_level = mage_tower_building }
+			else_if = { limit = { var:omni_city_build_work = 7 } add_building_level = magic_academy_building }
+			else_if = { limit = { var:omni_city_build_work = 8 } add_building_level = palace_building }
+			else_if = { limit = { var:omni_city_build_work = 9 } add_building_level = forum_building }
+			else_if = { limit = { var:omni_city_build_work = 10 } add_building_level = temple_building }
+			else_if = { limit = { var:omni_city_build_work = 11 } add_building_level = theathre_building }
+			else_if = { limit = { var:omni_city_build_work = 12 } add_building_level = military_building }
+			else_if = { limit = { var:omni_city_build_work = 13 } add_building_level = fortress_building }
+			else_if = { limit = { var:omni_city_build_work = 14 } add_building_level = academy_building }
+			else_if = { limit = { var:omni_city_build_work = 15 } add_building_level = foundry_building }
+			else_if = { limit = { var:omni_city_build_work = 16 } add_building_level = population_building }
+			else_if = { limit = { var:omni_city_build_work = 17 } add_building_level = court_building }
+			else_if = { limit = { var:omni_city_build_work = 18 } add_building_level = public_works_building }
+			else_if = { limit = { var:omni_city_build_work = 19 } add_building_level = town_hall_building }
+			else_if = { limit = { var:omni_city_build_work = 20 } add_building_level = workshop_building }
+			else_if = { limit = { var:omni_city_build_work = 21 } add_building_level = slum_building }
+			else_if = { limit = { var:omni_city_build_work = 22 } add_building_level = fortress_ramparts_building }
+			else_if = { limit = { var:omni_city_build_work = 23 } add_building_level = aqueduct_building }
+			else_if = { limit = { var:omni_city_build_work = 24 } add_building_level = port_building }
+			else_if = { limit = { var:omni_city_build_work = 25 } add_building_level = barracks_building }
+			else_if = { limit = { var:omni_city_build_work = 26 } add_building_level = latifundia_building }
+			else_if = { limit = { var:omni_city_build_work = 27 } add_building_level = slave_mine_building }
+			else_if = { limit = { var:omni_city_build_work = 28 } add_building_level = basic_settlement_infratructure_building }
+			else_if = { limit = { var:omni_city_build_work = 29 } add_building_level = hill_fort }
+			else_if = { limit = { var:omni_city_build_work = 30 } add_building_level = local_forum_building }
+			}
+			else_if = {
+				limit = { has_owner = yes has_variable = omni_city_build_cost }
+				owner = { add_treasury = root.var:omni_city_build_cost }
+			}
+			remove_variable = omni_city_build_work
+			remove_variable = omni_city_build_cost
+			remove_variable = omni_city_build_end
+			if = {
+				limit = { has_owner = yes owner = { has_variable = omni_city_view_territory var:omni_city_view_territory = root } }
+				owner = { omni_city_view_refresh_build = yes }
+			}
+		}
+	}
 }
 
 omni_city_view.11 = {

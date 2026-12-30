@@ -11,7 +11,7 @@
 #   immediate - like real Steam achievements - with no manual "re-check" button and
 #   no per-frame cost (it only ever runs for the human player).
 #
-# Event-driven achievements (e.g. winning a battle led by a child) are unlocked
+# Event-driven achievements (e.g. winning a battle led by a young commander) are unlocked
 # straight from their on_action instead of being polled here.
 
 omni_unlock_achievement = {
@@ -196,5 +196,127 @@ omni_check_achievements = {
     if = {
         limit = { NOT = { has_variable = omni_ach_under_one_standard } omni_ach_under_one_standard_trigger = yes }
         omni_unlock_achievement = { ACH = omni_ach_under_one_standard EVENT = omni_ach.44 }
+    }
+    # These two spells set cooldowns instead of spending mana.
+    if = {
+        limit = {
+            NOT = { has_variable = omni_ach_sparks }
+            OR = {
+                has_variable = omni_yedidyhan_covenant_cooldown
+                any_character = { has_variable = omni_vampiric_feeding_cooldown }
+            }
+        }
+        omni_unlock_achievement = { ACH = omni_ach_sparks EVENT = omni_ach.45 }
+    }
+    omni_ach_record_origin = yes
+    if = {
+        limit = {
+            OR = {
+                NOT = { has_variable = omni_ach_relics }
+                NOT = { has_variable = omni_ach_collector }
+            }
+        }
+        omni_ach_check_artifacts = yes
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_place_of_power } omni_ach_place_of_power_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_place_of_power EVENT = omni_ach.49 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_dressed } omni_ach_dressed_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_dressed EVENT = omni_ach.50 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_golden_touch } omni_ach_golden_touch_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_golden_touch EVENT = omni_ach.51 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_friends } omni_ach_friends_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_friends EVENT = omni_ach.52 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_peoples } omni_ach_peoples_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_peoples EVENT = omni_ach.53 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_lich } omni_ach_lich_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_lich EVENT = omni_ach.55 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_wonders } omni_ach_wonders_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_wonders EVENT = omni_ach.57 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_horizon } omni_ach_horizon_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_horizon EVENT = omni_ach.58 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_kings } omni_ach_kings_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_kings EVENT = omni_ach.59 }
+    }
+    if = {
+        limit = { NOT = { has_variable = omni_ach_merchant } omni_ach_merchant_trigger = yes }
+        omni_unlock_achievement = { ACH = omni_ach_merchant EVENT = omni_ach.60 }
+    }
+}
+
+# Older saves use the capital at the first player pulse as the best available origin.
+omni_ach_record_origin = {
+    if = {
+        limit = { NOT = { has_variable = omni_ach_origin_recorded } exists = capital_scope }
+        set_variable = omni_ach_origin_recorded
+        if = {
+            limit = { country_is_in_new_world = yes }
+            set_variable = omni_ach_new_world_origin
+        }
+    }
+}
+
+# Reuse the battle-loot registry. The bound Revant helmet is deliberately
+# excluded from loot but still counts here. Collect each flag only once.
+omni_ach_check_artifacts = {
+    every_character = {
+        limit = {
+            has_variable_list = item_list
+            OR = { is_ruler = yes root = { NOT = { has_variable = omni_ach_collector } } }
+        }
+        every_in_list = {
+            variable = item_list
+            prev = { set_variable = { name = omni_loot_scan value = prev } }
+            if = {
+                limit = {
+                    prev = {
+                        OR = {
+                            omni_loot_scan_is_artifact = yes
+                            var:omni_loot_scan = flag:item_artifact_revant_helmet
+                        }
+                    }
+                }
+                if = {
+                    limit = {
+                        prev = {
+                            is_ruler = yes
+                            is_target_in_variable_list = { name = equiped_item_list target = prev }
+                        }
+                    }
+                    root = { omni_unlock_achievement = { ACH = omni_ach_relics EVENT = omni_ach.46 } }
+                }
+                root = {
+                    if = {
+                        limit = { NOT = { is_target_in_variable_list = { name = omni_ach_collection target = prev } } }
+                        add_to_variable_list = { name = omni_ach_collection target = prev }
+                    }
+                }
+            }
+        }
+        remove_variable = omni_loot_scan
+    }
+    if = {
+        limit = { has_variable_list = omni_ach_collection }
+        if = {
+            limit = { variable_list_size = { name = omni_ach_collection value >= 10 } }
+            omni_unlock_achievement = { ACH = omni_ach_collector EVENT = omni_ach.56 }
+        }
+        clear_variable_list = omni_ach_collection
     }
 }

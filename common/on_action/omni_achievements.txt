@@ -113,7 +113,7 @@ omni_legacy_item_migrations_monthly = {
 }
 
 # Event-driven achievement: "Born to the Blade" - win a battle whose main winning
-# army is led by a commander no older than 15.
+# army is led by a commander no older than 18.
 # root = winning country, scope:actor = main unit on the winning side.
 on_battle_won_country = { on_actions = { omni_achievements_on_battle_won_country } }
 omni_achievements_on_battle_won_country = {
@@ -124,10 +124,28 @@ omni_achievements_on_battle_won_country = {
                 NOT = { has_variable = omni_ach_boy_general }
                 scope:actor = {
                     exists = commander
-                    commander = { age <= 15 }
+                    commander = { age <= 18 }
                 }
             }
             omni_unlock_achievement = { ACH = omni_ach_boy_general EVENT = omni_ach.3 }
         }
     }
+}
+
+on_game_initialized = { on_actions = { omni_ach_start_origin } }
+omni_ach_start_origin = {
+    trigger = { is_ai = no }
+    effect = { omni_ach_record_origin = yes }
+}
+
+# This pre-succession hook exposes the incoming ruler as scope:former_ruler.
+on_reign_ending_successor = { on_actions = { omni_ach_check_dynasty } }
+omni_ach_check_dynasty = {
+    trigger = {
+        is_ai = no
+        is_monarchy = yes
+        exists = scope:former_ruler
+        scope:former_ruler = { is_primary_heir = yes }
+    }
+    effect = { omni_unlock_achievement = { ACH = omni_ach_dynasty EVENT = omni_ach.54 } }
 }

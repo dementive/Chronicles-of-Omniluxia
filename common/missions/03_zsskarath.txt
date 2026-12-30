@@ -8,7 +8,10 @@
 
     potential = {
         NOT = { has_variable = mission_cooldown_var }
-        tag = Q00
+        OR = {
+            tag = Q00
+            tag = NWK
+        }
     }
 
     abort = {}
@@ -125,6 +128,10 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                p:6397 = { state_loyalty >= 50 }
+            }
             owns_or_subject_owns_area = nw_r023_area_03
         }
 
@@ -229,6 +236,13 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                p:6805 = {
+                    state_loyalty >= 55
+                    has_building = fortress_building
+                }
+            }
             owns_or_subject_owns_region = new_world_region_023
             owns_or_subject_owns = 6805
         }
@@ -265,12 +279,20 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                owns = 6397
+                owns = 6805
+                p:6397 = { total_population >= 12 }
+                p:6805 = { total_population >= 18 }
+            }
             capital_scope = {
                 civilization_value >= 30
                 has_building = military_building
             }
             war = no
             treasury >= 245
+            manpower >= 5
         }
 
         on_completion = {
@@ -292,7 +314,7 @@
     03_zsskarath_task_8 = {
         icon = "task_apollo"
         requires = { 03_zsskarath_task_5 }
-        duration = 1095
+        duration = 365
         ai_chance = { factor = 10 }
 
         highlight = {
@@ -314,6 +336,14 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    has_building = workshop_building
+                    num_of_citizen >= 6
+                    has_no_ongoing_construction = yes
+                }
+            }
             treasury >= 105
             stability >= 55
             trigger_if = {
@@ -352,6 +382,19 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                # Consolidate the actual temple seat, rather than just holding its area.
+                owns_or_subject_owns = 6376
+                p:6376 = {
+                    state_loyalty >= 65
+                    civilization_value >= 35
+                    total_population >= 25
+                    has_building = temple_building
+                    has_no_ongoing_construction = yes
+                }
+                stability >= 55
+            }
             owns_or_subject_owns_area = nw_r024_area_04
         }
 
@@ -382,16 +425,20 @@
         }
 
         allow = {
-            treasury >= 175
+            treasury >= 300
             stability >= 50
             capital_scope = {
-                civilization_value >= 33
-                num_of_slaves >= 9
+                civilization_value >= 38
+                num_of_slaves >= 12
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = { has_building = temple_building }
             }
         }
 
         on_completion = {
-            add_treasury = -150
+            add_treasury = -250
             capital_scope = {
                 add_permanent_province_modifier = {
                     name = zsskarath_sun_altar_mod
@@ -432,10 +479,11 @@
             owns_or_subject_owns_region = new_world_region_023
             capital_scope = { has_building = library_building }
             military_experience >= 23
-            political_influence >= 40
+            political_influence >= 55
             stability >= 50
             trigger_if = {
                 limit = { is_ai = no }
+                p:6805 = { state_loyalty >= 55 }
                 custom_tooltip = {
                     text = omni_nw_chiefs_loyal_tt
                     omni_nw_clan_chiefs_loyal = yes
@@ -444,7 +492,7 @@
         }
 
         on_completion = {
-            add_political_influence = -35
+            add_political_influence = -45
             add_military_experience = -10
             trigger_event = me_zsskarath.11
         }
@@ -468,11 +516,28 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                # A functioning realm beyond the capital, including subject-held lands.
+                p:6376 = { state_loyalty >= 65 }
+                p:6805 = { state_loyalty >= 65 }
+                any_owned_province = {
+                    count >= 3
+                    has_city_status = yes
+                    total_population >= 20
+                    civilization_value >= 35
+                }
+            }
             war = no
             stability >= 55
             owns_or_subject_owns_region = new_world_region_023
             owns_or_subject_owns_area = nw_r024_area_04
             owns_or_subject_owns_area = nw_r024_area_09
+            trigger_if = {
+                limit = { is_ai = no }
+                has_aggressive_expansion <= 25
+                capital_scope = { total_population >= 40 }
+            }
         }
 
         on_completion = {
@@ -493,10 +558,19 @@
     03_zsskarath_task_13 = {
         icon = "task_calm"
         requires = { 03_zsskarath_task_5 }
-        duration = 1825
+        duration = 730
         ai_chance = { factor = 5 }
         highlight = { scope:province = { province_id = 1540 } }
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                p:1540 = {
+                    civilization_value >= 25
+                    total_population >= 12
+                    has_no_ongoing_construction = yes
+                }
+                stability >= 50
+            }
             owns = 1540
             political_influence >= 20
         }
@@ -515,6 +589,18 @@
         duration = 60
         ai_chance = { factor = 5 }
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                current_ruler = { popularity >= 65 }
+                owns_or_subject_owns_region = new_world_region_023
+                custom_tooltip = {
+                    text = zsskarath_eldest_muster_tt
+                    any_unit = {
+                        is_army = yes
+                        any_sub_unit = { count >= 10 }
+                    }
+                }
+            }
             current_ruler = { popularity >= 50 }
             trigger_if = {
                 limit = { is_ai = no }
@@ -545,6 +631,16 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                any_owned_province = {
+                    count >= 3
+                    OR = { terrain = marsh terrain = spore_mire }
+                    total_population >= 12
+                    civilization_value >= 25
+                    has_no_ongoing_construction = yes
+                }
+            }
             treasury >= 100
             trigger_if = {
                 limit = { is_ai = no }
@@ -623,6 +719,14 @@
         }
 
         allow = {
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    has_building = library_building
+                    num_of_citizen >= 8
+                    has_no_ongoing_construction = yes
+                }
+            }
             treasury >= 175
             capital_scope = { civilization_value >= 30 }
             trigger_if = {

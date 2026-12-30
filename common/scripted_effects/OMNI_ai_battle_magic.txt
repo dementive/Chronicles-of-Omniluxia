@@ -1319,6 +1319,44 @@ omni_ai_cast_summon_effect = {
 		scope:omni_ai_dryad_site = { add_province_modifier = { name = summon_dryads_mod duration = 365 } }
 		set_variable = omni_ai_battle_cast_succeeded
 	}
+	# Summon Polarian Bear (Folk) - 2 Polarian Bear cohorts in an owned & controlled
+	# territory, as the player spell. Country-wide 365-day cooldown.
+	else_if = {
+		limit = {
+			omni_knows_spell = { SPELL = summon_polarian_bear }
+			omni_can_afford_spell = { BASE = 60 }
+			scope:caster_country = {
+				NOT = { has_variable = omni_cd_summon_polarian_bear }
+				any_owned_province = { controller = scope:caster_country }
+			}
+		}
+		omni_spell_mana_cost_effect = { BASE = 60 }
+		scope:caster_country = {
+			if = {
+				limit = { exists = capital_scope capital_scope = { owner = scope:caster_country controller = scope:caster_country } }
+				capital_scope = { save_scope_as = omni_ai_bear_site }
+			}
+			else = {
+				random_owned_province = {
+					limit = { controller = scope:caster_country }
+					save_scope_as = omni_ai_bear_site
+				}
+			}
+			set_variable = { name = omni_cd_summon_polarian_bear days = 365 }
+			create_unit = {
+				navy = no
+				name = "Polarian Bears"
+				location = scope:omni_ai_bear_site
+				sub_unit = omni_polarian_bears
+				hidden_effect = {
+					add_subunit = omni_polarian_bears
+					add_food = 800
+					add_morale = 5
+				}
+			}
+		}
+		set_variable = omni_ai_battle_cast_succeeded
+	}
 }
 
 # Defend against enemy spellcasters before spending mana on a strike.
