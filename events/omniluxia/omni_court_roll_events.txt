@@ -231,6 +231,8 @@ omni_court_roll.21 = {
 			}
 			omni_city_view_remember_place = yes
 			omni_city_view_close = yes
+			# Clears anything an earlier commission left behind, such as a patron who died before the delivery notice.
+			omni_forge_forget = yes
 			omni_forge_read_standing = yes
 			trigger_event = { id = omni_court_roll.22 }
 		}
@@ -330,6 +332,7 @@ omni_court_roll.24 = {
 	type = character_event
 	hidden = yes
 	immediate = {
+		scope:omni_forge_realm = { omni_arena_forget = { VAR = omni_forge_item } }
 		omni_forge_roll_piece = { REALM = scope:omni_forge_realm }
 		if = {
 			limit = { exists = scope:omni_gen_item_pick }
@@ -351,12 +354,15 @@ omni_court_roll.24 = {
 				}
 			}
 		}
-		trigger_event = { id = omni_court_roll.25 }
+		# A day later, once the armory has put the piece on if its slot was free, so the notice can say which.
+		trigger_event = { id = omni_court_roll.25 days = 1 }
 	}
 }
 
+# The small notice that tells the player what reached the Royal Armory and whether it is being worn.
 omni_court_roll.25 = {
-	type = character_event
+	type = minor_character_event
+	interface_lock = no
 	title = omni_court_roll.25.t
 	desc = {
 		first_valid = {
@@ -364,9 +370,30 @@ omni_court_roll.25 = {
 				trigger = { NOT = { scope:omni_forge_realm = { has_variable = omni_forge_item } } }
 				desc = omni_court_roll.25.desc.none
 			}
-			triggered_desc = { trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 3 } } desc = omni_court_roll.25.desc.rare }
-			triggered_desc = { trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 2 } } desc = omni_court_roll.25.desc.uncommon }
-			triggered_desc = { desc = omni_court_roll.25.desc.common }
+			triggered_desc = {
+				trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 3 } is_target_in_variable_list = { name = equiped_item_list target = scope:omni_forge_realm.var:omni_forge_item } }
+				desc = omni_court_roll.25.desc.rare.worn
+			}
+			triggered_desc = {
+				trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 3 } }
+				desc = omni_court_roll.25.desc.rare
+			}
+			triggered_desc = {
+				trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 2 } is_target_in_variable_list = { name = equiped_item_list target = scope:omni_forge_realm.var:omni_forge_item } }
+				desc = omni_court_roll.25.desc.uncommon.worn
+			}
+			triggered_desc = {
+				trigger = { scope:omni_forge_realm = { var:omni_forge_tier = 2 } }
+				desc = omni_court_roll.25.desc.uncommon
+			}
+			triggered_desc = {
+				trigger = { always = yes is_target_in_variable_list = { name = equiped_item_list target = scope:omni_forge_realm.var:omni_forge_item } }
+				desc = omni_court_roll.25.desc.common.worn
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_court_roll.25.desc.common
+			}
 		}
 	}
 	picture = omni_busy_market
