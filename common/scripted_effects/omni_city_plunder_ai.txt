@@ -1,0 +1,237 @@
+﻿# Province scope. Event-driven AI plunder when an AI army occupies an enemy territory.
+
+# Shared teardown for AI plunder: removes 1 level of $BUILDING$, adds smoke + cooldown + opinion, notifies human owner.
+omni_ai_plunder_finish = {
+	remove_building_level = $BUILDING$
+	set_variable = { name = omni_city_smoking value = 1 days = 365 }
+	set_variable = { name = omni_ai_plunder_cd value = 1 days = 180 }
+	set_variable = { name = omni_plunder_last_type value = $TYPE_ID$ days = 30 }
+	add_city_smoke_effect = yes
+	save_scope_as = omni_plunder_site
+	controller = { save_scope_as = omni_plunder_raider }
+	owner = {
+		add_opinion = {
+			modifier = pillaged_us_opinion
+			target = scope:omni_plunder_raider
+		}
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = omni_city_plunder.2 }
+		}
+	}
+}
+
+# Helper (province scope): give food to occupying AI armies on this province.
+omni_ai_plunder_army_food = {
+	save_scope_as = omni_ai_plunder_prov
+	controller = {
+		every_unit = {
+			limit = {
+				is_army = yes
+				in_combat = no
+				in_siege = no
+				is_exiled = no
+				unit_location = scope:omni_ai_plunder_prov
+			}
+			add_food = $AMOUNT$
+		}
+	}
+}
+
+# Helper (province scope): give morale to occupying AI armies on this province.
+omni_ai_plunder_army_morale = {
+	save_scope_as = omni_ai_plunder_prov
+	controller = {
+		every_unit = {
+			limit = {
+				is_army = yes
+				in_combat = no
+				in_siege = no
+				is_exiled = no
+				unit_location = scope:omni_ai_plunder_prov
+			}
+			add_morale = $AMOUNT$
+		}
+	}
+}
+
+# Helper (province scope): give temporary unit modifier to occupying AI armies on this province.
+omni_ai_plunder_army_mod = {
+	save_scope_as = omni_ai_plunder_prov
+	controller = {
+		every_unit = {
+			limit = {
+				is_army = yes
+				in_combat = no
+				in_siege = no
+				is_exiled = no
+				unit_location = scope:omni_ai_plunder_prov
+			}
+			add_unit_modifier = { name = $MOD$ duration = 180 }
+		}
+	}
+}
+
+# Main AI decision tree (province scope).
+omni_ai_evaluate_plunder_province = {
+	# Priority 1: Logistics — if any occupying AI army is below 50% food, plunder a food building immediately.
+	if = {
+		limit = {
+			any_unit_in_province = {
+				unit_owner = prev.controller
+				is_army = yes
+				in_combat = no
+				in_siege = no
+				is_exiled = no
+				food_percentage < 50
+			}
+			OR = {
+				has_building = population_building
+				has_building = basic_settlement_infratructure_building
+				has_building = workshop_building
+				has_building = latifundia_building
+			}
+		}
+		if = {
+			limit = { has_building = population_building }
+			omni_ai_plunder_army_food = { AMOUNT = 75 }
+			state = { add_state_food = -100 }
+			omni_ai_plunder_finish = { BUILDING = population_building TYPE_ID = 2 }
+		}
+		else_if = {
+			limit = { has_building = basic_settlement_infratructure_building }
+			omni_ai_plunder_army_food = { AMOUNT = 40 }
+			state = { add_state_food = -50 }
+			omni_ai_plunder_finish = { BUILDING = basic_settlement_infratructure_building TYPE_ID = 1 }
+		}
+		else_if = {
+			limit = { has_building = workshop_building }
+			omni_ai_plunder_army_food = { AMOUNT = 25 }
+			controller = { add_treasury = 15 }
+			state = { add_state_food = -30 }
+			omni_ai_plunder_finish = { BUILDING = workshop_building TYPE_ID = 3 }
+		}
+		else = {
+			omni_ai_plunder_army_food = { AMOUNT = 25 }
+			controller = { add_treasury = 15 }
+			state = { add_state_food = -30 }
+			omni_ai_plunder_finish = { BUILDING = latifundia_building TYPE_ID = 4 }
+		}
+	}
+	# Priority 2: Opportunistic / strategic plunder on unclaimed enemy territory.
+	else_if = {
+		limit = {
+			NOT = { controller = { has_claim = prev } }
+		}
+		random = {
+			chance = 12
+			modifier = {
+				add = 10
+				controller = { is_tribal = yes }
+			}
+			modifier = {
+				add = 8
+				any_unit_in_province = {
+					unit_owner = prev.controller
+					is_army = yes
+					exists = commander
+					commander = { has_trait = cruel }
+				}
+			}
+			random_list = {
+				20 = {
+					trigger = { has_building = fortress_building }
+					controller = { add_treasury = 15 add_military_experience = 1 }
+					omni_ai_plunder_finish = { BUILDING = fortress_building TYPE_ID = 10 }
+				}
+				15 = {
+					trigger = { has_building = fortress_ramparts_building }
+					controller = { add_treasury = 15 add_military_experience = 1 }
+					omni_ai_plunder_finish = { BUILDING = fortress_ramparts_building TYPE_ID = 10 }
+				}
+				15 = {
+					trigger = { has_building = hill_fort }
+					controller = { add_treasury = 15 add_military_experience = 1 }
+					omni_ai_plunder_finish = { BUILDING = hill_fort TYPE_ID = 10 }
+				}
+				18 = {
+					trigger = { has_building = foundry_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_arms }
+					controller = { add_treasury = 20 }
+					omni_ai_plunder_finish = { BUILDING = foundry_building TYPE_ID = 6 }
+				}
+				18 = {
+					trigger = { has_building = slave_mine_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_arms }
+					controller = { add_treasury = 25 }
+					omni_ai_plunder_finish = { BUILDING = slave_mine_building TYPE_ID = 7 }
+				}
+				16 = {
+					trigger = { has_building = barracks_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_drilled }
+					controller = { add_manpower = 0.5 add_military_experience = 0.5 }
+					omni_ai_plunder_finish = { BUILDING = barracks_building TYPE_ID = 8 }
+				}
+				16 = {
+					trigger = { has_building = military_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_drilled }
+					controller = { add_manpower = 0.5 add_military_experience = 1.5 }
+					omni_ai_plunder_finish = { BUILDING = military_building TYPE_ID = 9 }
+				}
+				14 = {
+					trigger = { has_building = basic_settlement_infratructure_building }
+					omni_ai_plunder_army_food = { AMOUNT = 40 }
+					state = { add_state_food = -50 }
+					omni_ai_plunder_finish = { BUILDING = basic_settlement_infratructure_building TYPE_ID = 1 }
+				}
+				14 = {
+					trigger = { has_building = population_building }
+					omni_ai_plunder_army_food = { AMOUNT = 75 }
+					state = { add_state_food = -100 }
+					omni_ai_plunder_finish = { BUILDING = population_building TYPE_ID = 2 }
+				}
+				12 = {
+					trigger = { has_building = brewery_building }
+					omni_ai_plunder_army_morale = { AMOUNT = 0.75 }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_cellars }
+					omni_ai_plunder_finish = { BUILDING = brewery_building TYPE_ID = 11 }
+				}
+				10 = {
+					trigger = { has_building = commerce_building }
+					omni_ai_plunder_army_food = { AMOUNT = 15 }
+					controller = { add_treasury = 30 add_aggressive_expansion = 0.25 }
+					omni_ai_plunder_finish = { BUILDING = commerce_building TYPE_ID = 12 }
+				}
+				8 = {
+					trigger = { has_building = temple_building }
+					controller = { add_political_influence = 10 add_treasury = 35 add_tyranny = 1 add_aggressive_expansion = 0.5 }
+					omni_ai_plunder_finish = { BUILDING = temple_building TYPE_ID = 13 }
+				}
+				10 = {
+					trigger = { has_building = mage_tower_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_arcana }
+					controller = { add_research = { technology = religious_tech value = 5 } add_aggressive_expansion = 0.25 }
+					omni_ai_plunder_finish = { BUILDING = mage_tower_building TYPE_ID = 14 }
+				}
+				10 = {
+					trigger = { has_building = magic_academy_building }
+					omni_ai_plunder_army_mod = { MOD = omni_plunder_arcana }
+					controller = { add_research = { technology = religious_tech value = 5 } add_aggressive_expansion = 0.25 }
+					omni_ai_plunder_finish = { BUILDING = magic_academy_building TYPE_ID = 14 }
+				}
+				8 = {
+					trigger = { has_building = library_building }
+					controller = { add_research = { technology = civic_tech value = 5 } add_aggressive_expansion = 0.25 }
+					omni_ai_plunder_finish = { BUILDING = library_building TYPE_ID = 15 }
+				}
+				8 = {
+					trigger = { has_building = aqueduct_building }
+					omni_ai_plunder_army_food = { AMOUNT = 15 }
+					add_province_modifier = { name = omni_plunder_broken_aqueduct duration = 1095 }
+					controller = { add_aggressive_expansion = 0.25 }
+					omni_ai_plunder_finish = { BUILDING = aqueduct_building TYPE_ID = 5 }
+				}
+			}
+		}
+	}
+}

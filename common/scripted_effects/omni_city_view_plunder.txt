@@ -1,0 +1,209 @@
+# Country scope. Utility-focused building plunder for occupying armies in omni_city_view.
+
+# Shared teardown: removes 1 level of $BUILDING$, adds smoke + owner opinion penalty, refreshes city view.
+omni_city_view_plunder_finish = {
+	omni_arena_forget = { VAR = omni_city_view_confirm_plunder }
+	var:omni_city_view_territory = {
+		remove_building_level = $BUILDING$
+		set_variable = { name = omni_city_smoking value = 1 days = 365 }
+		add_city_smoke_effect = yes
+		if = {
+			limit = { has_owner = yes NOT = { owner = prev } }
+			owner = {
+				add_opinion = {
+					modifier = pillaged_us_opinion
+					target = prev.controller
+				}
+			}
+		}
+	}
+	if = {
+		limit = { var:omni_city_view_territory = { NOT = { has_building = $BUILDING$ } } }
+		omni_arena_forget = { VAR = omni_city_view_focus }
+		omni_arena_forget = { VAR = omni_city_view_zoom }
+	}
+	omni_city_view_refresh_build = yes
+}
+
+# Helper: give food to occupying armies on the tile.
+omni_city_view_plunder_army_food = {
+	every_unit = {
+		limit = {
+			is_army = yes
+			in_combat = no
+			in_siege = no
+			is_exiled = no
+			unit_location = prev.var:omni_city_view_territory
+		}
+		add_food = $AMOUNT$
+	}
+}
+
+# Helper: give morale to occupying armies on the tile.
+omni_city_view_plunder_army_morale = {
+	every_unit = {
+		limit = {
+			is_army = yes
+			in_combat = no
+			in_siege = no
+			is_exiled = no
+			unit_location = prev.var:omni_city_view_territory
+		}
+		add_morale = $AMOUNT$
+	}
+}
+
+# Helper: apply a temporary unit modifier to occupying armies on the tile.
+omni_city_view_plunder_army_mod = {
+	every_unit = {
+		limit = {
+			is_army = yes
+			in_combat = no
+			in_siege = no
+			is_exiled = no
+			unit_location = prev.var:omni_city_view_territory
+		}
+		add_unit_modifier = {
+			name = $MOD$
+			duration = 180
+		}
+	}
+}
+
+# Helper: give popularity to commanders of occupying armies on the tile.
+omni_city_view_plunder_commander_pop = {
+	every_unit = {
+		limit = {
+			is_army = yes
+			in_combat = no
+			in_siege = no
+			is_exiled = no
+			unit_location = prev.var:omni_city_view_territory
+			exists = commander
+		}
+		commander = { add_popularity = $AMOUNT$ }
+	}
+}
+
+# --- Category effects ---
+
+omni_city_view_plunder_farms_effect = {
+	omni_city_view_plunder_army_food = { AMOUNT = 40 }
+	var:omni_city_view_territory.state = { add_state_food = -50 }
+	omni_city_view_plunder_finish = { BUILDING = basic_settlement_infratructure_building }
+}
+
+omni_city_view_plunder_granary_effect = {
+	omni_city_view_plunder_army_food = { AMOUNT = 75 }
+	var:omni_city_view_territory.state = { add_state_food = -100 }
+	omni_city_view_plunder_finish = { BUILDING = population_building }
+}
+
+omni_city_view_plunder_provisions_effect = {
+	omni_city_view_plunder_army_food = { AMOUNT = 25 }
+	add_treasury = 15
+	var:omni_city_view_territory.state = { add_state_food = -30 }
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_aqueduct_effect = {
+	omni_city_view_plunder_army_food = { AMOUNT = 15 }
+	var:omni_city_view_territory = {
+		add_province_modifier = {
+			name = omni_plunder_broken_aqueduct
+			duration = 1095
+		}
+	}
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = aqueduct_building }
+}
+
+omni_city_view_plunder_industry_effect = {
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_arms }
+	add_treasury = $GOLD$
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_military_effect = {
+	add_manpower = 0.5
+	add_military_experience = $MIL_EXP$
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_drilled }
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_fort_effect = {
+	add_treasury = 15
+	add_military_experience = 1
+	omni_city_view_plunder_commander_pop = { AMOUNT = 5 }
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_tavern_effect = {
+	omni_city_view_plunder_army_morale = { AMOUNT = 0.75 }
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_cellars }
+	omni_city_view_plunder_finish = { BUILDING = brewery_building }
+}
+
+omni_city_view_plunder_revelry_effect = {
+	omni_city_view_plunder_army_morale = { AMOUNT = 0.75 }
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_cellars }
+	add_treasury = 10
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_knowledge_effect = {
+	add_research = { technology = civic_tech value = 5 }
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_arcane_effect = {
+	add_research = { technology = religious_tech value = 5 }
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_arcana }
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_guild_effect = {
+	omni_city_view_plunder_army_mod = { MOD = omni_plunder_scouts }
+	add_treasury = 15
+	omni_city_view_plunder_finish = { BUILDING = adventurer_guild_building }
+}
+
+omni_city_view_plunder_temple_effect = {
+	add_political_influence = 10
+	add_treasury = 35
+	add_tyranny = 1
+	add_aggressive_expansion = 0.5
+	omni_city_view_plunder_finish = { BUILDING = temple_building }
+}
+
+omni_city_view_plunder_palace_effect = {
+	add_political_influence = 10
+	add_treasury = 35
+	omni_city_view_plunder_commander_pop = { AMOUNT = 5 }
+	add_aggressive_expansion = 0.5
+	omni_city_view_plunder_finish = { BUILDING = palace_building }
+}
+
+omni_city_view_plunder_civic_effect = {
+	add_political_influence = 5
+	add_treasury = 15
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_commerce_effect = {
+	add_treasury = 30
+	omni_city_view_plunder_army_food = { AMOUNT = 15 }
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = $BUILDING$ }
+}
+
+omni_city_view_plunder_slum_effect = {
+	add_manpower = 0.35
+	omni_city_view_plunder_army_food = { AMOUNT = 10 }
+	add_aggressive_expansion = 0.25
+	omni_city_view_plunder_finish = { BUILDING = slum_building }
+}

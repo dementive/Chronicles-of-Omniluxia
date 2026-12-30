@@ -1,0 +1,92 @@
+﻿# Triggers for the holy site visit interaction in Visit City mode.
+
+# Country scope, checked by the shrine button on the city map.
+# Unlike the realm-only court rolls, a visitor may pray at any unbesieged holy site they are standing in.
+omni_shrine_visitor_present = {
+	exists = current_ruler
+	exists = var:omni_city_view_territory
+	exists = var:omni_city_view_guest
+	var:omni_city_view_territory = {
+		is_holy_site = yes
+		has_siege = no
+	}
+	var:omni_city_view_guest = {
+		is_alive = yes
+		employer = root
+		omni_character_is_present = yes
+		OR = {
+			location = root.var:omni_city_view_territory
+			any_character_unit = {
+				OR = { is_army = yes is_navy = yes }
+				unit_location = root.var:omni_city_view_territory
+			}
+		}
+	}
+}
+
+# Country scope, checked inside the hidden gate event once the map closes.
+omni_shrine_still_present = {
+	exists = scope:omni_city_visitor
+	exists = scope:omni_city_view_site
+	scope:omni_city_view_site = {
+		is_holy_site = yes
+		has_siege = no
+	}
+	scope:omni_city_visitor = {
+		is_alive = yes
+		employer = root
+		omni_city_view_at_site = yes
+	}
+}
+
+# Country scope. The ruler donates from the treasury; any other visitor donates from their own purse.
+omni_shrine_can_donate = {
+	exists = scope:omni_city_visitor
+	exists = current_ruler
+	trigger_if = {
+		limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+		treasury >= omni_shrine_donation_price
+	}
+	trigger_else = {
+		scope:omni_city_visitor = { wealth >= omni_shrine_donation_price }
+	}
+}
+
+omni_shrine_can_pay_service = {
+	exists = scope:omni_city_visitor
+	exists = current_ruler
+	trigger_if = {
+		limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+		treasury >= omni_shrine_service_price
+	}
+	trigger_else = {
+		scope:omni_city_visitor = { wealth >= omni_shrine_service_price }
+	}
+}
+
+# Character scope. Pious or zealous visitors have a slightly better chance of receiving a blessing.
+omni_shrine_visitor_pious = {
+	OR = {
+		has_trait = pious
+		has_trait = zealous
+		has_trait = devout
+	}
+}
+
+# Character scope. Curable afflictions for the shrine healing ritual.
+omni_shrine_visitor_afflicted = {
+	OR = {
+		has_trait = wounded
+		has_trait = stressed
+		has_trait = depressed
+	}
+}
+
+# Country scope. True when visiting a holy site owned by another country.
+omni_shrine_is_foreign = {
+	exists = scope:omni_city_view_site
+	scope:omni_city_view_site = {
+		has_owner = yes
+		NOT = { owner = root }
+	}
+}

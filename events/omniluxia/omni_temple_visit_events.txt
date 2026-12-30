@@ -1,0 +1,263 @@
+﻿namespace = omni_temple_visit
+
+# Grand Temple visit from the city map (temple_building).
+# Option A design:
+#   - All four rites shared with Holy Sites, differentiated by strength:
+#       * Prayer / Donation: weaker divine blessing odds than a Holy Site,
+#         but adds a small civic boost (popularity & local calm).
+#       * Healing & Purification: stronger cure odds than a Holy Site,
+#         backed by an organized priesthood and infirmary.
+#       * Oracle / Augury: weaker favorable prophecy odds than a Holy Site.
+#   - Exclusive Grand Temple interaction:
+#       * Consecrate a Priest (.11 - .12): recruit a devout counselor.
+
+###########################################################################
+# Hidden gate (.1) - Enter the Grand Temple
+###########################################################################
+
+omni_temple_visit.1 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = temple_building }
+			}
+			# Pick a blessing domain based on the province's deity if present,
+			# otherwise default to Culture/Wisdom (4).
+			if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 8
+						var:omni_city_view_god = 9
+						var:omni_city_view_god = 13
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 1 }
+			}
+			else_if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 10
+						var:omni_city_view_god = 11
+						var:omni_city_view_god = 14
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 2 }
+			}
+			else_if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 6
+						var:omni_city_view_god = 7
+						var:omni_city_view_god = 12
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 3 }
+			}
+			else = {
+				set_variable = { name = omni_shrine_domain value = 4 }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			trigger_event = { id = omni_temple_visit.2 }
+		}
+	}
+}
+
+###########################################################################
+# Before the High Altar (.2)
+###########################################################################
+
+omni_temple_visit.2 = {
+	type = country_event
+	title = omni_temple_visit.2.t
+	desc = omni_temple_visit.2.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Silent prayer (free, faint blessing chance + small civic calm)
+		name = omni_temple_visit.2.a
+		custom_tooltip = omni_temple_visit.2.a.tt
+		scope:omni_city_visitor = { add_popularity = 2 }
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_shrine_donated value = 0 }
+			random_list = {
+				20 = {
+					modifier = { add = 10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.3 }
+				}
+				80 = {
+					modifier = { add = -10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.4 }
+				}
+			}
+		}
+	}
+
+	option = { # Generous donation (modest blessing chance + civic popularity)
+		name = omni_temple_visit.2.b
+		trigger = { omni_shrine_can_donate = yes }
+		custom_tooltip = omni_temple_visit.2.b.tt
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_donation_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_donation_price_neg }
+		}
+		scope:omni_city_visitor = { add_popularity = 6 }
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_shrine_donated value = 1 }
+			random_list = {
+				50 = {
+					modifier = { add = 10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.3 }
+				}
+				50 = {
+					modifier = { add = -10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.4 }
+				}
+			}
+		}
+	}
+
+	option = { # Seek healing & purification (STRONGER at a Grand Temple)
+		name = omni_temple_visit.2.d
+		trigger = {
+			scope:omni_city_visitor = { omni_shrine_visitor_afflicted = yes }
+			omni_shrine_can_pay_service = yes
+		}
+		custom_tooltip = omni_temple_visit.2.d.tt
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_service_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_service_price_neg }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			random_list = {
+				80 = {
+					modifier = { add = 10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.5 }
+				}
+				20 = {
+					modifier = { add = -10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					trigger_event = { id = omni_shrine_visit.6 }
+				}
+			}
+		}
+	}
+
+	option = { # Consult the temple oracle (weaker than a Holy Site)
+		name = omni_temple_visit.2.e
+		trigger = { omni_shrine_can_pay_service = yes }
+		custom_tooltip = omni_temple_visit.2.e.tt
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_service_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_service_price_neg }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			random_list = {
+				35 = {
+					trigger_event = { id = omni_shrine_visit.7 }
+				}
+				45 = {
+					trigger_event = { id = omni_shrine_visit.8 }
+				}
+				20 = {
+					trigger_event = { id = omni_shrine_visit.9 }
+				}
+			}
+		}
+	}
+
+	option = { # Step back
+		name = omni_temple_visit.2.c
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Exclusive Grand Temple action: Consecrate a Priest (.11 - .12)
+###########################################################################
+
+omni_temple_visit.11 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = temple_building }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			create_character = {
+				culture = scope:omni_city_view_site.culture
+				religion = scope:omni_city_view_site.religion
+				age = 24
+				female = no
+				save_scope_as = omni_temple_priest
+			}
+			random_list = {
+				1 = { set_variable = { name = omni_priest_kind value = 1 } }
+				1 = { set_variable = { name = omni_priest_kind value = 2 } }
+				1 = { set_variable = { name = omni_priest_kind value = 3 } }
+				1 = { set_variable = { name = omni_priest_kind value = 4 } }
+			}
+			trigger_event = { id = omni_temple_visit.12 }
+		}
+	}
+}
+
+omni_temple_visit.12 = {
+	type = country_event
+	title = omni_temple_visit.12.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_priest_kind = 1 } desc = omni_temple_visit.12.desc.preacher }
+			triggered_desc = { trigger = { var:omni_priest_kind = 2 } desc = omni_temple_visit.12.desc.healer }
+			triggered_desc = { trigger = { var:omni_priest_kind = 3 } desc = omni_temple_visit.12.desc.scribe }
+			triggered_desc = { desc = omni_temple_visit.12.desc.pilgrim }
+		}
+	}
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+	right_portrait = scope:omni_temple_priest
+
+	option = { # Welcome them into our court
+		name = omni_temple_visit.12.a
+		custom_tooltip = omni_temple_visit.12.a.tt
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_priest_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Leave them to the cloister
+		name = omni_temple_visit.12.b
+		custom_tooltip = omni_temple_visit.12.b.tt
+		hidden_effect = {
+			set_variable = { name = omni_recruit_cooldown value = 1 days = 30 }
+			scope:omni_temple_priest = { death = { death_reason = death_poof } }
+			omni_arena_forget = { VAR = omni_priest_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}

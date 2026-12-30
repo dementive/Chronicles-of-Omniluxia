@@ -1,0 +1,437 @@
+﻿namespace = omni_shrine_visit
+
+# Holy site visit from the city map (focus 10, shrine card).
+# Lets the visitor:
+#   - Pray in silence (free, modest blessing chance)
+#   - Pray and leave a generous donation (higher blessing chance; foreign shrines grant pilgrim renown & opinion)
+#   - Seek healing / purification if wounded, stressed, or depressed
+#   - Consult the oracle / augury for a short-term character buff and political insight
+# Slotted relics (num_province_treasures) boost blessing, healing, and augury odds (+5% per relic, up to +15%).
+
+###########################################################################
+# Hidden gate (.1)
+###########################################################################
+
+omni_shrine_visit.1 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { omni_shrine_still_present = yes }
+			# Map omni_city_view_god (icon index 1..14) to the four blessing domains
+			# before closing the map clears omni_city_view_god:
+			# 1 = War, 2 = Economy, 3 = Fertility, 4 = Culture
+			if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 8
+						var:omni_city_view_god = 9
+						var:omni_city_view_god = 13
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 1 }
+			}
+			else_if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 10
+						var:omni_city_view_god = 11
+						var:omni_city_view_god = 14
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 2 }
+			}
+			else_if = {
+				limit = {
+					has_variable = omni_city_view_god
+					OR = {
+						var:omni_city_view_god = 6
+						var:omni_city_view_god = 7
+						var:omni_city_view_god = 12
+					}
+				}
+				set_variable = { name = omni_shrine_domain value = 3 }
+			}
+			else = {
+				set_variable = { name = omni_shrine_domain value = 4 }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			trigger_event = { id = omni_shrine_visit.2 }
+		}
+	}
+}
+
+###########################################################################
+# Before the altar (.2)
+###########################################################################
+
+omni_shrine_visit.2 = {
+	type = country_event
+	title = omni_shrine_visit.2.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { omni_shrine_is_foreign = yes }
+				desc = omni_shrine_visit.2.desc.foreign
+			}
+			triggered_desc = {
+				desc = omni_shrine_visit.2.desc
+			}
+		}
+	}
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Pray in silence (free, modest chance of blessing)
+		name = omni_shrine_visit.2.a
+		custom_tooltip = omni_shrine_visit.2.a.tt
+		if = {
+			limit = { omni_shrine_is_foreign = yes }
+			scope:omni_city_visitor = { add_popularity = 3 }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_shrine_donated value = 0 }
+			random_list = {
+				25 = {
+					modifier = { add = 10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.3 }
+				}
+				75 = {
+					modifier = { add = -10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.4 }
+				}
+			}
+		}
+	}
+
+	option = { # Pray and leave a generous donation (higher chance of blessing)
+		name = omni_shrine_visit.2.b
+		trigger = { omni_shrine_can_donate = yes }
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_donation_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_donation_price_neg }
+		}
+		scope:omni_city_visitor = { add_popularity = 5 }
+		if = {
+			limit = { omni_shrine_is_foreign = yes }
+			scope:omni_city_visitor = { add_popularity = 3 }
+			scope:omni_city_view_site.owner = {
+				add_opinion = { target = root modifier = omni_shrine_pilgrim_opinion }
+			}
+		}
+		custom_tooltip = omni_shrine_visit.2.b.tt
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_shrine_donated value = 1 }
+			random_list = {
+				65 = {
+					modifier = { add = 10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.3 }
+				}
+				35 = {
+					modifier = { add = -10 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.4 }
+				}
+			}
+		}
+	}
+
+	option = { # Seek healing / purification (only when wounded, stressed, or depressed)
+		name = omni_shrine_visit.2.d
+		trigger = {
+			scope:omni_city_visitor = { omni_shrine_visitor_afflicted = yes }
+			omni_shrine_can_pay_service = yes
+		}
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_service_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_service_price_neg }
+		}
+		custom_tooltip = omni_shrine_visit.2.d.tt
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			random_list = {
+				60 = {
+					modifier = { add = 15 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.5 }
+				}
+				40 = {
+					modifier = { add = -15 scope:omni_city_visitor = { omni_shrine_visitor_pious = yes } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.6 }
+				}
+			}
+		}
+	}
+
+	option = { # Consult the oracle / augury
+		name = omni_shrine_visit.2.e
+		trigger = { omni_shrine_can_pay_service = yes }
+		if = {
+			limit = { scope:omni_city_visitor = { this = root.current_ruler } }
+			add_treasury = omni_shrine_service_price_neg
+		}
+		else = {
+			scope:omni_city_visitor = { add_gold = root.omni_shrine_service_price_neg }
+		}
+		custom_tooltip = omni_shrine_visit.2.e.tt
+		hidden_effect = {
+			set_variable = { name = omni_shrine_cooldown value = 1 days = 365 }
+			random_list = {
+				50 = {
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					modifier = { add = 5 scope:omni_city_view_site = { num_province_treasures >= 3 } }
+					trigger_event = { id = omni_shrine_visit.7 }
+				}
+				35 = {
+					trigger_event = { id = omni_shrine_visit.8 }
+				}
+				15 = {
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 1 } }
+					modifier = { add = -5 scope:omni_city_view_site = { num_province_treasures >= 2 } }
+					trigger_event = { id = omni_shrine_visit.9 }
+				}
+			}
+		}
+	}
+
+	option = { # Step back from the altar
+		name = omni_shrine_visit.2.c
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# The god's favor (.3)
+###########################################################################
+
+omni_shrine_visit.3 = {
+	type = country_event
+	title = omni_shrine_visit.3.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_shrine_donated var:omni_shrine_donated = 1 }
+				desc = omni_shrine_visit.3.desc.donated
+			}
+			triggered_desc = {
+				desc = omni_shrine_visit.3.desc.prayed
+			}
+		}
+	}
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Give thanks
+		name = omni_shrine_visit.3.a
+		if = {
+			limit = { has_variable = omni_shrine_domain var:omni_shrine_domain = 1 }
+			add_country_modifier = { name = omni_shrine_blessing_war duration = 730 }
+		}
+		else_if = {
+			limit = { has_variable = omni_shrine_domain var:omni_shrine_domain = 2 }
+			add_country_modifier = { name = omni_shrine_blessing_economy duration = 730 }
+		}
+		else_if = {
+			limit = { has_variable = omni_shrine_domain var:omni_shrine_domain = 3 }
+			add_country_modifier = { name = omni_shrine_blessing_fertility duration = 730 }
+		}
+		else = {
+			add_country_modifier = { name = omni_shrine_blessing_culture duration = 730 }
+		}
+		scope:omni_city_visitor = { add_popularity = 5 }
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			omni_arena_forget = { VAR = omni_shrine_donated }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Quiet prayer, no sign (.4)
+###########################################################################
+
+omni_shrine_visit.4 = {
+	type = country_event
+	title = omni_shrine_visit.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_shrine_donated var:omni_shrine_donated = 1 }
+				desc = omni_shrine_visit.4.desc.donated
+			}
+			triggered_desc = {
+				desc = omni_shrine_visit.4.desc.prayed
+			}
+		}
+	}
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Depart in peace
+		name = omni_shrine_visit.4.a
+		scope:omni_city_visitor = { add_popularity = 2 }
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			omni_arena_forget = { VAR = omni_shrine_donated }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Healing: affliction lifted (.5) and affliction lingers (.6)
+###########################################################################
+
+omni_shrine_visit.5 = {
+	type = country_event
+	title = omni_shrine_visit.5.t
+	desc = omni_shrine_visit.5.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Restored
+		name = omni_shrine_visit.5.a
+		scope:omni_city_visitor = {
+			if = {
+				limit = { has_trait = wounded }
+				remove_trait = wounded
+			}
+			else_if = {
+				limit = { has_trait = stressed }
+				remove_trait = stressed
+			}
+			else_if = {
+				limit = { has_trait = depressed }
+				remove_trait = depressed
+			}
+			add_popularity = 3
+		}
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+omni_shrine_visit.6 = {
+	type = country_event
+	title = omni_shrine_visit.6.t
+	desc = omni_shrine_visit.6.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Accept the comfort
+		name = omni_shrine_visit.6.a
+		scope:omni_city_visitor = {
+			add_character_modifier = { name = omni_shrine_soothed duration = 365 }
+			add_popularity = 2
+		}
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Oracle / Augury: favorable (.7), riddle (.8), dark portent (.9)
+###########################################################################
+
+omni_shrine_visit.7 = {
+	type = country_event
+	title = omni_shrine_visit.7.t
+	desc = omni_shrine_visit.7.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Embrace the prophecy
+		name = omni_shrine_visit.7.a
+		scope:omni_city_visitor = {
+			add_character_modifier = { name = omni_shrine_oracle_favor duration = 1095 }
+		}
+		add_political_influence = 5
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+omni_shrine_visit.8 = {
+	type = country_event
+	title = omni_shrine_visit.8.t
+	desc = omni_shrine_visit.8.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Ponder the words
+		name = omni_shrine_visit.8.a
+		scope:omni_city_visitor = {
+			add_character_modifier = { name = omni_shrine_oracle_riddle duration = 730 }
+			add_popularity = 2
+		}
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+omni_shrine_visit.9 = {
+	type = country_event
+	title = omni_shrine_visit.9.t
+	desc = omni_shrine_visit.9.desc
+	picture = religious_rite
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Heed the warning with caution
+		name = omni_shrine_visit.9.a
+		add_political_influence = -3
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Defy fate openly
+		name = omni_shrine_visit.9.b
+		scope:omni_city_visitor = { add_popularity = 5 }
+		add_stability = -2
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_shrine_domain }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
