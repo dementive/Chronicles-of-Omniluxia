@@ -1,5 +1,5 @@
-﻿# The paid rolls on the city map: the training camp's muster, the palace's presentation at court
-# and the foundry's commission. Each closes the map through a hidden event in omni_court_roll, which
+﻿# The paid rolls on the city map: the barracks' and training camp's recruits, the palace's presentation
+# at court, the foundry's commission and the theater's play. Each closes the map through a hidden event in omni_court_roll, which
 # checks again that the guest is still there, and the map opens again on the same building afterwards.
 
 omni_city_view_muster = {
@@ -15,8 +15,8 @@ omni_city_view_muster = {
 			omni_court_roll_home_visit = yes
 		}
 		custom_tooltip = {
-			text = omni_muster_cooldown_tt
-			NOT = { has_variable = omni_muster_cooldown }
+			text = omni_recruit_cooldown_tt
+			NOT = { has_variable = omni_recruit_cooldown }
 		}
 		treasury >= omni_muster_price
 	}
@@ -24,10 +24,42 @@ omni_city_view_muster = {
 		add_treasury = omni_muster_price_neg
 		custom_tooltip = omni_muster_effect_tt
 		hidden_effect = {
-			set_variable = { name = omni_muster_cooldown value = 1 days = 365 }
+			set_variable = { name = omni_recruit_cooldown value = 1 days = 365 }
 			set_variable = { name = omni_court_roll_paid value = omni_muster_price }
 			omni_city_view_save_visit = yes
 			trigger_event = { id = omni_court_roll.1 }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+# Settlements. Shares one realm-wide cooldown with the training camp, so neither can be used while the other rests.
+omni_city_view_rough = {
+	scope = country
+	is_valid = {
+		custom_tooltip = {
+			text = omni_rough_need_barracks_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { has_building = barracks_building }
+		}
+		custom_tooltip = {
+			text = omni_court_roll_need_home_tt
+			omni_court_roll_home_visit = yes
+		}
+		custom_tooltip = {
+			text = omni_recruit_cooldown_tt
+			NOT = { has_variable = omni_recruit_cooldown }
+		}
+		treasury >= omni_rough_price
+	}
+	effect = {
+		add_treasury = omni_rough_price_neg
+		custom_tooltip = omni_rough_effect_tt
+		hidden_effect = {
+			set_variable = { name = omni_recruit_cooldown value = 1 days = 180 }
+			set_variable = { name = omni_court_roll_paid value = omni_rough_price }
+			omni_city_view_save_visit = yes
+			trigger_event = { id = omni_court_roll.3 }
 		}
 	}
 	ai_is_valid = { always = no }
@@ -98,6 +130,41 @@ omni_city_view_forge = {
 		hidden_effect = {
 			omni_city_view_save_visit = yes
 			trigger_event = { id = omni_court_roll.21 }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+# The sponsor pays from their own purse, as at the tavern. Nothing is paid here: the play event names the price first.
+omni_city_view_play = {
+	scope = country
+	is_valid = {
+		custom_tooltip = {
+			text = omni_play_need_theater_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { has_building = theathre_building }
+		}
+		custom_tooltip = {
+			text = omni_court_roll_need_home_tt
+			omni_court_roll_home_visit = yes
+		}
+		custom_tooltip = {
+			text = omni_play_cooldown_tt
+			exists = var:omni_city_view_territory
+			var:omni_city_view_territory = { NOT = { has_variable = omni_play_cooldown } }
+		}
+		custom_tooltip = {
+			text = omni_play_purse_tt
+			exists = var:omni_city_view_guest
+			exists = var:omni_city_view_territory
+			var:omni_city_view_guest = { wealth >= root.var:omni_city_view_territory.omni_play_price }
+		}
+	}
+	effect = {
+		custom_tooltip = omni_play_effect_tt
+		hidden_effect = {
+			omni_city_view_save_visit = yes
+			trigger_event = { id = omni_court_roll.31 }
 		}
 	}
 	ai_is_valid = { always = no }

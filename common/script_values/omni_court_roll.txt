@@ -1,5 +1,5 @@
-﻿# Prices, standings and bonuses for the paid rolls on the city map: the training camp's muster,
-# the palace's presentation at court and the foundry's commission. See events/omniluxia/omni_court_roll_events.txt.
+﻿# Prices, standings and bonuses for the paid rolls on the city map: the barracks' and training camp's recruits,
+# the palace's presentation at court, the foundry's commission and the theater's play. See events/omniluxia/omni_court_roll_events.txt.
 
 # Country scope. Three months of income, a quarter of a year's, as Crusader Kings II charged for a new commander.
 omni_muster_price = {
@@ -10,6 +10,18 @@ omni_muster_price = {
 }
 omni_muster_price_neg = {
 	value = omni_muster_price
+	multiply = -1
+}
+
+# Country scope. A barracks fighter costs half as much as a camp soldier.
+omni_rough_price = {
+	value = has_monthly_income
+	multiply = 1.5
+	round = yes
+	min = 25
+}
+omni_rough_price_neg = {
+	value = omni_rough_price
 	multiply = -1
 }
 
@@ -34,12 +46,37 @@ omni_forge_price_neg = {
 	multiply = -1
 }
 
-# Province scope. Martial the camp's drill adds to a recruit: one for every two levels of training camp, four at most.
-omni_muster_camp_bonus = {
-	value = num_of_military_building
-	divide = 2
-	floor = yes
-	max = 4
+# Province scope. How well a city trains its soldiers: one each for a civilization of 40 and of 70,
+# and one for a training camp of level 3 or more.
+omni_recruit_city_quality = {
+	value = 0
+	if = {
+		limit = { civilization_value >= 40 }
+		add = 1
+	}
+	if = {
+		limit = { civilization_value >= 70 }
+		add = 1
+	}
+	if = {
+		limit = { num_of_military_building >= 3 }
+		add = 1
+	}
+}
+# Province scope. The highest martial a camp recruit can have: 7, and 10 in the best cities.
+omni_recruit_city_cap = {
+	value = omni_recruit_city_quality
+	add = 7
+}
+
+# Character scope, used by omni_recruit_fit_martial.
+omni_recruit_martial_over = {
+	value = var:omni_recruit_cap
+	subtract = martial
+}
+omni_recruit_martial_under = {
+	value = var:omni_recruit_floor
+	subtract = martial
 }
 
 # Province scope. How good a forge the city has: how civilized it is, what metal it works,
@@ -85,4 +122,21 @@ omni_forge_standing = {
 		add = 15
 	}
 	round = yes
+}
+
+# Province scope. What sponsoring a play costs the sponsor's own purse: more in bigger, more civilized cities.
+omni_play_price = {
+	value = total_population
+	add = {
+		value = civilization_value
+		multiply = 0.5
+	}
+	add = 25
+	round = yes
+	min = 30
+}
+# Country scope. The price the theater quoted, read once when the visitor walked in.
+omni_play_quote_neg = {
+	value = var:omni_play_quote
+	multiply = -1
 }

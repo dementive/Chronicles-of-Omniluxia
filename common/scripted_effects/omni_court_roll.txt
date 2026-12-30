@@ -1,5 +1,7 @@
-﻿# Country scope, with scope:omni_city_view_site saved. Raises one recruit from the city's own people,
-# so the race follows the city's culture. var:omni_muster_kind tells the event which man stepped forward.
+﻿# Training camp, cities. Country scope, with scope:omni_city_view_site saved. Raises one trained soldier from the
+# city's own people, so his race follows the city's culture. var:omni_muster_kind tells the event which man stepped forward.
+# Martial lands between 5 and 7, rising to 10 at most in a civilized city with a large camp, so a stacked city gives
+# a good commander and never a hero. Camps of level 3 or more can add one standout trait.
 omni_muster_roll_recruit = {
 	random_list = {
 		25 = {
@@ -11,8 +13,8 @@ omni_muster_roll_recruit = {
 				culture = scope:omni_city_view_site.dominant_province_culture
 				religion = scope:omni_city_view_site.dominant_province_religion
 				add_martial = 3
-				force_add_trait = steadfast
 				force_add_trait = disciplined
+				force_add_trait = stubborn
 				save_scope_as = omni_muster_recruit
 			}
 		}
@@ -53,8 +55,8 @@ omni_muster_roll_recruit = {
 				culture = scope:omni_city_view_site.dominant_province_culture
 				religion = scope:omni_city_view_site.dominant_province_religion
 				add_martial = 2
-				force_add_trait = cautious
 				force_add_trait = tactician
+				force_add_trait = cautious
 				save_scope_as = omni_muster_recruit
 			}
 		}
@@ -67,16 +69,163 @@ omni_muster_roll_recruit = {
 				culture = scope:omni_city_view_site.dominant_province_culture
 				religion = scope:omni_city_view_site.dominant_province_religion
 				add_martial = 4
+				force_add_trait = steadfast
 				force_add_trait = proud
-				force_add_trait = conqueror
 				save_scope_as = omni_muster_recruit
 			}
 		}
 	}
 	scope:omni_muster_recruit = {
 		set_racial_trait_effect = yes
-		add_martial = scope:omni_city_view_site.omni_muster_camp_bonus
+		# Skips the one-off birth roll a day later, which could hand a trained soldier brave or coward and push
+		# his martial past the cap. He has no parents, so there is no bloodline for it to give him either.
+		set_variable = { name = omni_bloodline_born_done days = 30 }
 	}
+	if = {
+		limit = { scope:omni_city_view_site = { num_of_military_building >= 3 } }
+		random = {
+			chance = 25
+			modifier = {
+				add = 10
+				scope:omni_city_view_site = { num_of_military_building >= 5 }
+			}
+			modifier = {
+				add = 15
+				scope:omni_city_view_site = { num_of_military_building >= 8 }
+			}
+			scope:omni_muster_recruit = {
+				random_list = {
+					1 = {
+						trigger = { NOT = { has_trait = gladiator } }
+						add_trait = gladiator
+					}
+					1 = {
+						trigger = { NOT = { has_trait = comradely } }
+						add_trait = comradely
+					}
+					1 = {
+						trigger = { NOT = { has_trait = intimidating } }
+						add_trait = intimidating
+					}
+				}
+				set_variable = omni_recruit_standout
+			}
+		}
+	}
+	# Last, so the standout trait counts toward the cap.
+	scope:omni_muster_recruit = {
+		set_variable = { name = omni_recruit_floor value = 5 }
+		set_variable = { name = omni_recruit_cap value = scope:omni_city_view_site.omni_recruit_city_cap }
+		omni_recruit_fit_martial = yes
+	}
+}
+
+# Barracks, settlements. Country scope, with scope:omni_city_view_site saved. A rough local fighter with no drill
+# behind him: martial between 3 and 6, or 7 for the one in ten with a hidden eye for ground.
+# var:omni_rough_kind tells the event who came down from the village.
+omni_rough_roll_recruit = {
+	random_list = {
+		22 = {
+			# A tavern brawler nobody in the village will drink with any more.
+			set_variable = { name = omni_rough_kind value = 1 }
+			create_character = {
+				age = 22
+				female = no
+				culture = scope:omni_city_view_site.dominant_province_culture
+				religion = scope:omni_city_view_site.dominant_province_religion
+				add_martial = 1
+				force_add_trait = brave
+				force_add_trait = rash
+				save_scope_as = omni_muster_recruit
+			}
+		}
+		20 = {
+			# A poacher who has fed half the village on his lord's deer.
+			set_variable = { name = omni_rough_kind value = 2 }
+			create_character = {
+				age = 29
+				female = no
+				culture = scope:omni_city_view_site.dominant_province_culture
+				religion = scope:omni_city_view_site.dominant_province_religion
+				add_martial = 1
+				force_add_trait = cautious
+				force_add_trait = crafty
+				save_scope_as = omni_muster_recruit
+			}
+		}
+		20 = {
+			# A shepherd who drove off a wolf pack with a staff and a sling.
+			set_variable = { name = omni_rough_kind value = 3 }
+			create_character = {
+				age = 24
+				female = no
+				culture = scope:omni_city_view_site.dominant_province_culture
+				religion = scope:omni_city_view_site.dominant_province_religion
+				add_martial = 1
+				force_add_trait = stubborn
+				force_add_trait = humble
+				save_scope_as = omni_muster_recruit
+			}
+		}
+		18 = {
+			# A deserter from some other lord's war, who swears it was not his fault.
+			set_variable = { name = omni_rough_kind value = 4 }
+			create_character = {
+				age = 27
+				female = no
+				culture = scope:omni_city_view_site.dominant_province_culture
+				religion = scope:omni_city_view_site.dominant_province_religion
+				add_martial = 2
+				force_add_trait = reckless
+				force_add_trait = deceitful
+				save_scope_as = omni_muster_recruit
+			}
+		}
+		20 = {
+			# The undefeated wrestler of the harvest games.
+			set_variable = { name = omni_rough_kind value = 5 }
+			create_character = {
+				age = 25
+				female = no
+				culture = scope:omni_city_view_site.dominant_province_culture
+				religion = scope:omni_city_view_site.dominant_province_religion
+				add_martial = 2
+				force_add_trait = aggressive
+				force_add_trait = gluttonous
+				save_scope_as = omni_muster_recruit
+			}
+		}
+	}
+	scope:omni_muster_recruit = {
+		set_racial_trait_effect = yes
+		set_variable = { name = omni_bloodline_born_done days = 30 }
+		set_variable = { name = omni_recruit_floor value = 3 }
+		set_variable = { name = omni_recruit_cap value = 6 }
+		random = {
+			chance = 10
+			if = {
+				limit = { NOT = { has_trait = tactician } }
+				add_trait = tactician
+			}
+			set_variable = { name = omni_recruit_cap value = 7 }
+			set_variable = omni_recruit_standout
+		}
+		omni_recruit_fit_martial = yes
+	}
+}
+
+# Character scope. Pulls martial up to var:omni_recruit_floor or down to var:omni_recruit_cap, traits included.
+omni_recruit_fit_martial = {
+	if = {
+		limit = { martial > var:omni_recruit_cap }
+		add_martial = omni_recruit_martial_over
+	}
+	else_if = {
+		limit = { martial < var:omni_recruit_floor }
+		add_martial = omni_recruit_martial_under
+	}
+	remove_variable = omni_recruit_cap
+	remove_variable = omni_recruit_floor
 }
 
 # Country scope, with scope:omni_city_view_site saved. One young woman of the city's own nobility,

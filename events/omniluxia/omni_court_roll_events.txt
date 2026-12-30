@@ -1,12 +1,12 @@
 ﻿namespace = omni_court_roll
 
 # The paid rolls on the city map, modeled on Crusader Kings II's Promote Commander and Present Debutante
-# decisions and on Crusader Kings III's commissioned artisans. The buttons are in common/scripted_guis/omni_court_roll.txt.
+# decisions and on Crusader Kings III's commissioned artisans, plus a play sponsored at the theater. The buttons are in common/scripted_guis/omni_court_roll.txt.
 # Each hidden gate checks the guest is still in the city, closes the map, and every option opens it again
 # through omni_city_view.1, which looks at the same building once more.
 
 ###########################################################################
-# Training camp: the muster (.1 - .2)
+# Training camp, cities: the muster (.1 - .2)
 ###########################################################################
 
 omni_court_roll.1 = {
@@ -31,7 +31,7 @@ omni_court_roll.1 = {
 				add_treasury = var:omni_court_roll_paid
 				remove_variable = omni_court_roll_paid
 			}
-			omni_arena_forget = { VAR = omni_muster_cooldown }
+			omni_arena_forget = { VAR = omni_recruit_cooldown }
 		}
 	}
 }
@@ -55,7 +55,12 @@ omni_court_roll.2 = {
 	option = { # Keep him
 		name = omni_court_roll.2.a
 		custom_tooltip = omni_court_roll.2.a.tt
+		if = {
+			limit = { scope:omni_muster_recruit = { has_variable = omni_recruit_standout } }
+			custom_tooltip = omni_court_roll.2.a.standout_tt
+		}
 		hidden_effect = {
+			scope:omni_muster_recruit = { omni_arena_forget = { VAR = omni_recruit_standout } }
 			omni_arena_forget = { VAR = omni_muster_kind }
 			current_ruler = { trigger_event = { id = omni_city_view.1 } }
 		}
@@ -67,6 +72,77 @@ omni_court_roll.2 = {
 		hidden_effect = {
 			scope:omni_muster_recruit = { death = { death_reason = death_poof } }
 			omni_arena_forget = { VAR = omni_muster_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+###########################################################################
+# Barracks, settlements: a fighter from the village (.3 - .4)
+###########################################################################
+
+omni_court_roll.3 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = { has_building = barracks_building }
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			omni_rough_roll_recruit = yes
+			omni_arena_forget = { VAR = omni_court_roll_paid }
+			trigger_event = { id = omni_court_roll.4 }
+		}
+		else = {
+			if = {
+				limit = { has_variable = omni_court_roll_paid }
+				add_treasury = var:omni_court_roll_paid
+				remove_variable = omni_court_roll_paid
+			}
+			omni_arena_forget = { VAR = omni_recruit_cooldown }
+		}
+	}
+}
+
+omni_court_roll.4 = {
+	type = country_event
+	title = omni_court_roll.4.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_rough_kind = 1 } desc = omni_court_roll.4.desc.brawler }
+			triggered_desc = { trigger = { var:omni_rough_kind = 2 } desc = omni_court_roll.4.desc.poacher }
+			triggered_desc = { trigger = { var:omni_rough_kind = 3 } desc = omni_court_roll.4.desc.shepherd }
+			triggered_desc = { trigger = { var:omni_rough_kind = 4 } desc = omni_court_roll.4.desc.deserter }
+			triggered_desc = { desc = omni_court_roll.4.desc.wrestler }
+		}
+	}
+	picture = omni_palisade_gate_guards
+	left_portrait = scope:omni_city_visitor
+	right_portrait = scope:omni_muster_recruit
+
+	option = { # Keep him
+		name = omni_court_roll.4.a
+		custom_tooltip = omni_court_roll.4.a.tt
+		if = {
+			limit = { scope:omni_muster_recruit = { has_variable = omni_recruit_standout } }
+			custom_tooltip = omni_court_roll.4.a.talent_tt
+		}
+		hidden_effect = {
+			scope:omni_muster_recruit = { omni_arena_forget = { VAR = omni_recruit_standout } }
+			omni_arena_forget = { VAR = omni_rough_kind }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = { # Send him home
+		name = omni_court_roll.4.b
+		custom_tooltip = omni_court_roll.4.b.tt
+		hidden_effect = {
+			scope:omni_muster_recruit = { death = { death_reason = death_poof } }
+			omni_arena_forget = { VAR = omni_rough_kind }
 			current_ruler = { trigger_event = { id = omni_city_view.1 } }
 		}
 	}
@@ -308,5 +384,169 @@ omni_court_roll.25 = {
 		trigger = { NOT = { scope:omni_forge_realm = { has_variable = omni_forge_item } } }
 		custom_tooltip = omni_court_roll.25.b.tt
 		hidden_effect = { scope:omni_forge_realm = { omni_forge_forget = yes } }
+	}
+}
+
+###########################################################################
+# Theater: a play sponsored from the visitor's own purse (.31 - .33)
+###########################################################################
+
+omni_court_roll.31 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = {
+				omni_court_roll_still_home = yes
+				scope:omni_city_view_site = {
+					has_building = theathre_building
+					NOT = { has_variable = omni_play_cooldown }
+				}
+			}
+			omni_city_view_remember_place = yes
+			omni_city_view_close = yes
+			set_variable = { name = omni_play_quote value = scope:omni_city_view_site.omni_play_price }
+			trigger_event = { id = omni_court_roll.32 }
+		}
+	}
+}
+
+# The theater's manager names the price of a full run.
+omni_court_roll.32 = {
+	type = country_event
+	title = omni_court_roll.32.t
+	desc = omni_court_roll.32.desc
+	picture = greek_theater
+	left_portrait = scope:omni_city_visitor
+
+	option = { # Sponsor the play
+		name = omni_court_roll.32.a
+		trigger = {
+			scope:omni_city_visitor = { wealth >= root.var:omni_play_quote }
+		}
+		scope:omni_city_visitor = { add_gold = omni_play_quote_neg }
+		custom_tooltip = omni_court_roll.32.a.tt
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_play_quote }
+			scope:omni_city_view_site = { set_variable = { name = omni_play_cooldown value = 1 days = 365 } }
+			# A city already close to revolt may turn the crowd into a mob.
+			if = {
+				limit = { scope:omni_city_view_site = { province_unrest >= 5 } }
+				random_list = {
+					25 = { set_variable = { name = omni_play_result value = 1 } }
+					75 = { }
+				}
+			}
+			if = {
+				limit = { NOT = { has_variable = omni_play_result } }
+				random_list = {
+					# Bigger cities fill bigger crowds, and a full house is the triumph.
+					50 = {
+						trigger = { scope:omni_city_view_site = { total_population < 25 } }
+						set_variable = { name = omni_play_result value = 2 }
+					}
+					40 = {
+						trigger = { scope:omni_city_view_site = { total_population < 25 } }
+						set_variable = { name = omni_play_result value = 3 }
+					}
+					10 = {
+						trigger = { scope:omni_city_view_site = { total_population < 25 } }
+						set_variable = { name = omni_play_result value = 4 }
+					}
+					35 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 25 total_population < 60 } }
+						set_variable = { name = omni_play_result value = 2 }
+					}
+					45 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 25 total_population < 60 } }
+						set_variable = { name = omni_play_result value = 3 }
+					}
+					20 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 25 total_population < 60 } }
+						set_variable = { name = omni_play_result value = 4 }
+					}
+					20 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 60 } }
+						set_variable = { name = omni_play_result value = 2 }
+					}
+					45 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 60 } }
+						set_variable = { name = omni_play_result value = 3 }
+					}
+					35 = {
+						trigger = { scope:omni_city_view_site = { total_population >= 60 } }
+						set_variable = { name = omni_play_result value = 4 }
+					}
+				}
+			}
+			trigger_event = { id = omni_court_roll.33 }
+		}
+	}
+
+	option = { # Not today
+		name = omni_court_roll.32.b
+		custom_tooltip = omni_court_roll.32.b.tt
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_play_quote }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+}
+
+# Opening night. The city's mood lasts the two weeks of the run.
+omni_court_roll.33 = {
+	type = country_event
+	title = omni_court_roll.33.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { var:omni_play_result = 1 } desc = omni_court_roll.33.desc.riot }
+			triggered_desc = { trigger = { var:omni_play_result = 4 } desc = omni_court_roll.33.desc.triumph }
+			triggered_desc = { trigger = { var:omni_play_result = 3 } desc = omni_court_roll.33.desc.warm }
+			triggered_desc = { desc = omni_court_roll.33.desc.lukewarm }
+		}
+	}
+	picture = greek_theater
+	left_portrait = scope:omni_city_visitor
+
+	option = {
+		name = omni_court_roll.33.a
+		trigger = { NOT = { var:omni_play_result = 1 } }
+		scope:omni_city_view_site = {
+			if = {
+				limit = { root = { var:omni_play_result = 4 } }
+				add_province_modifier = { name = omni_play_triumph duration = 14 }
+			}
+			else_if = {
+				limit = { root = { var:omni_play_result = 3 } }
+				add_province_modifier = { name = omni_play_warm duration = 14 }
+			}
+			else = {
+				add_province_modifier = { name = omni_play_lukewarm duration = 14 }
+			}
+		}
+		scope:omni_city_visitor = {
+			if = {
+				limit = { root = { var:omni_play_result = 4 } }
+				add_popularity = popularity_medium
+			}
+			else = {
+				add_popularity = popularity_small
+			}
+		}
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_play_result }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
+	}
+
+	option = {
+		name = omni_court_roll.33.b
+		trigger = { var:omni_play_result = 1 }
+		scope:omni_city_view_site = { add_province_modifier = { name = omni_play_riot duration = 14 } }
+		scope:omni_city_visitor = { add_popularity = subtract_popularity_small }
+		hidden_effect = {
+			omni_arena_forget = { VAR = omni_play_result }
+			current_ruler = { trigger_event = { id = omni_city_view.1 } }
+		}
 	}
 }
