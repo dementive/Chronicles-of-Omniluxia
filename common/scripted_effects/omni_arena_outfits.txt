@@ -17,6 +17,8 @@ omni_arena_dress_fighters = {
  set_variable = { name = omni_arena_race_b value = var:omni_armory_model_id }
  set_variable = { name = omni_arena_armor_b value = var:omni_armory_outfit_armor }
  set_variable = { name = omni_arena_kit_b value = var:omni_armory_outfit_kit }
+ set_variable = { name = omni_arena_shield_b value = var:omni_armory_kit_shield }
+ set_variable = { name = omni_arena_normal_kit_b value = var:omni_armory_outfit_kit }
 
  if = { limit = { scope:omni_arena_b = { has_variable = omni_arena_weapon var:omni_arena_weapon > 5 } } set_variable = { name = omni_arena_race_b value = 0 } }
  remove_variable = omni_arena_dressing
@@ -35,7 +37,11 @@ omni_arena_apply_weapon_override = {
   limit = { has_variable = omni_arena_normal_kit_a }
   set_variable = { name = omni_arena_kit_a value = var:omni_arena_normal_kit_a }
   if = {
-   limit = { NOT = { has_variable = omni_arena_weapon_override } has_variable = omni_arena_fighter }
+   limit = {
+    NOT = { has_variable = omni_arena_weapon_override }
+    has_variable = omni_arena_fighter
+    trigger_if = { limit = { has_variable = omni_arena_mode } NOT = { var:omni_arena_mode = 2 } }
+   }
    set_variable = { name = omni_arena_normal_hand value = var:omni_arena_normal_kit_a }
    if = { limit = { var:omni_arena_normal_hand >= 23 } change_variable = { name = omni_arena_normal_hand subtract = 23 } }
    var:omni_arena_fighter = { set_variable = { name = omni_arena_weapon value = 5 } }
@@ -62,7 +68,28 @@ omni_arena_apply_weapon_override = {
  }
 }
 omni_arena_clear_weapon_override = {
- remove_variable = omni_arena_weapon_override
+ if = { limit = { has_variable = omni_arena_weapon_override } remove_variable = omni_arena_weapon_override }
  omni_arena_apply_weapon_override = yes
  if = { limit = { has_variable = omni_arena_normal_kit_a } set_variable = { name = omni_arena_kit_a value = var:omni_arena_normal_kit_a } }
+}
+
+# Country scope. Equips the opponent's 3D model with their actual arena weapon when the bout begins.
+omni_arena_apply_foe_weapon = {
+ if = {
+  limit = {
+   has_variable = omni_arena_foe
+   has_variable = omni_arena_normal_kit_b
+   var:omni_arena_foe = { has_variable = omni_arena_weapon var:omni_arena_weapon <= 5 }
+  }
+  set_variable = { name = omni_arena_override_helm value = 0 }
+  if = { limit = { var:omni_arena_normal_kit_b >= 23 } set_variable = { name = omni_arena_override_helm value = 23 } }
+  set_variable = { name = omni_arena_kit_b value = 0 }
+  if = { limit = { var:omni_arena_foe = { var:omni_arena_weapon = 1 } } set_variable = { name = omni_arena_kit_b value = 12 } }
+  else_if = { limit = { var:omni_arena_foe = { var:omni_arena_weapon = 2 } } set_variable = { name = omni_arena_kit_b value = 16 } }
+  else_if = { limit = { var:omni_arena_foe = { var:omni_arena_weapon = 3 } } set_variable = { name = omni_arena_kit_b value = 16 } }
+  else_if = { limit = { var:omni_arena_foe = { var:omni_arena_weapon = 4 } } set_variable = { name = omni_arena_kit_b value = 4 } }
+  if = { limit = { var:omni_arena_foe = { NOT = { var:omni_arena_weapon = 5 } } has_variable = omni_arena_shield_b } change_variable = { name = omni_arena_kit_b add = var:omni_arena_shield_b } }
+  change_variable = { name = omni_arena_kit_b add = var:omni_arena_override_helm }
+  remove_variable = omni_arena_override_helm
+ }
 }

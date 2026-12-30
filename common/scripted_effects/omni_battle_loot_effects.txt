@@ -25,6 +25,10 @@ omni_resolve_battle_loot = {
 					local_var:omni_battle_loot_count < 5
 					scope:omni_battle_loot_recipient = {
 						NOT = { is_target_in_variable_list = { name = item_list target = prev } }
+						OR = {
+							variable_list_size = { name = item_list value < 24 }
+							omni_is_generated_item = { ITEM = prev }
+						}
 					}
 				}
 				add_to_list = omni_battle_loot
@@ -34,6 +38,14 @@ omni_resolve_battle_loot = {
 				change_local_variable = { name = omni_battle_loot_count add = 1 }
 			}
 			else = {
+				# Soft cap / duplicate auto-salvage: convert overflow or duplicate loot into gold instead of bloating the bag.
+				if = {
+					limit = { scope:omni_battle_loot_recipient = { is_ruler = yes } }
+					root = { add_treasury = 25 }
+				}
+				else = {
+					scope:omni_battle_loot_recipient = { add_gold = 25 }
+				}
 				root = { save_scope_as = omni_battle_loot_discarded }
 			}
 		}

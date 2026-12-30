@@ -164,6 +164,71 @@ PixelShader =
 				return 1.0 - smoothstep( 0.62, 1.08, r );
 			#endif
 		}
+
+		float CalcShallowEllipse( float2 WorldPosXZ, float2 CenterXZ, float2 RadiusXZ, float Strength )
+		{
+			float2 d = ( WorldPosXZ - CenterXZ ) / RadiusXZ;
+			float r = length( d );
+			return ( 1.0 - smoothstep( 0.55, 1.05, r ) ) * Strength;
+		}
+
+		float CalcWorldShallowsMask( float2 WorldPosXZ )
+		{
+			#ifdef OMNI_BLACK_WATER
+				return 0.0;
+			#else
+				float m = 0.0;
+
+				// 1. Old World West & Center
+				if ( WorldPosXZ.x >= 500.0 && WorldPosXZ.x <= 3300.0 && WorldPosXZ.y >= 1150.0 && WorldPosXZ.y <= 3450.0 )
+				{
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 2840.0, 2008.0 ), float2( 340.0, 200.0 ), 0.90 ) ); // Eagelia / Werhenland Gulf
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 2420.0, 2116.0 ), float2( 360.0, 190.0 ), 0.88 ) ); // Intergealian Isles
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1512.0, 1956.0 ), float2( 220.0, 270.0 ), 0.88 ) ); // Rohevia-Wegalia Bay
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1360.0, 2236.0 ), float2( 280.0, 200.0 ), 0.90 ) ); // Balaria Remun / Rendun
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1368.0, 2476.0 ), float2( 190.0, 175.0 ), 0.95 ) ); // Clover cluster south of Arteon
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2(  960.0, 2328.0 ), float2( 220.0, 220.0 ), 0.95 ) ); // Aganum Ring
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1072.0, 1796.0 ), float2( 205.0, 190.0 ), 0.85 ) ); // Rohevia-Vetalia Cove
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1260.0, 3208.0 ), float2( 190.0, 150.0 ), 0.75 ) ); // Arteon-Horteon Mouth
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2(  740.0, 3168.0 ), float2( 190.0, 165.0 ), 0.72 ) ); // Far NW Arteon cluster
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1712.0, 2848.0 ), float2( 160.0, 290.0 ), 0.78 ) ); // Arteon-Eptelon Strait
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 1872.0, 1556.0 ), float2( 190.0, 340.0 ), 0.75 ) ); // Eteradica-Wegalia Strait
+
+					// Keep volcanic Dissolved Island in deep water
+					float dissolvedCut = CalcShallowEllipse( WorldPosXZ, float2( 2500.0, 2528.0 ), float2( 220.0, 180.0 ), 1.0 );
+					m *= ( 1.0 - dissolvedCut );
+				}
+
+				// 2. Old World East Atolls & Ashkarun Isles
+				if ( WorldPosXZ.x >= 3900.0 && WorldPosXZ.x <= 5750.0 && WorldPosXZ.y >= 650.0 && WorldPosXZ.y <= 2700.0 )
+				{
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 4220.0, 1596.0 ), float2( 220.0, 320.0 ), 1.00 ) ); // Eastern Crescent Atolls (north)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 4440.0,  956.0 ), float2( 280.0, 240.0 ), 1.00 ) ); // Eastern Crescent Atolls (south)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 5300.0, 2316.0 ), float2( 320.0, 280.0 ), 0.95 ) ); // Ashkarun Isles
+				}
+
+				// 3. New World (Hebreaden, Dawostir-Gurin, Inner Seas, Far East Barrier Reef)
+				if ( WorldPosXZ.x >= 5600.0 && WorldPosXZ.x <= 8192.0 && WorldPosXZ.y >= 750.0 && WorldPosXZ.y <= 3150.0 )
+				{
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6140.0, 1396.0 ), float2( 440.0, 360.0 ), 1.00 ) ); // Hebreaden Archipelago
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6020.0, 1716.0 ), float2( 240.0, 240.0 ), 1.00 ) ); // Hebreaden north arm
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6540.0, 1136.0 ), float2( 320.0, 280.0 ), 0.95 ) ); // Wiishmshoo
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7060.0, 1556.0 ), float2( 360.0, 380.0 ), 1.00 ) ); // Dawostir-Gurin Basin
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7280.0, 1116.0 ), float2( 300.0, 240.0 ), 0.95 ) ); // Gurin-Ousri Strait
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6820.0, 1156.0 ), float2( 240.0, 240.0 ), 0.95 ) ); // West Gurin
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6360.0, 2696.0 ), float2( 320.0, 300.0 ), 0.85 ) ); // Cwmderi/Grimwold Inner Sea
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6560.0, 2316.0 ), float2( 330.0, 240.0 ), 0.85 ) ); // Tynwyllt/Dobrovia Bay
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 6140.0, 2196.0 ), float2( 280.0, 220.0 ), 0.85 ) ); // Caerthon south bay
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 8020.0, 1956.0 ), float2( 240.0, 360.0 ), 1.00 ) ); // Far East Reef (Valentis)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7900.0, 1556.0 ), float2( 250.0, 320.0 ), 1.00 ) ); // Far East Reef (Aurelian)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7820.0, 1156.0 ), float2( 230.0, 280.0 ), 0.95 ) ); // Far East Reef (Wuruwijab)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7780.0, 2716.0 ), float2( 300.0, 260.0 ), 0.85 ) ); // Far East Reef (Serenthia/Drasillon)
+					m = max( m, CalcShallowEllipse( WorldPosXZ, float2( 7960.0, 2356.0 ), float2( 250.0, 240.0 ), 0.85 ) ); // Far East Reef (Valdheim)
+				}
+
+				return m;
+			#endif
+		}
 		
 		struct SWaterParameters
 		{
@@ -217,18 +282,22 @@ PixelShader =
 		
 		float3 CalcRefraction( float3 WorldSpacePos, float3 Normal, float2 ScreenPos, float3 WaterColor, float Depth )
 		{
-			float ArchMask = CalcSnakeIslesMask( WorldSpacePos.xz );
+			float SnakeMask = CalcSnakeIslesMask( WorldSpacePos.xz );
+			float WorldMask = CalcWorldShallowsMask( WorldSpacePos.xz );
+			float ShallowWeight = 1.0 - smoothstep( 0.65, 3.35, Depth );
+			float ArchMask = max( SnakeMask, WorldMask * ShallowWeight );
 			float3 SunkenTurquoise = float3( 0.032, 0.315, 0.365 );
 			float3 MidTropicalTeal = float3( 0.012, 0.145, 0.185 );
 
 			float3 WaterColorMap = lerp( WaterColor, WaterColorMapTint, WaterColorMapTintFactor );
-			if ( ArchMask > 0.001 )
+			if ( SnakeMask > 0.001 || WorldMask > 0.001 )
 			{
 				// Depth-driven tropical archipelago water: shallow inter-island shelves glow pale turquoise,
 				// deeper channels naturally transition to rich tropical teal and outer deep sea.
-				float ShallowWeight = 1.0 - smoothstep( 0.65, 3.05, Depth );
-				float3 DepthWaterTint = lerp( MidTropicalTeal, SunkenTurquoise, ShallowWeight );
-				WaterColorMap = lerp( WaterColorMap, DepthWaterTint, ArchMask * ( 0.25 + 0.65 * ShallowWeight ) );
+				float SnakeShallow = 1.0 - smoothstep( 0.65, 3.05, Depth );
+				float BlendFactor = max( SnakeMask * ( 0.25 + 0.65 * SnakeShallow ), WorldMask * ( 0.88 * ShallowWeight ) );
+				float3 DepthWaterTint = lerp( MidTropicalTeal, SunkenTurquoise, max( SnakeShallow, ShallowWeight ) );
+				WaterColorMap = lerp( WaterColorMap, DepthWaterTint, BlendFactor );
 			}
 			//return WaterColorMap;
 			
@@ -261,11 +330,13 @@ PixelShader =
 				float2 RefractionWaterColorUV = float2( RefractionWorldSpacePos.x / JOMINIWATER_MapSize.x, 1.0 - RefractionWorldSpacePos.z / JOMINIWATER_MapSize.y );
 				float3 RefractionWaterColorMap = PdxTex2D( WaterColorTexture, RefractionWaterColorUV ).rgb;
 				RefractionWaterColorMap = lerp( RefractionWaterColorMap, WaterColorMapTint, WaterColorMapTintFactor );
-				if ( ArchMask > 0.001 )
+				if ( SnakeMask > 0.001 || WorldMask > 0.001 )
 				{
 					float ShallowLift = 1.0 - smoothstep( 0.65, 2.85, RefractionDepth );
-					float3 LocalTurquoise = lerp( MidTropicalTeal, SunkenTurquoise * 1.08, ShallowLift );
-					RefractionWaterColorMap = lerp( RefractionWaterColorMap, LocalTurquoise, ArchMask * ( 0.22 + 0.68 * ShallowLift ) );
+					float WorldLift = 1.0 - smoothstep( 0.65, 3.25, RefractionDepth );
+					float LiftBlend = max( SnakeMask * ( 0.22 + 0.68 * ShallowLift ), WorldMask * ( 0.88 * WorldLift ) );
+					float3 LocalTurquoise = lerp( MidTropicalTeal, SunkenTurquoise * 1.08, max( ShallowLift, WorldLift ) );
+					RefractionWaterColorMap = lerp( RefractionWaterColorMap, LocalTurquoise, LiftBlend );
 				}
 			
 				float3 Refraction = CalcTerrainUnderwaterSeeThrough( RefractionDepth, RefractionWorldSpacePos, RefractionWaterColorMap, RefractionSample.rgb );
@@ -456,7 +527,7 @@ PixelShader =
 			//return float4( saturate( Input._FlowNormal ), 1 );
 			
 			float3 Normal = NormalMap1 + NormalMap2 + NormalMap3 + Input._FlowNormal;
-			float ArchNormalMask = CalcSnakeIslesMask( Input._WorldSpacePos.xz );
+			float ArchNormalMask = max( CalcSnakeIslesMask( Input._WorldSpacePos.xz ), CalcWorldShallowsMask( Input._WorldSpacePos.xz ) * ( 1.0 - smoothstep( 0.65, 3.35, Input._Depth ) ) );
 			Normal.y *= lerp( 1.0, 1.65, ArchNormalMask );
 			#ifdef WATER_LOCAL_SPACE_NORMALS
 				float3x3 TBN = Create3x3( Input._Tangent, Input._Bitangent, Input._Normal );
