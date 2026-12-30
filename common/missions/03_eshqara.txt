@@ -1,0 +1,564 @@
+﻿03_eshqara = {
+    header = "mission_image_carthage"
+    icon = "carthage_1"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = ESQ
+    }
+
+    abort = {}
+
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+
+    on_abort = {
+        custom_tooltip = general_mission_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    # Row 1: 1. The Harbor Ledger -> claims Therec Islands (LTX) and Outer Westreach (PYL/HUR/MMY)
+    03_eshqara_task_1 = {
+        icon = "task_political"
+        duration = 30
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5985
+                    is_in_area = arteon_islands_area_2
+                    is_in_area = infernal_isles_area_5
+                }
+            }
+        }
+
+        allow = {
+            political_influence >= 15
+        }
+
+        on_completion = {
+            add_political_influence = -15
+            area:arteon_islands_area_2 = {
+                add_provincial_claim_effect = yes
+            }
+            area:infernal_isles_area_5 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_eshqara.1
+        }
+    }
+
+    # Row 2 (3 tasks): Naval/Boarding Muster, Lower Pens, The Lantern Debt
+    03_eshqara_task_2 = {
+        icon = "task_battle"
+        requires = { 03_eshqara_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5985
+                    AND = {
+                        trade_goods = wood
+                        OR = {
+                            is_in_area = aganum_isles_area_4
+                            is_in_area = aganum_isles_area_3
+                            is_in_area = infernal_isles_area_5
+                        }
+                    }
+                }
+            }
+        }
+
+        allow = {
+            treasury >= 60
+            manpower >= 4
+            trigger_if = {
+                limit = { is_ai = no }
+                num_of_ships >= 15
+                custom_tooltip = {
+                    text = omni_wi_need_wood_tt
+                    omni_nw_has_trade_good = { GOOD = wood }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -60
+            add_manpower = -2
+            create_unit = {
+                sub_unit = liburnian
+                navy = yes
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = liburnian
+                    add_subunit = liburnian
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_morale = 2
+                }
+            }
+            create_unit = {
+                sub_unit = light_infantry
+                navy = no
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = light_infantry
+                    add_subunit = heavy_infantry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_eshqara.2
+        }
+    }
+
+    03_eshqara_task_3 = {
+        icon = "task_economical"
+        requires = { 03_eshqara_task_1 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5985
+            }
+        }
+
+        allow = {
+            treasury >= 70
+            capital_scope = {
+                OR = {
+                    has_building = workshop_building
+                    num_of_commerce_building >= 2
+                }
+                has_no_ongoing_construction = yes
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    num_of_slaves >= 10
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -70
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = eshqara_lower_pens_mod
+                    duration = -1
+                }
+                create_state_pop = slaves
+                create_state_pop = slaves
+            }
+            trigger_event = me_eshqara.3
+        }
+    }
+
+    03_eshqara_task_4 = {
+        icon = "task_diplomatic"
+        requires = { 03_eshqara_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = arteon_islands_area_2
+                    is_in_area = arteon_islands_area_3
+                }
+            }
+        }
+
+        allow = {
+            political_influence >= 25
+            trigger_if = {
+                limit = { is_ai = no }
+                stability >= 45
+            }
+        }
+
+        on_completion = {
+            add_political_influence = -25
+            area:arteon_islands_area_3 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_eshqara.4
+        }
+    }
+
+    # Row 3 (4 tasks): Break the Chain Crews, Chain the Lanterns, Coffee of the Quays, Douse the Watchfires
+    03_eshqara_task_5 = {
+        icon = "task_conquest"
+        requires = { 03_eshqara_task_2 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = infernal_isles_area_5
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = infernal_isles_area_5
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5981 = { state_loyalty >= 50 }
+            }
+        }
+
+        on_completion = {
+            add_military_experience = 15
+            area:infernal_isles_area_4 = {
+                add_provincial_claim_effect = yes
+            }
+            p:5981 = {
+                add_building_level = port_building
+            }
+            trigger_event = me_eshqara.5
+        }
+    }
+
+    03_eshqara_task_6 = {
+        icon = "task_conquest"
+        requires = { 03_eshqara_task_2 03_eshqara_task_4 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = arteon_islands_area_2
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = arteon_islands_area_2
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5969 = { state_loyalty >= 50 }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            add_country_modifier = {
+                name = eshqara_lantern_toll_mod
+                duration = 3650
+            }
+            area:arteon_islands_area_1 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_eshqara.6
+        }
+    }
+
+    03_eshqara_task_7 = {
+        icon = "task_atlas"
+        requires = { 03_eshqara_task_3 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5985
+            }
+        }
+
+        allow = {
+            war = no
+            treasury >= 150
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    num_of_commerce_building >= 3
+                    has_no_ongoing_construction = yes
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -125
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = eshqara_counting_houses_mod
+                    duration = -1
+                }
+            }
+            trigger_event = me_eshqara.7
+        }
+    }
+
+    03_eshqara_task_8 = {
+        icon = "task_conquest"
+        requires = { 03_eshqara_task_4 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = arteon_islands_area_3
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = arteon_islands_area_3
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5975 = { state_loyalty >= 50 }
+            }
+        }
+
+        on_completion = {
+            add_military_experience = 10
+            add_war_exhaustion = -2
+            capital_scope = {
+                create_state_pop = slaves
+                create_state_pop = slaves
+                create_state_pop = slaves
+            }
+            trigger_event = me_eshqara.8
+        }
+    }
+
+    # Row 4 (3 tasks): The Western Fleet, The Free Anchorage, The Concord's Weights
+    03_eshqara_task_9 = {
+        icon = "task_battle"
+        requires = { 03_eshqara_task_5 03_eshqara_task_6 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5985
+            }
+        }
+
+        allow = {
+            treasury >= 200
+            manpower >= 8
+            trigger_if = {
+                limit = { is_ai = no }
+                num_of_ships >= 40
+                custom_tooltip = {
+                    text = omni_wi_fleet_25_tt
+                    any_unit = {
+                        is_navy = yes
+                        any_sub_unit = { count >= 25 }
+                    }
+                }
+                custom_tooltip = {
+                    text = omni_wi_skilled_admiral_tt
+                    any_character = {
+                        is_admiral = yes
+                        is_mercenary = no
+                        martial >= 8
+                    }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -150
+            add_country_modifier = {
+                name = eshqara_western_armada_mod
+                duration = 5475
+            }
+            create_unit = {
+                sub_unit = hexere
+                navy = yes
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_eshqara.9
+        }
+    }
+
+    03_eshqara_task_10 = {
+        icon = "task_conquest"
+        requires = { 03_eshqara_task_6 03_eshqara_task_8 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = arteon_islands_area_1
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = arteon_islands_area_1
+            owns = 5964
+            NOT = { c:AUV = { has_land = yes } }
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            add_military_experience = 25
+            add_treasury = 200
+            trigger_event = me_eshqara.10
+        }
+    }
+
+    03_eshqara_task_11 = {
+        icon = "task_economical"
+        requires = { 03_eshqara_task_7 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5985
+            }
+        }
+
+        allow = {
+            war = no
+            treasury >= 250
+            stability >= 55
+            capital_scope = {
+                total_population >= 50
+                civilization_value >= 45
+                num_of_commerce_building >= 4
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_wi_five_ports_tt
+                    any_owned_province = {
+                        count >= 5
+                        has_building = port_building
+                    }
+                }
+                custom_tooltip = {
+                    text = omni_wi_three_market_cities_tt
+                    any_owned_province = {
+                        count >= 3
+                        has_city_status = yes
+                        has_building = commerce_building
+                    }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -175
+            add_country_modifier = {
+                name = eshqara_imperial_weights_mod
+                duration = -1
+            }
+            trigger_event = me_eshqara.11
+        }
+    }
+
+    # Row 5: 12. Burn the First Page, 13. Masters of the Western Sea (Final)
+    03_eshqara_task_12 = {
+        icon = "task_political"
+        requires = { 03_eshqara_task_10 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5964
+            }
+        }
+
+        allow = {
+            war = no
+            owns = 5964
+            political_influence >= 35
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5964 = {
+                    state_loyalty >= 60
+                    has_building = fortress_building
+                    num_of_slaves >= 10
+                }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = -35
+            add_stability = 10
+            p:5964 = {
+                if = {
+                    limit = { has_province_modifier = omni_island_refugee_register_mod }
+                    remove_province_modifier = omni_island_refugee_register_mod
+                }
+                add_permanent_province_modifier = {
+                    name = eshqara_auravel_pens_mod
+                    duration = -1
+                }
+            }
+            trigger_event = me_eshqara.12
+        }
+    }
+
+    03_eshqara_task_13 = {
+        icon = "task_conquest"
+        requires = { 03_eshqara_task_9 03_eshqara_task_11 03_eshqara_task_12 }
+        final = yes
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = aganum_isles_area_3
+                    is_in_area = aganum_isles_area_4
+                    is_in_area = arteon_islands_area_1
+                    is_in_area = arteon_islands_area_2
+                    is_in_area = arteon_islands_area_3
+                }
+            }
+        }
+
+        allow = {
+            war = no
+            owns_or_subject_owns_area = aganum_isles_area_3
+            owns_or_subject_owns_area = aganum_isles_area_4
+            owns_or_subject_owns_area = arteon_islands_area_1
+            owns_or_subject_owns_area = arteon_islands_area_2
+            owns_or_subject_owns_area = arteon_islands_area_3
+            trigger_if = {
+                limit = { is_ai = no }
+                stability >= 60
+                num_of_ships >= 45
+                capital_scope = {
+                    total_population >= 55
+                }
+            }
+        }
+
+        on_completion = {
+            add_country_modifier = {
+                name = eshqara_western_dominion_mod
+                duration = -1
+            }
+            area:infernal_isles_area_1 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_eshqara.13
+        }
+    }
+}

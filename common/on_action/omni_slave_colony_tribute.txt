@@ -1,0 +1,55 @@
+# Yearly pop tribute from Slave Colonies to their overlord.
+# Guarded by total_population > 5 so a small subject is never depopulated to 0.
+yearly_country_pulse = {
+	on_actions = {
+		omni_slave_colony_yearly_tribute
+	}
+}
+
+omni_slave_colony_yearly_tribute = {
+	trigger = {
+		is_subject = yes
+		is_subject_type = slave_colony
+		exists = overlord
+		total_population > 5
+		any_owned_province = {
+			total_population > 5
+		}
+	}
+	effect = {
+		random_owned_province = {
+			limit = {
+				total_population > 5
+			}
+			save_scope_as = slave_tribute_origin
+		}
+		if = {
+			limit = {
+				exists = scope:slave_tribute_origin
+				overlord = {
+					exists = capital_scope
+				}
+			}
+			scope:slave_tribute_origin = {
+				if = {
+					limit = {
+						any_pops_in_province = {
+							pop_type = slaves
+						}
+					}
+					random_pops_in_province = {
+						limit = {
+							pop_type = slaves
+						}
+						move_pop = root.overlord.capital_scope
+					}
+				}
+				else = {
+					root.overlord.capital_scope = {
+						create_state_pop = slaves
+					}
+				}
+			}
+		}
+	}
+}

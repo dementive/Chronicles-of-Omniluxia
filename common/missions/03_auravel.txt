@@ -1,0 +1,603 @@
+﻿03_auravel = {
+    header = "mission_image_athens"
+    icon = "athens_1"
+
+    ai_chance = { factor = 10 }
+    repeatable = no
+    chance = { factor = 1000 }
+
+    potential = {
+        NOT = { has_variable = mission_cooldown_var }
+        tag = AUV
+    }
+
+    abort = {}
+
+    on_start = {
+        start_mission_ai_effect = yes
+    }
+
+    on_abort = {
+        custom_tooltip = general_mission_cooldown_tt
+        set_variable = {
+            name = mission_cooldown_var
+            days = 7300
+        }
+    }
+
+    on_completion = {
+        capital_scope = {
+            capital_formable_medium_effect = yes
+        }
+    }
+
+    # Row 1: 1. The Long Ledger -> claims Therec Islands (LTX) and Eshqaraa (ESQ)
+    03_auravel_task_1 = {
+        icon = "task_political"
+        duration = 30
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5964
+                    is_in_area = arteon_islands_area_2
+                    is_in_area = aganum_isles_area_4
+                }
+            }
+        }
+
+        allow = {
+            political_influence >= 15
+        }
+
+        on_completion = {
+            add_political_influence = -15
+            area:arteon_islands_area_2 = {
+                add_provincial_claim_effect = yes
+            }
+            area:aganum_isles_area_4 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_auravel.1
+        }
+    }
+
+    # Row 2 (3 tasks): Mainland Swords, The Free Quays, The Watchfire Compact
+    03_auravel_task_2 = {
+        icon = "task_battle"
+        requires = { 03_auravel_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    province_id = 5964
+                    AND = {
+                        trade_goods = iron
+                        OR = {
+                            is_in_area = arteon_islands_area_1
+                            is_in_area = arteon_islands_area_2
+                            is_in_area = arteon_islands_area_3
+                        }
+                    }
+                }
+            }
+        }
+
+        allow = {
+            treasury >= 70
+            manpower >= 3
+            trigger_if = {
+                limit = { is_ai = no }
+                num_of_ships >= 15
+                custom_tooltip = {
+                    text = omni_nw_need_iron_tt
+                    omni_nw_has_trade_good = { GOOD = iron }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -70
+            add_manpower = -1
+            create_unit = {
+                sub_unit = liburnian
+                navy = yes
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = liburnian
+                    add_subunit = liburnian
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_morale = 2
+                }
+            }
+            create_unit = {
+                sub_unit = heavy_infantry
+                navy = no
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = heavy_infantry
+                    add_subunit = light_infantry
+                    add_subunit = archers
+                    add_food = 100
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_auravel.2
+        }
+    }
+
+    03_auravel_task_3 = {
+        icon = "task_economical"
+        requires = { 03_auravel_task_1 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5964
+            }
+        }
+
+        allow = {
+            treasury >= 70
+            capital_scope = {
+                OR = {
+                    num_of_commerce_building >= 2
+                    num_of_port_building >= 2
+                }
+                has_no_ongoing_construction = yes
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    num_of_citizen >= 8
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -70
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = auravel_free_quays_mod
+                    duration = -1
+                }
+                create_state_pop = freemen
+                create_state_pop = freemen
+            }
+            trigger_event = me_auravel.3
+        }
+    }
+
+    03_auravel_task_4 = {
+        icon = "task_diplomatic"
+        requires = { 03_auravel_task_1 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = arteon_islands_area_3
+                    is_in_area = infernal_isles_area_5
+                }
+            }
+        }
+
+        allow = {
+            political_influence >= 25
+            trigger_if = {
+                limit = { is_ai = no }
+                OR = {
+                    AND = {
+                        alliance_with = c:SVC
+                        c:SVC = {
+                            opinion = { target = root value >= 100 }
+                        }
+                    }
+                    owns_or_subject_owns_area = arteon_islands_area_3
+                }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = -25
+            area:infernal_isles_area_5 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_auravel.4
+        }
+    }
+
+    # Row 3 (4 tasks): Guard the Sound, Extinguish the Lanterns, Tea of the Anchorage, Unite the Beacons
+    03_auravel_task_5 = {
+        icon = "task_conquest"
+        requires = { 03_auravel_task_2 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = infernal_isles_area_5
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = infernal_isles_area_5
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5994 = { state_loyalty >= 50 }
+            }
+        }
+
+        on_completion = {
+            add_military_experience = 15
+            add_country_modifier = {
+                name = auravel_safe_channels_mod
+                duration = 3650
+            }
+            trigger_event = me_auravel.5
+        }
+    }
+
+    03_auravel_task_6 = {
+        icon = "task_conquest"
+        requires = { 03_auravel_task_2 03_auravel_task_4 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = arteon_islands_area_2
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = arteon_islands_area_2
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5969 = { state_loyalty >= 50 }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            area:aganum_isles_area_3 = {
+                add_provincial_claim_effect = yes
+            }
+            p:5969 = {
+                ordered_pops_in_province = {
+                    limit = { pop_type = slaves }
+                    max = 3
+                    set_pop_type = freemen
+                }
+            }
+            trigger_event = me_auravel.6
+        }
+    }
+
+    03_auravel_task_7 = {
+        icon = "task_atlas"
+        requires = { 03_auravel_task_3 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5964
+            }
+        }
+
+        allow = {
+            war = no
+            treasury >= 150
+            trigger_if = {
+                limit = { is_ai = no }
+                capital_scope = {
+                    num_of_commerce_building >= 3
+                    has_no_ongoing_construction = yes
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -125
+            capital_scope = {
+                add_permanent_province_modifier = {
+                    name = auravel_tea_houses_mod
+                    duration = -1
+                }
+            }
+            trigger_event = me_auravel.7
+        }
+    }
+
+    03_auravel_task_8 = {
+        icon = "task_expansion"
+        requires = { 03_auravel_task_4 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                is_in_area = arteon_islands_area_3
+            }
+        }
+
+        allow = {
+            OR = {
+                owns_or_subject_owns_area = arteon_islands_area_3
+                custom_tooltip = {
+                    text = auravel_svc_union_tt
+                    c:SVC = { has_land = yes }
+                    alliance_with = c:SVC
+                    c:SVC = {
+                        opinion = { target = root value >= 150 }
+                    }
+                    political_influence >= 50
+                }
+            }
+        }
+
+        on_completion = {
+            if = {
+                limit = {
+                    NOT = { owns_or_subject_owns_area = arteon_islands_area_3 }
+                    c:SVC = { has_land = yes }
+                    alliance_with = c:SVC
+                }
+                add_political_influence = -50
+                make_subject = {
+                    target = c:SVC
+                    type = feudatory
+                }
+            }
+            else = {
+                p:5975 = {
+                    add_building_level = port_building
+                }
+            }
+            add_military_experience = 10
+            trigger_event = me_auravel.8
+        }
+    }
+
+    # Row 4 (3 tasks): The Emra Armada, Shatter the Chain Market, The Free Charter
+    03_auravel_task_9 = {
+        icon = "task_battle"
+        requires = { 03_auravel_task_5 03_auravel_task_6 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5964
+            }
+        }
+
+        allow = {
+            treasury >= 200
+            manpower >= 8
+            trigger_if = {
+                limit = { is_ai = no }
+                num_of_ships >= 40
+                custom_tooltip = {
+                    text = omni_wi_fleet_25_tt
+                    any_unit = {
+                        is_navy = yes
+                        any_sub_unit = { count >= 25 }
+                    }
+                }
+                custom_tooltip = {
+                    text = omni_wi_skilled_admiral_tt
+                    any_character = {
+                        is_admiral = yes
+                        is_mercenary = no
+                        martial >= 8
+                    }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -150
+            add_country_modifier = {
+                name = auravel_liberation_fleet_mod
+                duration = 5475
+            }
+            create_unit = {
+                sub_unit = hexere
+                navy = yes
+                location = root.capital_scope
+                hidden_effect = {
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_subunit = trireme
+                    add_morale = 2
+                }
+            }
+            trigger_event = me_auravel.9
+        }
+    }
+
+    03_auravel_task_10 = {
+        icon = "task_conquest"
+        requires = { 03_auravel_task_6 03_auravel_task_8 }
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = aganum_isles_area_3
+                    is_in_area = aganum_isles_area_4
+                }
+            }
+        }
+
+        allow = {
+            owns_or_subject_owns_area = aganum_isles_area_4
+            owns_or_subject_owns_area = aganum_isles_area_3
+            owns = 5985
+            NOT = { c:ESQ = { has_land = yes } }
+        }
+
+        on_completion = {
+            add_political_influence = 25
+            add_military_experience = 25
+            add_treasury = 150
+            trigger_event = me_auravel.10
+        }
+    }
+
+    03_auravel_task_11 = {
+        icon = "task_economical"
+        requires = { 03_auravel_task_7 }
+        duration = 90
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5964
+            }
+        }
+
+        allow = {
+            war = no
+            treasury >= 250
+            stability >= 55
+            capital_scope = {
+                total_population >= 50
+                civilization_value >= 45
+                num_of_commerce_building >= 4
+            }
+            trigger_if = {
+                limit = { is_ai = no }
+                custom_tooltip = {
+                    text = omni_wi_five_ports_tt
+                    any_owned_province = {
+                        count >= 5
+                        has_building = port_building
+                    }
+                }
+                custom_tooltip = {
+                    text = omni_wi_three_market_cities_tt
+                    any_owned_province = {
+                        count >= 3
+                        has_city_status = yes
+                        has_building = commerce_building
+                    }
+                }
+            }
+        }
+
+        on_completion = {
+            add_treasury = -175
+            add_country_modifier = {
+                name = auravel_free_charter_mod
+                duration = -1
+            }
+            trigger_event = me_auravel.11
+        }
+    }
+
+    # Row 5: 12. Break the Pens of Eshqara, 13. Guardians of the Western Isles (Final)
+    03_auravel_task_12 = {
+        icon = "task_political"
+        requires = { 03_auravel_task_10 }
+        duration = 60
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                province_id = 5985
+            }
+        }
+
+        allow = {
+            war = no
+            owns = 5985
+            political_influence >= 35
+            trigger_if = {
+                limit = { is_ai = no }
+                p:5985 = {
+                    state_loyalty >= 60
+                    has_building = commerce_building
+                    num_of_freemen >= 10
+                }
+            }
+        }
+
+        on_completion = {
+            add_political_influence = -35
+            add_stability = 10
+            p:5985 = {
+                if = {
+                    limit = { has_province_modifier = omni_island_eshqara_chain_market_mod }
+                    remove_province_modifier = omni_island_eshqara_chain_market_mod
+                }
+                add_permanent_province_modifier = {
+                    name = auravel_freed_quays_mod
+                    duration = -1
+                }
+                ordered_pops_in_province = {
+                    limit = { pop_type = slaves }
+                    max = 5
+                    set_pop_type = freemen
+                }
+            }
+            trigger_event = me_auravel.12
+        }
+    }
+
+    03_auravel_task_13 = {
+        icon = "task_conquest"
+        requires = { 03_auravel_task_9 03_auravel_task_11 03_auravel_task_12 }
+        final = yes
+        ai_chance = { factor = 10 }
+
+        highlight = {
+            scope:province = {
+                OR = {
+                    is_in_area = arteon_islands_area_1
+                    is_in_area = arteon_islands_area_2
+                    is_in_area = arteon_islands_area_3
+                    is_in_area = aganum_isles_area_3
+                    is_in_area = aganum_isles_area_4
+                }
+            }
+        }
+
+        allow = {
+            war = no
+            owns_or_subject_owns_area = arteon_islands_area_1
+            owns_or_subject_owns_area = arteon_islands_area_2
+            owns_or_subject_owns_area = arteon_islands_area_3
+            owns_or_subject_owns_area = aganum_isles_area_3
+            owns_or_subject_owns_area = aganum_isles_area_4
+            trigger_if = {
+                limit = { is_ai = no }
+                stability >= 60
+                num_of_ships >= 45
+                capital_scope = {
+                    total_population >= 55
+                }
+            }
+        }
+
+        on_completion = {
+            add_country_modifier = {
+                name = auravel_free_sea_mod
+                duration = -1
+            }
+            area:infernal_isles_area_1 = {
+                add_provincial_claim_effect = yes
+            }
+            area:infernal_isles_area_4 = {
+                add_provincial_claim_effect = yes
+            }
+            trigger_event = me_auravel.13
+        }
+    }
+}

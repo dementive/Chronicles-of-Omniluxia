@@ -1,0 +1,105 @@
+﻿# Slave Colony subject type for Slaver Concords and Formicaries.
+# Pays heavy gold + manpower tribute, grants stacking overlord bonuses,
+# and sends yearly slave pop shipments via common/on_action/omni_slave_colony_tribute.txt.
+slave_colony = {
+	subject_pays = subject_pays_slave_colony
+
+	joins_overlord_in_war = no
+	protected_when_attacked = yes
+	has_overlords_ruler = no
+	can_be_integrated = yes
+	costs_diplomatic_slot = no
+	subject_can_cancel = no
+	has_limited_diplomacy = yes
+	only_trade_with_overlord = yes
+
+	overlord_modifier = {
+		global_slaves_output = 0.03
+		manpower_recovery_speed = 0.03
+		global_population_growth = 0.02
+	}
+
+	subject_modifier = {
+		global_slaves_output = 0.15
+		global_freemen_happyness = -0.10
+		global_citizen_happyness = -0.10
+	}
+
+	allow = {
+		exists = scope:future_overlord
+		war_with = scope:future_overlord
+		scope:future_overlord = {
+			is_subject = no
+			OR = {
+				omni_slaver_government = yes
+				government = formicary
+			}
+		}
+		trigger_if = {
+			limit = {
+				is_ai = yes
+				scope:future_overlord = {
+					is_ai = yes
+				}
+			}
+			num_of_cities < 25
+		}
+	}
+
+	on_enable = {
+		add_opinion = {
+			modifier = is_client_protectorate_status
+			target = scope:future_overlord
+		}
+		scope:future_overlord = {
+			add_opinion = {
+				modifier = is_overlord_protectorate_status
+				target = root
+			}
+		}
+	}
+
+	on_disable = {
+		remove_opinion = {
+			modifier = is_client_protectorate_status
+			target = scope:former_overlord
+		}
+		scope:former_overlord = {
+			add_opinion = {
+				modifier = broke_tributary_status
+				target = root
+			}
+			remove_opinion = {
+				modifier = is_overlord_protectorate_status
+				target = root
+			}
+		}
+	}
+
+	diplo_chance = {
+		base = {
+			offset = -120
+		}
+		in_debt = {
+			scale = -1
+		}
+		negative_stability = {
+			scale = 15
+		}
+		current_strength = {
+			scale = 0.35
+		}
+		potential_strength = {
+			scale = 0.35
+		}
+		border_distance = {
+			scale = 2
+		}
+		rank = {
+			scale = -15
+		}
+		junior_to = {
+			scale = -40
+		}
+	}
+}
