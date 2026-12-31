@@ -1,0 +1,145 @@
+﻿# ==============================================================================
+# OMNI: CHARACTER CREATOR ("RULER DESIGNER") — SCRIPTED TRIGGERS
+# Strictly topologically ordered (zero forward references).
+# Country-scoped unless noted.
+# ==============================================================================
+
+omni_cc_is_enabled = {
+	NOT = { has_global_variable = omni_rule_cc_mode_off }
+}
+
+omni_cc_is_open = {
+	has_variable = omni_cc_open
+	has_variable = omni_cc_draft
+	var:omni_cc_draft = { is_alive = yes }
+}
+
+omni_cc_within_cutoff = {
+	OR = {
+		has_global_variable = omni_rule_cc_cutoff_none
+		current_date <= 1001.2.1
+	}
+}
+
+omni_cc_can_open_ruler_creator = {
+	is_ai = no
+	omni_cc_is_enabled = yes
+	NOT = { has_variable = omni_cc_open }
+	NOT = { has_variable = omni_cc_ruler_done }
+	omni_cc_within_cutoff = yes
+}
+
+omni_cc_can_open_courtier_creator = {
+	is_ai = no
+	has_global_variable = omni_rule_cc_mode_courtiers
+	NOT = { has_variable = omni_cc_open }
+	has_variable = omni_cc_ruler_done
+	treasury >= 50
+}
+
+omni_cc_heroic_traits_allowed = {
+	OR = {
+		has_global_variable = omni_rule_cc_budget_heroic
+		has_global_variable = omni_rule_cc_budget_unlimited
+	}
+}
+
+omni_cc_bloodlines_allowed = {
+	NOT = { has_global_variable = omni_rule_cc_budget_strict }
+}
+
+omni_cc_standard_traits_allowed = {
+	NOT = { has_global_variable = omni_rule_cc_budget_strict }
+}
+
+omni_cc_is_unlimited = {
+	has_global_variable = omni_rule_cc_budget_unlimited
+}
+
+omni_cc_gear_enabled = {
+	NOT = { has_global_variable = omni_rule_cc_gear_off }
+}
+
+omni_cc_gear_is_unlimited = {
+	OR = {
+		has_global_variable = omni_rule_cc_gear_unlimited
+		has_global_variable = omni_rule_cc_budget_unlimited
+	}
+}
+
+omni_cc_gear_uses_separate_pool = {
+	has_global_variable = omni_rule_cc_gear_separate
+}
+
+omni_cc_gear_budget_valid = {
+	OR = {
+		omni_cc_gear_is_unlimited = yes
+		NOT = { omni_cc_gear_uses_separate_pool = yes }
+		omni_cc_gear_points_remaining >= 0
+	}
+}
+
+omni_cc_uncommon_gear_allowed = {
+	OR = {
+		omni_cc_gear_is_unlimited = yes
+		NOT = { has_global_variable = omni_rule_cc_budget_strict }
+	}
+}
+
+omni_cc_rare_gear_allowed = {
+	OR = {
+		omni_cc_gear_is_unlimited = yes
+		omni_cc_heroic_traits_allowed = yes
+	}
+}
+
+omni_cc_spell_budget_valid = {
+	OR = {
+		omni_cc_is_unlimited = yes
+		omni_cc_spell_points_remaining >= 0
+	}
+}
+
+omni_cc_budget_valid = {
+	AND = {
+		OR = {
+			omni_cc_is_unlimited = yes
+			omni_cc_points_remaining >= 0
+		}
+		omni_cc_gear_budget_valid = yes
+		omni_cc_spell_budget_valid = yes
+	}
+}
+
+omni_cc_rules_disable_achievements = {
+	OR = {
+		has_global_variable = omni_rule_cc_budget_heroic
+		has_global_variable = omni_rule_cc_budget_unlimited
+		has_global_variable = omni_rule_cc_gear_unlimited
+		has_global_variable = omni_rule_cc_mode_courtiers
+	}
+}
+
+omni_cc_is_special_ruler_realm = {
+	OR = {
+		has_variable = ob_identity
+		tag = BLZ
+		current_ruler = {
+			OR = {
+				has_trait = omni_dragon_sovereign_trait
+				has_trait = omni_dracolich_trait
+				has_trait = omni_archlich_trait
+			}
+		}
+	}
+}
+
+omni_cc_can_replace_ruler = {
+	NOT = { has_variable = omni_cc_courtier_mode }
+	NOT = { omni_cc_is_special_ruler_realm = yes }
+}
+
+omni_cc_can_be_coruler = {
+	NOT = { has_variable = omni_cc_courtier_mode }
+	is_republic = yes
+}

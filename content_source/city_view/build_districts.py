@@ -653,7 +653,7 @@ def name_lists():
                 f"\t\ttrigger = {{ has_variable = {variable} var:{variable} = {number} }}\n\t}}\n")
 
     out.append("# The district of the building whose card is open.\nomni_city_district_name = {\n\ttype = country\n")
-    out += [entry(i, VAR+"district_id") for i in range(1, 181)]
+    out += [entry(i, VAR+"district_id") for i in range(1, 231)]
     out.append("}\n")
     for k in COLORS:
         numbers = sorted({int(n) for n in re.findall(rf"name = omni_dist_{k} value = (\d+)", pools)})
