@@ -2,7 +2,7 @@
 
 # Country scope, checked by the granary button on the city map.
 # Visitor must be leading an army in an unbesieged city controlled by root (own or occupied)
-# with a granary and at least 150 stored state food.
+# with a granary and enough stored state food.
 omni_granary_commander_present = {
 	exists = current_ruler
 	exists = var:omni_city_view_territory
@@ -11,7 +11,7 @@ omni_granary_commander_present = {
 		has_building = population_building
 		has_siege = no
 		controller = root
-		state = { has_state_food >= 150 }
+		omni_granary_has_enough = { COUNTRY = root }
 	}
 	var:omni_city_view_guest = {
 		is_alive = yes
@@ -24,6 +24,15 @@ omni_granary_commander_present = {
 	}
 }
 
+# Territory scope. A requisition in our own city takes 150 food, a raid on an occupied one 200.
+omni_granary_has_enough = {
+	trigger_if = {
+		limit = { has_owner = yes owner = $COUNTRY$ }
+		state = { has_state_food >= 150 }
+	}
+	trigger_else = { state = { has_state_food >= 200 } }
+}
+
 # Country scope, checked inside the hidden gate event once the map closes.
 omni_granary_still_ready = {
 	exists = scope:omni_city_visitor
@@ -32,7 +41,7 @@ omni_granary_still_ready = {
 		has_building = population_building
 		has_siege = no
 		controller = root
-		state = { has_state_food >= 150 }
+		omni_granary_has_enough = { COUNTRY = root }
 		NOT = { has_variable = omni_granary_raided }
 	}
 	scope:omni_city_visitor = {

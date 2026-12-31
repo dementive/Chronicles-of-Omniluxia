@@ -1,8 +1,11 @@
 """Puts the paid-roll buttons back into the generated city view after build.py runs.
 
+NOTE: build.py is retired and deleted, and the city view is now edited by hand. Do not restore build.py from git
+history and run it: it would erase the buttons and events added since. This script is still safe to run.
+
 build.py rewrites gui/omni_city_view.gui and common/scripted_effects/omni_city_view_destinations.txt
-from scratch, which drops the five buttons of the court rolls (palace, theater, training camp,
-foundry, barracks) and the lines that bring the map back to those buildings afterwards.
+from scratch, which drops the buttons of the court rolls (palace, theater, training camp,
+foundry, barracks), the Grand Temple's two buttons and the lines that bring the map back to those buildings afterwards.
 Run this right after build.py:
 
     python content_source/city_view/reapply_court_rolls.py
@@ -21,12 +24,13 @@ BUTTONS = {
     15: ("camp", "omni_city_view_muster"),
     18: ("foundry", "omni_city_view_forge"),
     28: ("barracks", "omni_city_view_rough"),
+    13: ("temple", "omni_city_view_temple_visit"),
 }
 
 RESUME_COMMENT = "\t\t# The paid rolls in omni_court_roll come back to the building they started from.\n"
 RESUME_ANCHOR = "\t\telse_if = { limit = { var:omni_city_view_return = 9 has_variable = omni_city_view_gate }"
 # Card focus number -> building name used by its lot variable and aim effect, in the order they are written.
-RESUME_ORDER = [(11, "palace"), (15, "camp"), (18, "foundry"), (28, "barracks"), (14, "theater")]
+RESUME_ORDER = [(11, "palace"), (15, "camp"), (18, "foundry"), (28, "barracks"), (14, "theater"), (13, "temple")]
 
 
 def find_root():
@@ -94,6 +98,36 @@ def patch_gui(text):
     return text, added
 
 
+def patch_consecrate(text):
+    """The Grand Temple's second button, in a panel of its own at the foot of the card."""
+    gui = "omni_city_view_consecrate"
+    if f"GetScriptedGui('{gui}').Execute" in text:
+        return text, []
+    run = "GuiScope.SetRoot( Player.MakeScope ).End"
+    anchor = "blockoverride \"Execute\" { onclick = \"[GetScriptedGui('omni_city_view_plunder_confirm_temple').Execute"
+    if text.count(anchor) != 1:
+        sys.exit("gui: the temple card has no single plunder button to put the priest's button after. Nothing was changed.")
+    end = "\t\t\t\t\t\t}\n"
+    at = text.index("\n" + end, text.index(anchor)) + 1 + len(end)
+    t = "\t" * 6
+    panel = (
+        f"{t}widget = {{\n"
+        f"{t}\tsize = {{ 300 44 }}\n"
+        f"{t}\tvisible = \"[EqualTo_CFixedPoint( Player.MakeScope.Var('omni_city_view_owned').GetValue, '(CFixedPoint)1' )]\"\n"
+        f"{t}\ticon = {{ size = {{ 100% 100% }} texture = \"gfx/interface/omniluxia/city_view/stat_card.dds\" spriteType = Corneredtiled spriteborder = {{ 6 6 }} alwaystransparent = yes }}\n"
+        f"{t}\tcity_atlas_footer_primary = {{\n"
+        f"{t}\t\tposition = {{ 6 6 }} size = {{ 288 32 }}\n"
+        f"{t}\t\tenabled = \"[GetScriptedGui('{gui}').IsValid( {run} )]\"\n"
+        f"{t}\t\tblockoverride \"Execute\" {{ onclick = \"[GetScriptedGui('{gui}').Execute( {run} )]\" }}\n"
+        f"{t}\t\tblockoverride \"Hint\" {{ tooltip = \"[GetScriptedGui('{gui}').BuildTooltip( {run} )]\" }}\n"
+        f"{t}\t\tblockoverride \"FooterTypography\" {{ fontsize = 14 }}\n"
+        f"{t}\t\tblockoverride \"Label\" {{ text = \"{gui}_btn\" }}\n"
+        f"{t}\t}}\n"
+        f"{t}}}\n"
+    )
+    return text[:at] + panel + text[at:], ["temple priest"]
+
+
 def resume_line(focus, work):
     return (
         f"\t\telse_if = {{ limit = {{ var:omni_city_view_return = {focus} has_variable = omni_city_view_lot_{work} "
@@ -128,14 +162,16 @@ def main():
     gui, gui_bom, gui_crlf = read(gui_path)
     dest, dest_bom, dest_crlf = read(dest_path)
     new_gui, gui_added = patch_gui(gui)
+    new_gui, priest_added = patch_consecrate(new_gui)
+    gui_added += priest_added
     new_dest, dest_added = patch_resume(dest)
     # Both files are checked before either is written, so a failure leaves both untouched.
     if new_gui != gui:
         write(gui_path, new_gui, gui_bom, gui_crlf)
     if new_dest != dest:
         write(dest_path, new_dest, dest_bom, dest_crlf)
-    print("Buttons added: " + (", ".join(gui_added) if gui_added else "none, all five were already there"))
-    print("Return lines added: " + (", ".join(dest_added) if dest_added else "none, all five were already there"))
+    print("Buttons added: " + (", ".join(gui_added) if gui_added else "none, all were already there"))
+    print("Return lines added: " + (", ".join(dest_added) if dest_added else "none, all were already there"))
 
 
 if __name__ == "__main__":

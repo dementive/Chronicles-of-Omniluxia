@@ -1,0 +1,1100 @@
+﻿# Luxterreich Scripted Effects
+
+# One-time initialization (called once per game in on_game_initialized).
+omni_lux_initialize_effect = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = omni_lux_initialized }
+			NOT = { has_global_variable = omni_lux_centralized }
+		}
+		set_global_variable = {
+			name = omni_lux_initialized
+			value = 1
+		}
+		set_global_variable = {
+			name = omni_lux_imperial_authority
+			value = 20
+		}
+		set_global_variable = {
+			name = omni_lux_reform_level
+			value = 0
+		}
+		random_country = {
+			limit = {
+				government = luxterreich_emperor
+				has_land = yes
+			}
+			set_global_variable = {
+				name = omni_lux_emperor
+				value = this
+			}
+		}
+		omni_lux_refill_electors_effect = yes
+		omni_lux_update_all_ai_votes_effect = yes
+		every_country = {
+			limit = { OR = { government = luxterreich_emperor government = luxterreich_elector has_variable = omni_lux_office_holder } }
+			omni_lux_sync_office_traits_effect = yes
+		}
+	}
+}
+
+# Safely adjusts Imperial Authority and clamps to [0, 100].
+omni_lux_change_ia_effect = {
+	if = {
+		limit = { NOT = { has_global_variable = omni_lux_imperial_authority } }
+		set_global_variable = { name = omni_lux_imperial_authority value = 20 }
+	}
+	change_global_variable = {
+		name = omni_lux_imperial_authority
+		add = $AMOUNT$
+	}
+	if = {
+		limit = { global_var:omni_lux_imperial_authority < 0 }
+		set_global_variable = { name = omni_lux_imperial_authority value = 0 }
+	}
+	else_if = {
+		limit = { global_var:omni_lux_imperial_authority > 100 }
+		set_global_variable = { name = omni_lux_imperial_authority value = 100 }
+	}
+}
+
+# Yearly Imperial Authority tick (called once per year on the Emperor).
+omni_lux_yearly_ia_tick_effect = {
+	if = {
+		limit = {
+			omni_lux_empire_active_trigger = yes
+			government = luxterreich_emperor
+		}
+		# Member count bonus
+		if = {
+			limit = {
+				any_country = {
+					omni_lux_is_member_trigger = yes
+					has_land = yes
+					count >= 25
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = 2 }
+		}
+		else_if = {
+			limit = {
+				any_country = {
+					omni_lux_is_member_trigger = yes
+					has_land = yes
+					count >= 15
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = 1 }
+		}
+
+		# Electoral College completeness
+		if = {
+			limit = {
+				any_country = {
+					government = luxterreich_elector
+					has_land = yes
+					count >= 7
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = 1 }
+		}
+		else = {
+			omni_lux_change_ia_effect = { AMOUNT = -2 }
+		}
+
+		# Free Cities prosperity bonus
+		if = {
+			limit = {
+				any_country = {
+					government = luxterreich_free_city
+					has_land = yes
+					count >= 5
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = 1 }
+		}
+
+		# Internal peace bonus (no Empire member at war with another Empire member)
+		if = {
+			limit = {
+				NOT = {
+					any_country = {
+						omni_lux_is_member_trigger = yes
+						war = yes
+						any_current_war = {
+							any_war_attacker = { omni_lux_is_member_trigger = yes }
+							any_war_defender = { omni_lux_is_member_trigger = yes }
+						}
+					}
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = 1 }
+		}
+
+		# Penalty while unpunished seceders exist
+		if = {
+			limit = {
+				any_country = {
+					has_land = yes
+					has_country_modifier = omni_lux_seceded_mod
+				}
+			}
+			omni_lux_change_ia_effect = { AMOUNT = -1 }
+		}
+	}
+}
+
+# Updates a single AI Elector's vote (never overrides a player's manual vote unless their target became invalid).
+omni_lux_update_single_vote_effect = {
+	if = {
+		limit = {
+			government = luxterreich_elector
+			has_land = yes
+		}
+		# Clear invalid vote if candidate died, became a subject, or left the Empire.
+		if = {
+			limit = {
+				has_variable = omni_lux_vote
+				OR = {
+					NOT = { exists = var:omni_lux_vote }
+					var:omni_lux_vote = {
+						omni_lux_eligible_candidate_trigger = no
+					}
+				}
+			}
+			remove_variable = omni_lux_vote
+		}
+		if = {
+			limit = {
+				OR = {
+					is_ai = yes
+					NOT = { has_variable = omni_lux_vote }
+				}
+			}
+			save_scope_as = voter
+			ordered_country = {
+				limit = {
+					omni_lux_eligible_candidate_trigger = yes
+				}
+				order_by = omni_lux_elector_score_value
+				max = 1
+				check_range_bounds = no
+				save_scope_as = chosen_candidate
+			}
+			if = {
+				limit = { exists = scope:chosen_candidate }
+				set_variable = {
+					name = omni_lux_vote
+					value = scope:chosen_candidate
+				}
+			}
+		}
+	}
+}
+
+# Refreshes votes for all Electors (only touches up to 7 countries).
+omni_lux_update_all_ai_votes_effect = {
+	every_country = {
+		limit = {
+			government = luxterreich_elector
+			has_land = yes
+		}
+		omni_lux_update_single_vote_effect = yes
+	}
+}
+
+# Ensures there are always 7 Prince Electors when eligible Princes exist.
+# For a player Emperor, fires an interactive Top-3 appointment event;
+# for an AI Emperor, automatically promotes the largest eligible Prince(s).
+omni_lux_refill_electors_effect = {
+	if = {
+		limit = { NOT = { has_global_variable = omni_lux_centralized } }
+		if = {
+			limit = {
+				has_global_variable = omni_lux_emperor
+				global_var:omni_lux_emperor = {
+					is_ai = no
+					has_land = yes
+					NOT = { has_variable = omni_lux_elector_pick_pending }
+				}
+				any_country = {
+					government = luxterreich_elector
+					has_land = yes
+					count < 7
+				}
+				any_country = {
+					government = luxterreich_prince
+					has_land = yes
+					is_subject = no
+				}
+			}
+			global_var:omni_lux_emperor = {
+				set_variable = { name = omni_lux_elector_pick_pending value = 1 days = 60 }
+				trigger_event = { id = omni_lux_emp.3 }
+			}
+		}
+		else_if = {
+			limit = {
+				OR = {
+					NOT = { has_global_variable = omni_lux_emperor }
+					global_var:omni_lux_emperor = { is_ai = yes }
+				}
+			}
+			while = {
+				limit = {
+					any_country = {
+						government = luxterreich_elector
+						has_land = yes
+						count < 7
+					}
+					any_country = {
+						government = luxterreich_prince
+						has_land = yes
+						is_subject = no
+					}
+				}
+				ordered_country = {
+					limit = {
+						government = luxterreich_prince
+						has_land = yes
+						is_subject = no
+					}
+					order_by = num_of_cities
+					max = 1
+					check_range_bounds = no
+					omni_lux_promote_elector_effect = yes
+				}
+			}
+		}
+	}
+}
+
+# Promotes root Prince to Prince Elector cleanly.
+omni_lux_promote_elector_effect = {
+	change_government = luxterreich_elector
+	omni_lux_sync_office_traits_effect = yes
+	if = {
+		limit = {
+			has_global_variable = omni_lux_emperor
+			global_var:omni_lux_emperor = { has_land = yes }
+		}
+		add_opinion = {
+			modifier = omni_lux_elevated_elector_opinion
+			target = global_var:omni_lux_emperor
+		}
+	}
+	omni_lux_update_single_vote_effect = yes
+	if = {
+		limit = { is_ai = no }
+		trigger_event = { id = omni_luxterreich.2 }
+	}
+}
+
+# Enforces territory size rules for a single member (called on yearly pulse / war end).
+# Free Cities expanding beyond 2 territories automatically become Princes.
+omni_lux_enforce_member_rank_effect = {
+	if = {
+		limit = {
+			government = luxterreich_free_city
+			num_of_cities > 2
+		}
+		change_government = luxterreich_prince
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = omni_luxterreich.3 }
+		}
+	}
+}
+
+# Runs an Imperial Election (called on Emperor ruler death or if Emperor is destroyed/annexed).
+omni_lux_run_election_effect = {
+	if = {
+		limit = {
+			NOT = { has_global_variable = omni_lux_centralized }
+			NOT = { has_global_variable = omni_lux_election_in_progress }
+		}
+		set_global_variable = {
+			name = omni_lux_election_in_progress
+			value = 1
+			days = 1
+		}
+		# First ensure Elector seats are filled and AI votes are fresh.
+		omni_lux_refill_electors_effect = yes
+		omni_lux_update_all_ai_votes_effect = yes
+
+		# Remember outgoing Emperor if they still exist.
+		if = {
+			limit = {
+				has_global_variable = omni_lux_emperor
+				global_var:omni_lux_emperor = { has_land = yes }
+			}
+			global_var:omni_lux_emperor = {
+				save_scope_as = old_emperor
+			}
+		}
+
+		# Pick winner: Hereditary Crown (Reform 4+) keeps incumbent if alive and independent.
+		if = {
+			limit = {
+				has_global_variable = omni_lux_hereditary
+				exists = scope:old_emperor
+				scope:old_emperor = {
+					has_land = yes
+					is_subject = no
+				}
+			}
+			scope:old_emperor = {
+				save_scope_as = new_emperor
+			}
+		}
+		else = {
+			# Pick winner by Elector votes, tie-breaking by largest territory count.
+			ordered_country = {
+				limit = {
+					omni_lux_eligible_candidate_trigger = yes
+				}
+				order_by = omni_lux_candidate_election_score
+				max = 1
+				check_range_bounds = no
+				save_scope_as = new_emperor
+			}
+		}
+
+		if = {
+			limit = { exists = scope:new_emperor }
+			# Demote outgoing Emperor if a different country won.
+			if = {
+				limit = {
+					exists = scope:old_emperor
+					NOT = { scope:old_emperor = scope:new_emperor }
+				}
+				omni_lux_change_ia_effect = { AMOUNT = -5 }
+				scope:old_emperor = {
+					if = {
+						limit = {
+							any_country = {
+								government = luxterreich_elector
+								has_land = yes
+								count < 7
+							}
+						}
+						change_government = luxterreich_elector
+						omni_lux_sync_office_traits_effect = yes
+					}
+					else = {
+						change_government = luxterreich_prince
+						omni_lux_sync_office_traits_effect = yes
+					}
+				}
+			}
+
+			# Crown the new Emperor.
+			if = {
+				limit = {
+					exists = scope:old_emperor
+					scope:old_emperor = scope:new_emperor
+				}
+				omni_lux_change_ia_effect = { AMOUNT = 5 }
+			}
+			scope:new_emperor = {
+				if = {
+					limit = { NOT = { government = luxterreich_emperor } }
+					change_government = luxterreich_emperor
+					omni_lux_sync_office_traits_effect = yes
+				}
+				if = {
+					limit = { has_variable = omni_lux_vote }
+					remove_variable = omni_lux_vote
+				}
+				set_global_variable = {
+					name = omni_lux_emperor
+					value = this
+				}
+			}
+
+			# Refill Elector seat if the winner was an Elector, then refresh votes & reform modifiers.
+			omni_lux_refill_electors_effect = yes
+			omni_lux_update_all_ai_votes_effect = yes
+			omni_lux_sync_all_reform_modifiers_effect = yes
+
+			# Notify player members of the election outcome.
+			every_country = {
+				limit = {
+					is_ai = no
+					omni_lux_is_member_trigger = yes
+				}
+				trigger_event = { id = omni_luxterreich.1 }
+			}
+		}
+		else = {
+			# No eligible candidates remain; Empire dissolves.
+			set_global_variable = {
+				name = omni_lux_centralized
+				value = 1
+			}
+		}
+	}
+}
+
+# Admits scope:applicant into the Empire as Free City (<= 2 territories) or Prince (3+).
+omni_lux_admit_member_effect = {
+	if = {
+		limit = {
+			num_of_cities <= 2
+		}
+		change_government = luxterreich_free_city
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+	}
+	else = {
+		change_government = luxterreich_prince
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+	}
+	if = {
+		limit = { has_variable = omni_lux_join_pending }
+		remove_variable = omni_lux_join_pending
+	}
+	if = {
+		limit = {
+			has_global_variable = omni_lux_emperor
+			global_var:omni_lux_emperor = { has_land = yes }
+		}
+		add_opinion = {
+			modifier = omni_lux_admitted_opinion
+			target = global_var:omni_lux_emperor
+		}
+	}
+	omni_lux_change_ia_effect = { AMOUNT = 5 }
+	omni_lux_sync_country_reform_modifiers_effect = yes
+	omni_lux_refill_electors_effect = yes
+}
+
+# Removes root country from the Empire, strips imperial government, and grants Emperor CB.
+omni_lux_leave_empire_effect = {
+	if = {
+		limit = { government = luxterreich_free_city }
+		change_government = oligarchic_republic
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+	}
+	else = {
+		change_government = feudal_monarchy
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+	}
+	if = {
+		limit = { has_variable = omni_lux_vote }
+		remove_variable = omni_lux_vote
+	}
+	add_country_modifier = {
+		name = omni_lux_seceded_mod
+		duration = 5475 # 15 years
+	}
+	if = {
+		limit = {
+			has_global_variable = omni_lux_emperor
+			global_var:omni_lux_emperor = { has_land = yes }
+		}
+		save_scope_as = seceder
+		global_var:omni_lux_emperor = {
+			add_opinion = {
+				modifier = omni_lux_seceded_opinion
+				target = scope:seceder
+			}
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_luxterreich.6 }
+			}
+		}
+	}
+	omni_lux_clear_country_reform_modifiers_effect = yes
+	omni_lux_change_ia_effect = { AMOUNT = -8 }
+	omni_lux_refill_electors_effect = yes
+	omni_lux_update_all_ai_votes_effect = yes
+}
+
+# Clears all Imperial Reform modifiers from root country.
+omni_lux_clear_country_reform_modifiers_effect = {
+	if = { limit = { has_country_modifier = omni_lux_ref1_emperor_mod } remove_country_modifier = omni_lux_ref1_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref1_member_mod } remove_country_modifier = omni_lux_ref1_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref2_emperor_mod } remove_country_modifier = omni_lux_ref2_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref2_member_mod } remove_country_modifier = omni_lux_ref2_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref3_emperor_mod } remove_country_modifier = omni_lux_ref3_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref3_member_mod } remove_country_modifier = omni_lux_ref3_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_ref4_emperor_mod } remove_country_modifier = omni_lux_ref4_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec4_emperor_mod } remove_country_modifier = omni_lux_dec4_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec4_member_mod } remove_country_modifier = omni_lux_dec4_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec5_emperor_mod } remove_country_modifier = omni_lux_dec5_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec5_member_mod } remove_country_modifier = omni_lux_dec5_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec6_emperor_mod } remove_country_modifier = omni_lux_dec6_emperor_mod }
+	if = { limit = { has_country_modifier = omni_lux_dec6_member_mod } remove_country_modifier = omni_lux_dec6_member_mod }
+	if = { limit = { has_country_modifier = omni_lux_faith_supremacy_mod } remove_country_modifier = omni_lux_faith_supremacy_mod }
+	if = { limit = { has_country_modifier = omni_lux_religious_peace_mod } remove_country_modifier = omni_lux_religious_peace_mod }
+}
+
+# Syncs Imperial Reform & Religious Settlement modifiers on root country.
+omni_lux_sync_country_reform_modifiers_effect = {
+	omni_lux_clear_country_reform_modifiers_effect = yes
+	if = {
+		limit = {
+			omni_lux_empire_active_trigger = yes
+			omni_lux_is_member_trigger = yes
+		}
+		if = {
+			limit = { has_global_variable = omni_lux_reform_level }
+			if = {
+				limit = { government = luxterreich_emperor }
+				if = { limit = { global_var:omni_lux_reform_level >= 1 } add_country_modifier = { name = omni_lux_ref1_emperor_mod duration = -1 } }
+				if = { limit = { global_var:omni_lux_reform_level >= 2 } add_country_modifier = { name = omni_lux_ref2_emperor_mod duration = -1 } }
+				if = { limit = { global_var:omni_lux_reform_level >= 3 } add_country_modifier = { name = omni_lux_ref3_emperor_mod duration = -1 } }
+				if = {
+					limit = { has_global_variable = omni_lux_path global_var:omni_lux_path = 1 }
+					if = { limit = { global_var:omni_lux_reform_level >= 4 } add_country_modifier = { name = omni_lux_ref4_emperor_mod duration = -1 } }
+				}
+				else_if = {
+					limit = { has_global_variable = omni_lux_path global_var:omni_lux_path = 2 }
+					if = { limit = { global_var:omni_lux_reform_level >= 4 } add_country_modifier = { name = omni_lux_dec4_emperor_mod duration = -1 } }
+					if = { limit = { global_var:omni_lux_reform_level >= 5 } add_country_modifier = { name = omni_lux_dec5_emperor_mod duration = -1 } }
+					if = { limit = { global_var:omni_lux_reform_level >= 6 } add_country_modifier = { name = omni_lux_dec6_emperor_mod duration = -1 } }
+				}
+			}
+			else = {
+				if = { limit = { global_var:omni_lux_reform_level >= 1 } add_country_modifier = { name = omni_lux_ref1_member_mod duration = -1 } }
+				if = { limit = { global_var:omni_lux_reform_level >= 2 } add_country_modifier = { name = omni_lux_ref2_member_mod duration = -1 } }
+				if = { limit = { global_var:omni_lux_reform_level >= 3 } add_country_modifier = { name = omni_lux_ref3_member_mod duration = -1 } }
+				if = {
+					limit = { has_global_variable = omni_lux_path global_var:omni_lux_path = 2 }
+					if = { limit = { global_var:omni_lux_reform_level >= 4 } add_country_modifier = { name = omni_lux_dec4_member_mod duration = -1 } }
+					if = { limit = { global_var:omni_lux_reform_level >= 5 } add_country_modifier = { name = omni_lux_dec5_member_mod duration = -1 } }
+					if = { limit = { global_var:omni_lux_reform_level >= 6 } add_country_modifier = { name = omni_lux_dec6_member_mod duration = -1 } }
+				}
+			}
+		}
+		if = {
+			limit = { has_global_variable = omni_lux_religious_peace }
+			add_country_modifier = { name = omni_lux_religious_peace_mod duration = -1 }
+		}
+		else_if = {
+			limit = {
+				government = luxterreich_emperor
+				has_global_variable = omni_lux_official_faith
+			}
+			add_country_modifier = { name = omni_lux_faith_supremacy_mod duration = -1 }
+		}
+	}
+}
+
+omni_lux_sync_all_reform_modifiers_effect = {
+	every_country = {
+		limit = { has_land = yes omni_lux_is_member_trigger = yes }
+		omni_lux_sync_country_reform_modifiers_effect = yes
+	}
+}
+
+# Passes the next available Imperial Reform (1 - 5).
+omni_lux_pass_next_reform_effect = {
+	if = {
+		limit = { omni_lux_can_pass_reform_1_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -50 }
+		set_global_variable = { name = omni_lux_reform_level value = 1 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_reform_2_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -50 }
+		set_global_variable = { name = omni_lux_reform_level value = 2 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_reform_3_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -50 }
+		set_global_variable = { name = omni_lux_reform_level value = 3 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_reform_4_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -50 }
+		set_global_variable = { name = omni_lux_path value = 1 }
+		set_global_variable = { name = omni_lux_reform_level value = 4 }
+		set_global_variable = { name = omni_lux_hereditary value = 1 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+		every_country = {
+			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			trigger_event = { id = omni_lux_league.7 }
+		}
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_reform_5_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -75 }
+		set_global_variable = { name = omni_lux_reform_level value = 5 }
+		save_scope_as = revoking_emperor
+		every_country = {
+			limit = {
+				NOT = { this = scope:revoking_emperor }
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+				is_subject = no
+			}
+			if = {
+				limit = { opinion = { target = scope:revoking_emperor value >= 0 } }
+				save_scope_as = vassalized_member
+				scope:revoking_emperor = {
+					make_subject = {
+						target = scope:vassalized_member
+						type = feudatory
+					}
+				}
+			}
+			else = {
+				omni_lux_leave_empire_effect = yes
+			}
+		}
+		omni_lux_sync_all_reform_modifiers_effect = yes
+		every_country = {
+			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			trigger_event = { id = omni_lux_league.8 }
+		}
+	}
+}
+
+# Passes the next available Decentralization Reform (IV-D, V-D, VI-D).
+omni_lux_pass_dec_reform_effect = {
+	if = {
+		limit = { omni_lux_can_pass_dec_4_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -50 }
+		set_global_variable = { name = omni_lux_path value = 2 }
+		set_global_variable = { name = omni_lux_reform_level value = 4 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+		every_country = {
+			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			trigger_event = { id = omni_lux_league.9 }
+		}
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_dec_5_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -75 }
+		set_global_variable = { name = omni_lux_reform_level value = 5 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+		every_country = {
+			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			trigger_event = { id = omni_lux_league.10 }
+		}
+	}
+	else_if = {
+		limit = { omni_lux_can_pass_dec_6_trigger = yes }
+		omni_lux_change_ia_effect = { AMOUNT = -100 }
+		set_global_variable = { name = omni_lux_reform_level value = 6 }
+		omni_lux_sync_all_reform_modifiers_effect = yes
+		trigger_event = { id = omni_lux_league.6 }
+	}
+}
+
+# Reichskrieg: Decentralized Emperor (Reform VI-D) calls willing imperial members into current war.
+omni_lux_call_imperial_host_effect = {
+	if = {
+		limit = { omni_lux_can_call_imperial_host_trigger = yes }
+		set_variable = { name = omni_lux_imperial_host_cd value = 1 days = 1825 }
+		save_scope_as = host_emperor
+		random_current_war = {
+			limit = {
+				is_civil_war = no
+				is_war_leader = scope:host_emperor
+			}
+			save_scope_as = imperial_host_war
+		}
+		if = {
+			limit = { exists = scope:imperial_host_war }
+			if = {
+				limit = { scope:imperial_host_war = { any_war_attacker = { this = scope:host_emperor } } }
+				every_country = {
+					limit = {
+						NOT = { this = scope:host_emperor }
+						omni_lux_is_member_trigger = yes
+						has_land = yes
+						is_subject = no
+						opinion = { target = scope:host_emperor value >= 0 }
+						NOT = { scope:imperial_host_war = { any_war_participant = { this = prev } } }
+					}
+					add_to_war = { target = scope:imperial_host_war attacker = yes leader = no }
+				}
+			}
+			else = {
+				every_country = {
+					limit = {
+						NOT = { this = scope:host_emperor }
+						omni_lux_is_member_trigger = yes
+						has_land = yes
+						is_subject = no
+						opinion = { target = scope:host_emperor value >= 0 }
+						NOT = { scope:imperial_host_war = { any_war_participant = { this = prev } } }
+					}
+					add_to_war = { target = scope:imperial_host_war attacker = no leader = no }
+				}
+			}
+		}
+	}
+}
+
+# Religious League Formation & Membership Effects
+omni_lux_start_leagues_effect = {
+	if = {
+		limit = {
+			omni_lux_empire_active_trigger = yes
+			NOT = { has_global_variable = omni_lux_leagues_active }
+			NOT = { has_global_variable = omni_lux_leagues_resolved }
+			NOT = { has_global_variable = omni_lux_religious_peace }
+			any_country = { omni_lux_is_member_trigger = yes has_land = yes religion = helluvian }
+			any_country = { omni_lux_is_member_trigger = yes has_land = yes religion = werhenic_pantheon }
+		}
+		set_global_variable = { name = omni_lux_leagues_active value = 1 }
+		set_global_variable = { name = omni_lux_leagues_years value = 0 }
+
+		# Emperor leads the Helluvian League
+		global_var:omni_lux_emperor = {
+			set_variable = { name = omni_lux_in_helluvian_league value = 1 }
+		}
+
+		# Largest Werhenic Elector/member leads the Werhenic League
+		ordered_country = {
+			limit = {
+				omni_lux_is_member_trigger = yes
+				NOT = { government = luxterreich_emperor }
+				has_land = yes
+				is_subject = no
+				religion = werhenic_pantheon
+			}
+			order_by = num_of_cities
+			max = 1
+			check_range_bounds = no
+			set_variable = { name = omni_lux_werhenic_league_leader value = 1 }
+			set_variable = { name = omni_lux_in_werhenic_league value = 1 }
+			set_global_variable = { name = omni_lux_werhenic_leader value = this }
+		}
+
+		# Auto-align AI members by faith & opinion
+		every_country = {
+			limit = {
+				is_ai = yes
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+				is_subject = no
+				NOT = { government = luxterreich_emperor }
+				NOT = { has_variable = omni_lux_werhenic_league_leader }
+			}
+			if = {
+				limit = { religion = werhenic_pantheon }
+				set_variable = { name = omni_lux_in_werhenic_league value = 1 }
+			}
+			else_if = {
+				limit = { religion = helluvian }
+				if = {
+					limit = { opinion = { target = global_var:omni_lux_emperor value <= -50 } }
+					set_variable = { name = omni_lux_in_werhenic_league value = 1 }
+				}
+				else = {
+					set_variable = { name = omni_lux_in_helluvian_league value = 1 }
+				}
+			}
+		}
+
+		# Notify player members & neighbors
+		every_country = {
+			limit = {
+				is_ai = no
+				omni_lux_view_trigger = yes
+			}
+			trigger_event = { id = omni_lux_league.1 }
+		}
+	}
+}
+
+omni_lux_join_helluvian_league_effect = {
+	if = { limit = { has_variable = omni_lux_in_werhenic_league } remove_variable = omni_lux_in_werhenic_league }
+	set_variable = { name = omni_lux_in_helluvian_league value = 1 }
+}
+
+omni_lux_join_werhenic_league_effect = {
+	if = { limit = { has_variable = omni_lux_in_helluvian_league } remove_variable = omni_lux_in_helluvian_league }
+	set_variable = { name = omni_lux_in_werhenic_league value = 1 }
+}
+
+omni_lux_clear_league_vars_effect = {
+	every_country = {
+		if = { limit = { has_variable = omni_lux_in_helluvian_league } remove_variable = omni_lux_in_helluvian_league }
+		if = { limit = { has_variable = omni_lux_in_werhenic_league } remove_variable = omni_lux_in_werhenic_league }
+		if = { limit = { has_variable = omni_lux_werhenic_league_leader } remove_variable = omni_lux_werhenic_league_leader }
+	}
+	if = { limit = { has_global_variable = omni_lux_league_war_ongoing } remove_global_variable = omni_lux_league_war_ongoing }
+	set_global_variable = { name = omni_lux_leagues_resolved value = 1 }
+}
+
+omni_lux_proclaim_religious_peace_effect = {
+	set_global_variable = { name = omni_lux_religious_peace value = 1 }
+	omni_lux_clear_league_vars_effect = yes
+	omni_lux_change_ia_effect = { AMOUNT = 10 }
+	omni_lux_sync_all_reform_modifiers_effect = yes
+	omni_lux_update_all_ai_votes_effect = yes
+	every_country = {
+		limit = { is_ai = no omni_lux_view_trigger = yes }
+		trigger_event = { id = omni_lux_league.5 }
+	}
+}
+
+omni_lux_resolve_league_helluvian_effect = {
+	set_global_variable = { name = omni_lux_official_faith value = 1 }
+	omni_lux_clear_league_vars_effect = yes
+	omni_lux_change_ia_effect = { AMOUNT = 15 }
+	omni_lux_sync_all_reform_modifiers_effect = yes
+	omni_lux_update_all_ai_votes_effect = yes
+	every_country = {
+		limit = { is_ai = no omni_lux_view_trigger = yes }
+		trigger_event = { id = omni_lux_league.3 }
+	}
+}
+
+omni_lux_resolve_league_werhenic_effect = {
+	set_global_variable = { name = omni_lux_official_faith value = 2 }
+	# Crown the Werhenic League Leader as the new Emperor if alive
+	if = {
+		limit = {
+			has_global_variable = omni_lux_werhenic_leader
+			global_var:omni_lux_werhenic_leader = { has_land = yes }
+		}
+		if = {
+			limit = {
+				has_global_variable = omni_lux_emperor
+				global_var:omni_lux_emperor = {
+					has_land = yes
+					NOT = { this = global_var:omni_lux_werhenic_leader }
+				}
+			}
+			global_var:omni_lux_emperor = {
+				change_government = luxterreich_prince
+				omni_lux_sync_office_traits_effect = yes
+			}
+		}
+		global_var:omni_lux_werhenic_leader = {
+			change_government = luxterreich_emperor
+			omni_lux_sync_office_traits_effect = yes
+			switch_government_type_event_clearup_effect = yes
+			set_global_variable = { name = omni_lux_emperor value = this }
+		}
+	}
+	omni_lux_clear_league_vars_effect = yes
+	omni_lux_change_ia_effect = { AMOUNT = 15 }
+	omni_lux_refill_electors_effect = yes
+	omni_lux_sync_all_reform_modifiers_effect = yes
+	omni_lux_update_all_ai_votes_effect = yes
+	every_country = {
+		limit = { is_ai = no omni_lux_view_trigger = yes }
+		trigger_event = { id = omni_lux_league.4 }
+	}
+}
+
+# Centralizes the Empire: annexes all other imperial members and retires the HRE system.
+omni_lux_centralize_empire_effect = {
+	save_scope_as = centralizing_emperor
+	every_country = {
+		limit = {
+			NOT = { this = scope:centralizing_emperor }
+			omni_lux_is_member_trigger = yes
+			has_land = yes
+		}
+		every_owned_province = {
+			set_owned_by = scope:centralizing_emperor
+		}
+	}
+	omni_lux_clear_country_reform_modifiers_effect = yes
+	omni_lux_clear_league_vars_effect = yes
+	add_country_modifier = {
+		name = omni_lux_centralized_empire_mod
+		duration = -1
+	}
+	set_global_variable = {
+		name = omni_lux_reform_level
+		value = 6
+	}
+	change_government = imperium
+	omni_lux_sync_office_traits_effect = yes
+	set_global_variable = {
+		name = omni_lux_centralized
+		value = 1
+	}
+	trigger_event = { id = omni_luxterreich.7 }
+}
+
+# Populates lightweight UI lists and counters on root (player) when opening/refreshing the medallion.
+omni_lux_refresh_ui_effect = {
+	if = {
+		limit = { omni_lux_empire_active_trigger = yes }
+		omni_lux_refill_electors_effect = yes
+		omni_lux_update_all_ai_votes_effect = yes
+
+		# Clear previous UI lists
+		clear_variable_list = omni_lux_electors
+		clear_variable_list = omni_lux_vacant_seats
+		clear_variable_list = omni_lux_candidates
+		clear_variable_list = omni_lux_fc_candidates
+		clear_variable_list = omni_lux_members
+
+		# Store Emperor reference
+		set_variable = {
+			name = omni_lux_emperor_ref
+			value = global_var:omni_lux_emperor
+		}
+
+		# Populate Elector list (sorted by size, max 7)
+		ordered_country = {
+			limit = {
+				government = luxterreich_elector
+				has_land = yes
+			}
+			order_by = num_of_cities
+			max = 7
+			check_range_bounds = no
+			root = {
+				add_to_variable_list = {
+					name = omni_lux_electors
+					target = prev
+				}
+			}
+		}
+
+		# Populate full member list for top-right hover tooltip (sorted by size)
+		ordered_country = {
+			limit = {
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+			}
+			order_by = num_of_cities
+			max = 150
+			check_range_bounds = no
+			root = {
+				add_to_variable_list = {
+					name = omni_lux_members
+					target = prev
+				}
+			}
+		}
+
+		# Populate Free City charter candidates (willing 1-2 territory independent Princes with >= 25 opinion)
+		ordered_country = {
+			limit = {
+				government = luxterreich_prince
+				has_land = yes
+				is_subject = no
+				war = no
+				num_of_cities <= 2
+				opinion = { target = root value >= 25 }
+			}
+			order_by = num_of_cities
+			max = 20
+			check_range_bounds = no
+			root = {
+				add_to_variable_list = {
+					name = omni_lux_fc_candidates
+					target = prev
+				}
+			}
+		}
+
+		# Populate candidate list for Vote Picker & determine leading heir
+		ordered_country = {
+			limit = {
+				omni_lux_eligible_candidate_trigger = yes
+			}
+			order_by = omni_lux_candidate_election_score
+			max = 25
+			check_range_bounds = no
+			root = {
+				add_to_variable_list = {
+					name = omni_lux_candidates
+					target = prev
+				}
+			}
+		}
+
+		ordered_country = {
+			limit = {
+				omni_lux_eligible_candidate_trigger = yes
+			}
+			order_by = omni_lux_candidate_election_score
+			max = 1
+			check_range_bounds = no
+			root = {
+				set_variable = {
+					name = omni_lux_heir_ref
+					value = prev
+				}
+			}
+		}
+
+		# Cache summary counts for GUI display
+		set_variable = { name = omni_lux_member_count value = 0 }
+		set_variable = { name = omni_lux_elector_count value = 0 }
+		set_variable = { name = omni_lux_prince_count value = 0 }
+		set_variable = { name = omni_lux_free_city_count value = 0 }
+		set_variable = { name = omni_lux_happy_elector_count value = 0 }
+
+		every_country = {
+			limit = {
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+			}
+			root = { change_variable = { name = omni_lux_member_count add = 1 } }
+			if = {
+				limit = { government = luxterreich_elector }
+				root = { change_variable = { name = omni_lux_elector_count add = 1 } }
+				if = {
+					limit = {
+						opinion = { target = global_var:omni_lux_emperor value >= 100 }
+					}
+					root = { change_variable = { name = omni_lux_happy_elector_count add = 1 } }
+				}
+			}
+			else_if = {
+				limit = { government = luxterreich_prince }
+				root = { change_variable = { name = omni_lux_prince_count add = 1 } }
+			}
+			else_if = {
+				limit = { government = luxterreich_free_city }
+				root = { change_variable = { name = omni_lux_free_city_count add = 1 } }
+			}
+		}
+		# UI-only placeholders: vacancies never enter the country or voting lists.
+		if = {
+			limit = { var:omni_lux_elector_count < 1 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_1 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 2 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_2 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 3 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_3 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 4 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_4 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 5 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_5 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 6 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_6 }
+		}
+		if = {
+			limit = { var:omni_lux_elector_count < 7 }
+			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_7 }
+		}
+		if = {
+			limit = { always = no omni_lux_gui_var_sink_trigger = yes }
+		}
+	}
+}

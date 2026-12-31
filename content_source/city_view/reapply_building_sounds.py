@@ -1,5 +1,8 @@
 """Gives every building in the city view its own click sound, and puts the sounds back after build.py runs.
 
+NOTE: build.py is retired and deleted, and the city view is now edited by hand. Do not restore build.py from git
+history and run it: it would erase the buttons and events added since. This script is still safe to run.
+
 build.py rewrites gui/omni_city_view.gui from scratch, which puts the plain button click back on
 every building. Run this right after build.py (before or after reapply_court_rolls.py):
 
