@@ -165,6 +165,14 @@ omni_grant_next_school_tier = {
 	else_if = { limit = { has_variable = omni_studying_druid_var }        omni_advance_school_tier = { SCHOOL = druid        FAMILY = amten } }
 	else_if = { limit = { has_variable = omni_studying_necromancer_var }  omni_advance_school_tier = { SCHOOL = necromancer  FAMILY = melodian } }
 	else_if = { limit = { has_variable = omni_studying_warlock_var }      omni_advance_school_tier = { SCHOOL = warlock      FAMILY = melodian } }
+	if = {
+		limit = { has_variable = omni_school_just_mastered }
+		remove_variable = omni_school_just_mastered
+		# A single mastered school is not Archmage rank. The central prestige
+		# ladder grants that trait only after any two schools are mastered.
+		omni_check_magic_prestige = yes
+		omni_finish_magic_mastery_course = yes
+	}
 }
 
 # Character scope. A first qualification grants Mage. Returning students
@@ -215,10 +223,8 @@ omni_advance_school_tier = {
 		set_variable = $SCHOOL$_mastered_var
 		# Mastery awards two points and starts the longer cooldown.
 		omni_sb_grant_spell_points = { FAMILY = $FAMILY$ AMOUNT = 2 }
-		# A single mastered school is not Archmage rank. The central prestige
-		# ladder grants that trait only after any two schools are mastered.
-		omni_check_magic_prestige = yes
-		omni_finish_magic_mastery_course = yes
+		# omni_grant_next_school_tier finishes the course, once for all eight schools.
+		set_variable = omni_school_just_mastered
 	}
 	else = {
 		# A legacy or already-capped course has nothing left to teach. Clean it up

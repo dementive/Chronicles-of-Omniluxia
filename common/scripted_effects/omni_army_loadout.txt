@@ -174,32 +174,59 @@ omni_army_buy_fixed = {
 }
 
 # COUNTRY scope. var:omni_gen_fx_item = the item being equipped. Picks the slot.
+# LOAD TIME: the layer tables are looked up once here, not once per slot.
 omni_army_equip_current = {
 	if = {
 		limit = { is_target_in_global_variable_list = { name = item_weapon target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_army_slot_weapon }
+		set_variable = { name = omni_gen_fx_slot value = 1 }
+		if = { limit = { has_variable = omni_army_slot_weapon } set_variable = { name = omni_gen_fx_old value = var:omni_army_slot_weapon } }
 	}
 	else_if = {
 		limit = { is_target_in_global_variable_list = { name = item_weapon_ranged target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_army_slot_ranged }
+		set_variable = { name = omni_gen_fx_slot value = 2 }
+		if = { limit = { has_variable = omni_army_slot_ranged } set_variable = { name = omni_gen_fx_old value = var:omni_army_slot_ranged } }
 	}
 	else_if = {
 		limit = { is_target_in_global_variable_list = { name = item_armour target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_army_slot_armour }
+		set_variable = { name = omni_gen_fx_slot value = 3 }
+		if = { limit = { has_variable = omni_army_slot_armour } set_variable = { name = omni_gen_fx_old value = var:omni_army_slot_armour } }
 	}
 	else_if = {
 		limit = { is_target_in_global_variable_list = { name = item_shield target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_army_slot_shield }
+		set_variable = { name = omni_gen_fx_slot value = 4 }
+		if = { limit = { has_variable = omni_army_slot_shield } set_variable = { name = omni_gen_fx_old value = var:omni_army_slot_shield } }
 	}
 	# Emblems and trinkets have a slot too. They used to be applied without one, so
 	# each AI purchase added another permanent modifier that nothing could remove.
 	else_if = {
 		limit = { is_target_in_global_variable_list = { name = item_emblem target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_personal_slot_emblem }
+		set_variable = { name = omni_gen_fx_slot value = 5 }
+		if = { limit = { has_variable = omni_personal_slot_emblem } set_variable = { name = omni_gen_fx_old value = var:omni_personal_slot_emblem } }
 	}
 	else_if = {
 		limit = { is_target_in_global_variable_list = { name = item_trinket target = var:omni_gen_fx_item } }
-		omni_army_replace_slot = { SLOTVAR = omni_personal_slot_trinket }
+		set_variable = { name = omni_gen_fx_slot value = 6 }
+		if = { limit = { has_variable = omni_personal_slot_trinket } set_variable = { name = omni_gen_fx_old value = var:omni_personal_slot_trinket } }
+	}
+	if = {
+		limit = { has_variable = omni_gen_fx_slot }
+		if = {
+			limit = { has_variable = omni_gen_fx_old }
+			set_variable = { name = omni_gen_fx_new value = var:omni_gen_fx_item }
+			set_variable = { name = omni_gen_fx_item value = var:omni_gen_fx_old }
+			omni_remove_army_item_layers = yes
+			set_variable = { name = omni_gen_fx_item value = var:omni_gen_fx_new }
+			remove_variable = omni_gen_fx_new
+			remove_variable = omni_gen_fx_old
+		}
+		omni_apply_army_item_layers = yes
+		if = { limit = { var:omni_gen_fx_slot = 1 } set_variable = { name = omni_army_slot_weapon value = var:omni_gen_fx_item } }
+		else_if = { limit = { var:omni_gen_fx_slot = 2 } set_variable = { name = omni_army_slot_ranged value = var:omni_gen_fx_item } }
+		else_if = { limit = { var:omni_gen_fx_slot = 3 } set_variable = { name = omni_army_slot_armour value = var:omni_gen_fx_item } }
+		else_if = { limit = { var:omni_gen_fx_slot = 4 } set_variable = { name = omni_army_slot_shield value = var:omni_gen_fx_item } }
+		else_if = { limit = { var:omni_gen_fx_slot = 5 } set_variable = { name = omni_personal_slot_emblem value = var:omni_gen_fx_item } }
+		else_if = { limit = { var:omni_gen_fx_slot = 6 } set_variable = { name = omni_personal_slot_trinket value = var:omni_gen_fx_item } }
+		remove_variable = omni_gen_fx_slot
 	}
 }
 

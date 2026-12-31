@@ -124,12 +124,13 @@ def render_tracks(available: set[str]) -> str:
             continue
         venue = role != "world"
         credit = "Omniluxia team recording" if key in OWN_TRACKS else "CC BY 4.0. See music/ATTRIBUTION.md"
+        mood_line = "" if venue else "\tmood = yes\n"
         lines.append(
             f"\n# {title} by {artist}; {credit}.\n"
             f"omni_{stem} = {{\n"
             f'\tmusic = "file:/music/{stem}.ogg"\n'
             f"\tweight = {0 if venue else 25}\n"
-            "\tmood = yes\n"
+            f"{mood_line}"
             f"\tcan_be_interrupted = {'no' if venue else 'yes'}\n"
             "}\n"
         )
