@@ -1,0 +1,159 @@
+﻿# Helpers for District Disasters (Great Fire & Earthquake, events/omni_natural_disasters.txt 19-22).
+# Kept strictly lazy and player-only for district charting & scar variables; AI realms only take
+# the building/pop hit and modifier so there is zero performance impact.
+
+# Country scope. Ensures scope:omni_dist_site has permanent district names (only for player).
+omni_disaster_ensure_districts = {
+	if = {
+		limit = {
+			is_ai = no
+			exists = scope:omni_dist_site
+			NOT = { scope:omni_dist_site = { has_variable = omni_dist_charted } }
+		}
+		set_variable = { name = omni_city_view_district_side value = 0 }
+		save_temporary_scope_as = omni_dist_viewer
+		scope:omni_dist_site = { omni_city_districts_init = yes }
+		remove_variable = omni_city_view_district_side
+	}
+}
+
+# Country scope. Copies the name id of slot $SLOT_VAR$ from scope:omni_dist_site into $OUT_VAR$ on country.
+omni_disaster_load_dist_name = {
+	if = {
+		limit = { is_ai = no exists = scope:omni_dist_site scope:omni_dist_site = { has_variable = omni_dist_charted } }
+		scope:omni_dist_site = { save_temporary_scope_as = omni_dd_prov }
+		if = { limit = { var:$SLOT_VAR$ = 1 } set_variable = { name = $OUT_VAR$ value = scope:omni_dd_prov.var:omni_dist_1 } }
+		else_if = { limit = { var:$SLOT_VAR$ = 2 } set_variable = { name = $OUT_VAR$ value = scope:omni_dd_prov.var:omni_dist_2 } }
+		else_if = { limit = { var:$SLOT_VAR$ = 3 } set_variable = { name = $OUT_VAR$ value = scope:omni_dd_prov.var:omni_dist_3 } }
+		else_if = { limit = { var:$SLOT_VAR$ = 4 } set_variable = { name = $OUT_VAR$ value = scope:omni_dd_prov.var:omni_dist_4 } }
+		else_if = { limit = { var:$SLOT_VAR$ = 5 } set_variable = { name = $OUT_VAR$ value = scope:omni_dd_prov.var:omni_dist_5 } }
+	}
+}
+
+# Country scope. Sets a self-expiring district scar (SCAR: 1 = burned, 2 = quaked) for 5 years
+# on scope:omni_dist_site using country var:$SLOT_VAR$.
+omni_disaster_mark_scar = {
+	if = {
+		limit = { is_ai = no exists = scope:omni_dist_site }
+		if = { limit = { var:$SLOT_VAR$ = 1 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_1 value = $SCAR$ days = 1825 } } }
+		else_if = { limit = { var:$SLOT_VAR$ = 2 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_2 value = $SCAR$ days = 1825 } } }
+		else_if = { limit = { var:$SLOT_VAR$ = 3 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_3 value = $SCAR$ days = 1825 } } }
+		else_if = { limit = { var:$SLOT_VAR$ = 4 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_4 value = $SCAR$ days = 1825 } } }
+		else_if = { limit = { var:$SLOT_VAR$ = 5 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_5 value = $SCAR$ days = 1825 } } }
+	}
+}
+
+# Country scope. Destroys at most 1 building level on scope:omni_dist_site belonging to var:$SLOT_VAR$'s archetype.
+omni_disaster_hit_slot_building = {
+	if = {
+		limit = { var:$SLOT_VAR$ = 1 }
+		scope:omni_dist_site = {
+			random_list = {
+				1 = { trigger = { has_building = palace_building } remove_building_level = palace_building }
+				1 = { trigger = { has_building = forum_building } remove_building_level = forum_building }
+				1 = { trigger = { has_building = court_building } remove_building_level = court_building }
+				1 = { trigger = { has_building = town_hall_building } remove_building_level = town_hall_building }
+				1 = {}
+			}
+		}
+	}
+	else_if = {
+		limit = { var:$SLOT_VAR$ = 2 }
+		scope:omni_dist_site = {
+			random_list = {
+				1 = { trigger = { has_building = temple_building } remove_building_level = temple_building }
+				1 = { trigger = { has_building = library_building } remove_building_level = library_building }
+				1 = { trigger = { has_building = academy_building } remove_building_level = academy_building }
+				1 = { trigger = { has_building = magic_academy_building } remove_building_level = magic_academy_building }
+				1 = { trigger = { has_building = mage_tower_building } remove_building_level = mage_tower_building }
+				1 = {}
+			}
+		}
+	}
+	else_if = {
+		limit = { var:$SLOT_VAR$ = 3 }
+		scope:omni_dist_site = {
+			random_list = {
+				1 = { trigger = { has_building = commerce_building } remove_building_level = commerce_building }
+				1 = { trigger = { has_building = port_building } remove_building_level = port_building }
+				1 = { trigger = { has_building = adventurer_guild_building } remove_building_level = adventurer_guild_building }
+				1 = { trigger = { has_building = foundry_building } remove_building_level = foundry_building }
+				1 = { trigger = { has_building = population_building } remove_building_level = population_building }
+				1 = { trigger = { has_building = workshop_building } remove_building_level = workshop_building }
+				1 = {}
+			}
+		}
+	}
+	else_if = {
+		limit = { var:$SLOT_VAR$ = 4 }
+		scope:omni_dist_site = {
+			random_list = {
+				1 = { trigger = { has_building = circus_building } remove_building_level = circus_building }
+				1 = { trigger = { has_building = theathre_building } remove_building_level = theathre_building }
+				1 = { trigger = { has_building = brewery_building } remove_building_level = brewery_building }
+				1 = { trigger = { has_building = public_works_building } remove_building_level = public_works_building }
+				1 = {}
+			}
+		}
+	}
+	else_if = {
+		limit = { var:$SLOT_VAR$ = 5 }
+		scope:omni_dist_site = {
+			random_list = {
+				1 = { trigger = { has_building = fortress_building } remove_building_level = fortress_building }
+				1 = { trigger = { has_building = military_building } remove_building_level = military_building }
+				1 = { trigger = { has_building = fortress_ramparts_building } remove_building_level = fortress_ramparts_building }
+				1 = {}
+			}
+		}
+	}
+}
+
+# Country scope. Applies the 2-year fire modifier matching var:$SLOT_VAR$ on scope:omni_dist_site.
+omni_disaster_apply_fire_mod = {
+	if = { limit = { var:$SLOT_VAR$ = 1 } scope:omni_dist_site = { add_province_modifier = { name = omni_fire_dist_1 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 2 } scope:omni_dist_site = { add_province_modifier = { name = omni_fire_dist_2 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 3 } scope:omni_dist_site = { add_province_modifier = { name = omni_fire_dist_3 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 4 } scope:omni_dist_site = { add_province_modifier = { name = omni_fire_dist_4 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 5 } scope:omni_dist_site = { add_province_modifier = { name = omni_fire_dist_5 duration = 730 } } }
+}
+
+# Country scope. Applies the 2-year earthquake modifier matching var:$SLOT_VAR$ on scope:omni_dist_site.
+omni_disaster_apply_quake_mod = {
+	if = { limit = { var:$SLOT_VAR$ = 1 } scope:omni_dist_site = { add_province_modifier = { name = omni_quake_dist_1 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 2 } scope:omni_dist_site = { add_province_modifier = { name = omni_quake_dist_2 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 3 } scope:omni_dist_site = { add_province_modifier = { name = omni_quake_dist_3 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 4 } scope:omni_dist_site = { add_province_modifier = { name = omni_quake_dist_4 duration = 730 } } }
+	else_if = { limit = { var:$SLOT_VAR$ = 5 } scope:omni_dist_site = { add_province_modifier = { name = omni_quake_dist_5 duration = 730 } } }
+}
+
+# Country scope. Picks a living resident of scope:omni_dist_site (fallback: governor) into scope:omni_dist_resident.
+omni_disaster_pick_resident = {
+	if = {
+		limit = {
+			is_ai = no
+			exists = scope:omni_dist_site
+			any_character = {
+				is_alive = yes
+				prisoner = no
+				is_ruler = no
+				has_variable = omni_residence
+				var:omni_residence = scope:omni_dist_site
+			}
+		}
+		random_character = {
+			limit = {
+				is_alive = yes
+				prisoner = no
+				is_ruler = no
+				has_variable = omni_residence
+				var:omni_residence = scope:omni_dist_site
+			}
+			save_scope_as = omni_dist_resident
+		}
+	}
+	else_if = {
+		limit = { exists = scope:omni_dist_site scope:omni_dist_site = { exists = governor } }
+		scope:omni_dist_site.governor = { save_scope_as = omni_dist_resident }
+	}
+}

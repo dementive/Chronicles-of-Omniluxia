@@ -1880,3 +1880,363 @@ omni_disaster.18 = {
 		name = "omni_disaster.18.a"
 	}
 }
+
+### Great Fire (district-targeted)
+omni_disaster.19 = {
+	type = country_event
+	title = omni_disaster.19.t
+	desc = omni_disaster.19.desc
+	picture = natural_disaster
+
+	left_portrait = current_ruler
+	right_portrait = scope:omni_dist_resident
+	goto_location = scope:omni_dist_site
+
+	trigger = {
+		any_owned_province = {
+			has_city_status = yes
+			total_population >= 6
+		}
+		NOT = { has_variable = omni_fire_cooldown }
+	}
+
+	immediate = {
+		random_owned_province = {
+			limit = {
+				has_city_status = yes
+				total_population >= 6
+			}
+			save_scope_as = omni_dist_site
+		}
+		omni_disaster_ensure_districts = yes
+		omni_disaster_pick_resident = yes
+		random_list = {
+			5  = { set_variable = { name = omni_disaster_dist_slot value = 1 } }
+			15 = { set_variable = { name = omni_disaster_dist_slot value = 2 } }
+			35 = { set_variable = { name = omni_disaster_dist_slot value = 3 } }
+			35 = { set_variable = { name = omni_disaster_dist_slot value = 4 } }
+			10 = { set_variable = { name = omni_disaster_dist_slot value = 5 } }
+		}
+		omni_disaster_load_dist_name = { SLOT_VAR = omni_disaster_dist_slot OUT_VAR = omni_disaster_dist_id }
+		omni_disaster_mark_scar = { SLOT_VAR = omni_disaster_dist_slot SCAR = 1 }
+		scope:omni_dist_site = {
+			omni_city_remember_fire = yes
+			set_variable = { name = omni_city_burning value = 1 days = 90 }
+			ordered_pops_in_province = {
+				order_by = pop_hapiness
+				max = {
+					value = total_population
+					multiply = 0.1
+					min = 1
+				}
+				kill_pop = yes
+			}
+		}
+		omni_disaster_apply_fire_mod = { SLOT_VAR = omni_disaster_dist_slot }
+		custom_tooltip = omni_disaster_district_building_tt
+		hidden_effect = {
+			omni_disaster_hit_slot_building = { SLOT_VAR = omni_disaster_dist_slot }
+		}
+	}
+
+	option = { # bucket brigades and relief
+		name = omni_disaster.19.a
+		current_ruler = { add_popularity = 5 }
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 5
+			floor = yes
+			max = -50
+			min = -200
+		}
+		if = {
+			limit = { exists = scope:omni_dist_resident scope:omni_dist_resident = { is_alive = yes is_ruler = no } }
+			scope:omni_dist_resident = { add_loyalty = omni_cr_loyalty_gain_med }
+		}
+		custom_tooltip = omni_disaster_fire_contained_tt
+	}
+
+	option = { # call in the mages (arcane district hook)
+		name = omni_disaster.19.b
+		trigger = {
+			scope:omni_dist_site = {
+				OR = {
+					has_building = mage_tower_building
+					has_building = magic_academy_building
+				}
+			}
+		}
+		add_treasury = -30
+		random_list = {
+			70 = {
+				current_ruler = { add_popularity = 8 }
+				custom_tooltip = omni_disaster_fire_mage_saved_tt
+			}
+			30 = {
+				custom_tooltip = omni_disaster_fire_mage_flare_tt
+				hidden_effect = {
+					set_variable = { name = omni_disaster_dist_slot value = 2 }
+					trigger_event = { id = omni_disaster.20 days = { 2 5 } }
+				}
+			}
+		}
+	}
+
+	option = { # let it burn / pull down firebreaks
+		name = omni_disaster.19.c
+		if = {
+			limit = { exists = scope:omni_dist_resident scope:omni_dist_resident = { is_alive = yes is_ruler = no } }
+			scope:omni_dist_resident = { add_loyalty = omni_cr_loyalty_loss_med }
+		}
+		custom_tooltip = omni_disaster_spread_chance_tt
+		hidden_effect = {
+			random = {
+				chance = 60
+				trigger_event = { id = omni_disaster.20 days = { 3 8 } }
+			}
+		}
+	}
+
+	after = {
+		set_variable = {
+			name = omni_fire_cooldown
+			days = 5475 # 15 yrs
+		}
+	}
+}
+
+omni_disaster.20 = { # fire spreads to a second district
+	type = country_event
+	title = omni_disaster.20.t
+	desc = omni_disaster.20.desc
+	picture = natural_disaster
+
+	left_portrait = current_ruler
+	right_portrait = scope:omni_dist_resident
+	goto_location = scope:omni_dist_site
+
+	trigger = {
+		exists = scope:omni_dist_site
+		scope:omni_dist_site = {
+			exists = owner
+			owner = root
+		}
+	}
+
+	immediate = {
+		random_list = {
+			10 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 1 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 1 } }
+			20 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 2 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 2 } }
+			30 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 3 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 3 } }
+			25 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 4 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 4 } }
+			15 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 5 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 5 } }
+		}
+		omni_disaster_load_dist_name = { SLOT_VAR = omni_disaster_dist_slot_2 OUT_VAR = omni_disaster_dist_id_2 }
+		omni_disaster_mark_scar = { SLOT_VAR = omni_disaster_dist_slot_2 SCAR = 1 }
+		omni_disaster_apply_fire_mod = { SLOT_VAR = omni_disaster_dist_slot_2 }
+		scope:omni_dist_site = {
+			set_variable = { name = omni_city_burning value = 1 days = 90 }
+			ordered_pops_in_province = {
+				order_by = pop_hapiness
+				max = {
+					value = total_population
+					multiply = 0.08
+					min = 1
+				}
+				kill_pop = yes
+			}
+		}
+		custom_tooltip = omni_disaster_district_building_tt
+		hidden_effect = {
+			omni_disaster_hit_slot_building = { SLOT_VAR = omni_disaster_dist_slot_2 }
+		}
+	}
+
+	option = { # compensate the burned-out quarter
+		name = omni_disaster.20.a
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 3
+			floor = yes
+			max = -25
+			min = -100
+		}
+		current_ruler = { add_popularity = 5 }
+	}
+
+	option = { # blame the quarter's locals (extra bite on minority/lower quarter)
+		name = omni_disaster.20.b
+		trigger = {
+			has_variable = omni_disaster_dist_slot_2
+			var:omni_disaster_dist_slot_2 = 4
+		}
+		add_tyranny = 3
+		current_ruler = { add_popularity = 5 }
+	}
+
+	option = { # accept the loss
+		name = omni_disaster.20.c
+	}
+}
+
+### Earthquake (district-targeted + aftershock)
+omni_disaster.21 = {
+	type = country_event
+	title = omni_disaster.21.t
+	desc = omni_disaster.21.desc
+	picture = natural_disaster
+
+	left_portrait = current_ruler
+	right_portrait = scope:omni_dist_resident
+	goto_location = scope:omni_dist_site
+
+	trigger = {
+		any_owned_province = {
+			has_city_status = yes
+			total_population >= 6
+		}
+		NOT = { has_variable = omni_quake_cooldown }
+	}
+
+	immediate = {
+		random_owned_province = {
+			limit = {
+				has_city_status = yes
+				total_population >= 6
+			}
+			save_scope_as = omni_dist_site
+		}
+		omni_disaster_ensure_districts = yes
+		omni_disaster_pick_resident = yes
+		random_list = {
+			30 = { set_variable = { name = omni_disaster_dist_slot value = 1 } }
+			20 = { set_variable = { name = omni_disaster_dist_slot value = 2 } }
+			12 = { set_variable = { name = omni_disaster_dist_slot value = 3 } }
+			8  = { set_variable = { name = omni_disaster_dist_slot value = 4 } }
+			30 = { set_variable = { name = omni_disaster_dist_slot value = 5 } }
+		}
+		omni_disaster_load_dist_name = { SLOT_VAR = omni_disaster_dist_slot OUT_VAR = omni_disaster_dist_id }
+		omni_disaster_mark_scar = { SLOT_VAR = omni_disaster_dist_slot SCAR = 2 }
+		scope:omni_dist_site = {
+			omni_city_remember_standing = yes
+			ordered_pops_in_province = {
+				order_by = pop_hapiness
+				max = {
+					value = total_population
+					multiply = 0.1
+					min = 1
+				}
+				kill_pop = yes
+			}
+		}
+		omni_disaster_apply_quake_mod = { SLOT_VAR = omni_disaster_dist_slot }
+		custom_tooltip = omni_disaster_district_building_tt
+		hidden_effect = {
+			omni_disaster_hit_slot_building = { SLOT_VAR = omni_disaster_dist_slot }
+		}
+	}
+
+	option = { # shore up cracked masonry before aftershocks
+		name = omni_disaster.21.a
+		current_ruler = { add_popularity = 5 }
+		add_treasury = {
+			subtract = has_monthly_income
+			multiply = 6
+			floor = yes
+			max = -60
+			min = -220
+		}
+		set_variable = { name = omni_quake_shored_up value = 1 days = 45 }
+		trigger_event = { id = omni_disaster.22 days = { 12 24 } }
+	}
+
+	option = { # gamble that the tremors are over
+		name = omni_disaster.21.b
+		custom_tooltip = omni_disaster_aftershock_chance_tt
+		hidden_effect = {
+			random = {
+				chance = 65
+				trigger_event = { id = omni_disaster.22 days = { 12 24 } }
+			}
+		}
+	}
+
+	after = {
+		set_variable = {
+			name = omni_quake_cooldown
+			days = 7300 # 20 yrs
+		}
+	}
+}
+
+omni_disaster.22 = { # aftershock
+	type = country_event
+	title = omni_disaster.22.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_quake_shored_up }
+				desc = omni_disaster.22.desc_safe
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_disaster.22.desc_hit
+			}
+		}
+	}
+	picture = natural_disaster
+
+	left_portrait = current_ruler
+	right_portrait = scope:omni_dist_resident
+	goto_location = scope:omni_dist_site
+
+	trigger = {
+		exists = scope:omni_dist_site
+		scope:omni_dist_site = {
+			exists = owner
+			owner = root
+		}
+	}
+
+	immediate = {
+		if = {
+			limit = { NOT = { has_variable = omni_quake_shored_up } }
+			random_list = {
+				25 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 1 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 1 } }
+				20 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 2 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 2 } }
+				15 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 3 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 3 } }
+				15 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 4 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 4 } }
+				25 = { trigger = { NOT = { AND = { has_variable = omni_disaster_dist_slot var:omni_disaster_dist_slot = 5 } } } set_variable = { name = omni_disaster_dist_slot_2 value = 5 } }
+			}
+			omni_disaster_load_dist_name = { SLOT_VAR = omni_disaster_dist_slot_2 OUT_VAR = omni_disaster_dist_id_2 }
+			omni_disaster_mark_scar = { SLOT_VAR = omni_disaster_dist_slot_2 SCAR = 2 }
+			omni_disaster_apply_quake_mod = { SLOT_VAR = omni_disaster_dist_slot_2 }
+			scope:omni_dist_site = {
+				ordered_pops_in_province = {
+					order_by = pop_hapiness
+					max = {
+						value = total_population
+						multiply = 0.06
+						min = 1
+					}
+					kill_pop = yes
+				}
+			}
+			custom_tooltip = omni_disaster_district_building_tt
+			hidden_effect = {
+				omni_disaster_hit_slot_building = { SLOT_VAR = omni_disaster_dist_slot_2 }
+			}
+		}
+	}
+
+	option = {
+		name = omni_disaster.22.a
+		trigger = { has_variable = omni_quake_shored_up }
+		remove_variable = omni_quake_shored_up
+	}
+
+	option = {
+		name = omni_disaster.22.b
+		trigger = { NOT = { has_variable = omni_quake_shored_up } }
+	}
+}

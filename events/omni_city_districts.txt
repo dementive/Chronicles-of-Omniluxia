@@ -1,0 +1,335 @@
+﻿namespace = omni_city_districts
+
+# Synchronous hidden country event: updates omni_city_view_district_id for the focused building card.
+# Invoked via trigger_event so omni_city_districts_set_focus (and omni_city_districts_find_slot)
+# is parsed once instead of being macro-expanded at thousands of call sites on game load.
+omni_city_districts.1 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		omni_city_districts_set_focus = yes
+	}
+}
+
+# Synchronous hidden country event: shared, zero-macro-bloat district hook for ANY event chain.
+# Caller (player country) sets:
+#   scope:omni_dist_site    = target province
+#   var:omni_dist_req_slot  = 1..5 (slot to load/mark; defaults to 1 if unset; 99 = mark all 5 slots)
+#   var:omni_dist_req_state = optional state code to stamp on omni_dist_scar_1..5:
+#                             1=burned, 2=quaked, 3=sacked, 4=quarantined, 5=festival, 6=famed, 7=arcane
+#   var:omni_dist_req_short = optional flag (any value) to use 365 days instead of 1825 days.
+# Output:
+#   var:omni_disaster_dist_id = district name ID for [Player.Custom('omni_disaster_dist_name')]
+omni_city_districts.2 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = {
+			limit = {
+				is_ai = no
+				exists = scope:omni_dist_site
+			}
+			# 1. Lazily chart the city's 5 permanent districts if not yet charted.
+			if = {
+				limit = { NOT = { scope:omni_dist_site = { has_variable = omni_dist_charted } } }
+				set_variable = { name = omni_city_view_district_side value = 0 }
+				save_temporary_scope_as = omni_dist_viewer
+				scope:omni_dist_site = { omni_city_districts_init = yes }
+				remove_variable = omni_city_view_district_side
+			}
+
+			# 2. Load the requested slot's district name ID into omni_disaster_dist_id.
+			scope:omni_dist_site = { save_temporary_scope_as = omni_dd_prov }
+			if = {
+				limit = { has_variable = omni_dist_req_slot }
+				if = { limit = { var:omni_dist_req_slot = 1 } set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_1 } }
+				else_if = { limit = { var:omni_dist_req_slot = 2 } set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_2 } }
+				else_if = { limit = { var:omni_dist_req_slot = 3 } set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_3 } }
+				else_if = { limit = { var:omni_dist_req_slot = 4 } set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_4 } }
+				else_if = { limit = { var:omni_dist_req_slot = 5 } set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_5 } }
+				else = { set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_1 } }
+			}
+			else = {
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_dd_prov.var:omni_dist_1 }
+			}
+
+			# 3. Optionally stamp a self-expiring district state/scar.
+			if = {
+				limit = { has_variable = omni_dist_req_state }
+				if = {
+					limit = { has_variable = omni_dist_req_short }
+					if = {
+						limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 99 }
+						scope:omni_dist_site = {
+							set_variable = { name = omni_dist_scar_1 value = root.var:omni_dist_req_state days = 365 }
+							set_variable = { name = omni_dist_scar_2 value = root.var:omni_dist_req_state days = 365 }
+							set_variable = { name = omni_dist_scar_3 value = root.var:omni_dist_req_state days = 365 }
+							set_variable = { name = omni_dist_scar_4 value = root.var:omni_dist_req_state days = 365 }
+							set_variable = { name = omni_dist_scar_5 value = root.var:omni_dist_req_state days = 365 }
+						}
+					}
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 1 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_1 value = root.var:omni_dist_req_state days = 365 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 2 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_2 value = root.var:omni_dist_req_state days = 365 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 3 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_3 value = root.var:omni_dist_req_state days = 365 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 4 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_4 value = root.var:omni_dist_req_state days = 365 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 5 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_5 value = root.var:omni_dist_req_state days = 365 } } }
+				}
+				else = {
+					if = {
+						limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 99 }
+						scope:omni_dist_site = {
+							set_variable = { name = omni_dist_scar_1 value = root.var:omni_dist_req_state days = 1825 }
+							set_variable = { name = omni_dist_scar_2 value = root.var:omni_dist_req_state days = 1825 }
+							set_variable = { name = omni_dist_scar_3 value = root.var:omni_dist_req_state days = 1825 }
+							set_variable = { name = omni_dist_scar_4 value = root.var:omni_dist_req_state days = 1825 }
+							set_variable = { name = omni_dist_scar_5 value = root.var:omni_dist_req_state days = 1825 }
+						}
+					}
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 1 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_1 value = root.var:omni_dist_req_state days = 1825 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 2 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_2 value = root.var:omni_dist_req_state days = 1825 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 3 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_3 value = root.var:omni_dist_req_state days = 1825 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 4 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_4 value = root.var:omni_dist_req_state days = 1825 } } }
+					else_if = { limit = { has_variable = omni_dist_req_slot var:omni_dist_req_slot = 5 } scope:omni_dist_site = { set_variable = { name = omni_dist_scar_5 value = root.var:omni_dist_req_state days = 1825 } } }
+				}
+			}
+		}
+		if = { limit = { has_variable = omni_dist_req_slot } remove_variable = omni_dist_req_slot }
+		if = { limit = { has_variable = omni_dist_req_state } remove_variable = omni_dist_req_state }
+		if = { limit = { has_variable = omni_dist_req_short } remove_variable = omni_dist_req_short }
+	}
+}
+
+# Synchronous hidden country event: finds a player-owned city with a negative district scar (1,2,3,4,7)
+# for the Adventurer's Guild District Relief contract. Only runs when opening adventure.2.
+omni_city_districts.3 = {
+	type = country_event
+	hidden = yes
+
+	immediate = {
+		if = { limit = { has_variable = omni_adv_scar_slot } remove_variable = omni_adv_scar_slot }
+		if = { limit = { has_variable = omni_adv_scar_kind } remove_variable = omni_adv_scar_kind }
+		if = {
+			limit = {
+				is_ai = no
+				any_owned_province = {
+					has_variable = omni_dist_charted
+					OR = {
+						AND = { has_variable = omni_dist_scar_1 OR = { var:omni_dist_scar_1 = 1 var:omni_dist_scar_1 = 2 var:omni_dist_scar_1 = 3 var:omni_dist_scar_1 = 4 var:omni_dist_scar_1 = 7 } }
+						AND = { has_variable = omni_dist_scar_2 OR = { var:omni_dist_scar_2 = 1 var:omni_dist_scar_2 = 2 var:omni_dist_scar_2 = 3 var:omni_dist_scar_2 = 4 var:omni_dist_scar_2 = 7 } }
+						AND = { has_variable = omni_dist_scar_3 OR = { var:omni_dist_scar_3 = 1 var:omni_dist_scar_3 = 2 var:omni_dist_scar_3 = 3 var:omni_dist_scar_3 = 4 var:omni_dist_scar_3 = 7 } }
+						AND = { has_variable = omni_dist_scar_4 OR = { var:omni_dist_scar_4 = 1 var:omni_dist_scar_4 = 2 var:omni_dist_scar_4 = 3 var:omni_dist_scar_4 = 4 var:omni_dist_scar_4 = 7 } }
+						AND = { has_variable = omni_dist_scar_5 OR = { var:omni_dist_scar_5 = 1 var:omni_dist_scar_5 = 2 var:omni_dist_scar_5 = 3 var:omni_dist_scar_5 = 4 var:omni_dist_scar_5 = 7 } }
+					}
+				}
+			}
+			random_owned_province = {
+				limit = {
+					has_variable = omni_dist_charted
+					OR = {
+						AND = { has_variable = omni_dist_scar_1 OR = { var:omni_dist_scar_1 = 1 var:omni_dist_scar_1 = 2 var:omni_dist_scar_1 = 3 var:omni_dist_scar_1 = 4 var:omni_dist_scar_1 = 7 } }
+						AND = { has_variable = omni_dist_scar_2 OR = { var:omni_dist_scar_2 = 1 var:omni_dist_scar_2 = 2 var:omni_dist_scar_2 = 3 var:omni_dist_scar_2 = 4 var:omni_dist_scar_2 = 7 } }
+						AND = { has_variable = omni_dist_scar_3 OR = { var:omni_dist_scar_3 = 1 var:omni_dist_scar_3 = 2 var:omni_dist_scar_3 = 3 var:omni_dist_scar_3 = 4 var:omni_dist_scar_3 = 7 } }
+						AND = { has_variable = omni_dist_scar_4 OR = { var:omni_dist_scar_4 = 1 var:omni_dist_scar_4 = 2 var:omni_dist_scar_4 = 3 var:omni_dist_scar_4 = 4 var:omni_dist_scar_4 = 7 } }
+						AND = { has_variable = omni_dist_scar_5 OR = { var:omni_dist_scar_5 = 1 var:omni_dist_scar_5 = 2 var:omni_dist_scar_5 = 3 var:omni_dist_scar_5 = 4 var:omni_dist_scar_5 = 7 } }
+					}
+				}
+				save_scope_as = omni_adv_scar_city
+			}
+			if = {
+				limit = { scope:omni_adv_scar_city = { has_variable = omni_dist_scar_1 OR = { var:omni_dist_scar_1 = 1 var:omni_dist_scar_1 = 2 var:omni_dist_scar_1 = 3 var:omni_dist_scar_1 = 4 var:omni_dist_scar_1 = 7 } } }
+				set_variable = { name = omni_adv_scar_slot value = 1 }
+				set_variable = { name = omni_adv_scar_kind value = scope:omni_adv_scar_city.var:omni_dist_scar_1 }
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_adv_scar_city.var:omni_dist_1 }
+			}
+			else_if = {
+				limit = { scope:omni_adv_scar_city = { has_variable = omni_dist_scar_2 OR = { var:omni_dist_scar_2 = 1 var:omni_dist_scar_2 = 2 var:omni_dist_scar_2 = 3 var:omni_dist_scar_2 = 4 var:omni_dist_scar_2 = 7 } } }
+				set_variable = { name = omni_adv_scar_slot value = 2 }
+				set_variable = { name = omni_adv_scar_kind value = scope:omni_adv_scar_city.var:omni_dist_scar_2 }
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_adv_scar_city.var:omni_dist_2 }
+			}
+			else_if = {
+				limit = { scope:omni_adv_scar_city = { has_variable = omni_dist_scar_3 OR = { var:omni_dist_scar_3 = 1 var:omni_dist_scar_3 = 2 var:omni_dist_scar_3 = 3 var:omni_dist_scar_3 = 4 var:omni_dist_scar_3 = 7 } } }
+				set_variable = { name = omni_adv_scar_slot value = 3 }
+				set_variable = { name = omni_adv_scar_kind value = scope:omni_adv_scar_city.var:omni_dist_scar_3 }
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_adv_scar_city.var:omni_dist_3 }
+			}
+			else_if = {
+				limit = { scope:omni_adv_scar_city = { has_variable = omni_dist_scar_4 OR = { var:omni_dist_scar_4 = 1 var:omni_dist_scar_4 = 2 var:omni_dist_scar_4 = 3 var:omni_dist_scar_4 = 4 var:omni_dist_scar_4 = 7 } } }
+				set_variable = { name = omni_adv_scar_slot value = 4 }
+				set_variable = { name = omni_adv_scar_kind value = scope:omni_adv_scar_city.var:omni_dist_scar_4 }
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_adv_scar_city.var:omni_dist_4 }
+			}
+			else_if = {
+				limit = { scope:omni_adv_scar_city = { has_variable = omni_dist_scar_5 OR = { var:omni_dist_scar_5 = 1 var:omni_dist_scar_5 = 2 var:omni_dist_scar_5 = 3 var:omni_dist_scar_5 = 4 var:omni_dist_scar_5 = 7 } } }
+				set_variable = { name = omni_adv_scar_slot value = 5 }
+				set_variable = { name = omni_adv_scar_kind value = scope:omni_adv_scar_city.var:omni_dist_scar_5 }
+				set_variable = { name = omni_disaster_dist_id value = scope:omni_adv_scar_city.var:omni_dist_5 }
+			}
+		}
+	}
+}
+
+# Urban Adventure Mini-Chain: District Relief (launched from adventure.2 when a player city has a scarred district)
+omni_city_districts.10 = {
+	type = character_event
+	title = omni_city_districts.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { employer = { has_variable = omni_adv_scar_kind var:omni_adv_scar_kind = 1 } } desc = omni_city_districts.10.desc_fire }
+			triggered_desc = { trigger = { employer = { has_variable = omni_adv_scar_kind var:omni_adv_scar_kind = 2 } } desc = omni_city_districts.10.desc_quake }
+			triggered_desc = { trigger = { employer = { has_variable = omni_adv_scar_kind var:omni_adv_scar_kind = 3 } } desc = omni_city_districts.10.desc_sack }
+			triggered_desc = { trigger = { employer = { has_variable = omni_adv_scar_kind var:omni_adv_scar_kind = 4 } } desc = omni_city_districts.10.desc_plague }
+			triggered_desc = { trigger = { employer = { has_variable = omni_adv_scar_kind var:omni_adv_scar_kind = 7 } } desc = omni_city_districts.10.desc_arcane }
+			desc = omni_city_districts.10.desc_fire
+		}
+	}
+	picture = event_burning_street
+
+	left_portrait = root
+	goto_location = scope:omni_adv_scar_city
+
+	option = { # Martial sweep
+		name = omni_city_districts.10.a
+		random_list = {
+			65 = {
+				modifier = { add = 20 martial >= 8 }
+				modifier = { add = 15 has_trait = brave }
+				trigger_event = { id = omni_city_districts.11 days = 5 }
+			}
+			35 = {
+				trigger_event = { id = omni_city_districts.12 days = 5 }
+			}
+		}
+	}
+
+	option = { # Finesse / rebuild & search vaults
+		name = omni_city_districts.10.b
+		random_list = {
+			65 = {
+				modifier = { add = 20 finesse >= 8 }
+				modifier = { add = 15 has_trait = cautious }
+				trigger_event = { id = omni_city_districts.11 days = 5 }
+			}
+			35 = {
+				trigger_event = { id = omni_city_districts.12 days = 5 }
+			}
+		}
+	}
+
+	option = { # Zeal / purify & ward
+		name = omni_city_districts.10.c
+		random_list = {
+			65 = {
+				modifier = { add = 20 zeal >= 8 }
+				modifier = { add = 15 has_trait = pious }
+				trigger_event = { id = omni_city_districts.11 days = 5 }
+			}
+			35 = {
+				trigger_event = { id = omni_city_districts.12 days = 5 }
+			}
+		}
+	}
+
+	option = { # Charisma / rally the ward elders
+		name = omni_city_districts.10.d
+		random_list = {
+			65 = {
+				modifier = { add = 20 charisma >= 8 }
+				modifier = { add = 15 has_trait = kindly }
+				trigger_event = { id = omni_city_districts.11 days = 5 }
+			}
+			35 = {
+				trigger_event = { id = omni_city_districts.12 days = 5 }
+			}
+		}
+	}
+}
+
+# District Relief - Triumph
+omni_city_districts.11 = {
+	type = character_event
+	title = omni_city_districts.11.t
+	desc = omni_city_districts.11.desc
+	picture = event_marketplace
+
+	left_portrait = root
+	goto_location = scope:omni_adv_scar_city
+
+	immediate = {
+		if = {
+			limit = { exists = scope:omni_adv_scar_city employer = { has_variable = omni_adv_scar_slot } }
+			scope:omni_adv_scar_city = { save_scope_as = omni_dist_site }
+			employer = {
+				set_variable = { name = omni_dist_req_slot value = var:omni_adv_scar_slot }
+				set_variable = { name = omni_dist_req_state value = 6 } # Celebrated / Famed
+				trigger_event = { id = omni_city_districts.2 }
+			}
+		}
+	}
+
+	option = {
+		name = omni_city_districts.11.a
+		custom_tooltip = omni_dist_scar_cleared_tt
+		add_popularity = 8
+		add_gold = 35
+		if = {
+			limit = { exists = scope:omni_adv_scar_city }
+			scope:omni_adv_scar_city = {
+				add_province_modifier = { name = omni_district_relief_mod duration = 1095 }
+			}
+		}
+		hidden_effect = {
+			remove_variable = on_omni_adventure
+			set_variable = { name = omni_adventure_cooldown value = 1 days = 365 }
+			employer = {
+				if = { limit = { has_variable = omni_adv_scar_slot } remove_variable = omni_adv_scar_slot }
+				if = { limit = { has_variable = omni_adv_scar_kind } remove_variable = omni_adv_scar_kind }
+			}
+		}
+	}
+}
+
+# District Relief - Rough Stabilization
+omni_city_districts.12 = {
+	type = character_event
+	title = omni_city_districts.12.t
+	desc = omni_city_districts.12.desc
+	picture = event_marketplace
+
+	left_portrait = root
+	goto_location = scope:omni_adv_scar_city
+
+	immediate = {
+		if = {
+			limit = { exists = scope:omni_adv_scar_city employer = { has_variable = omni_adv_scar_slot } }
+			if = { limit = { employer = { var:omni_adv_scar_slot = 1 } } scope:omni_adv_scar_city = { remove_variable = omni_dist_scar_1 } }
+			else_if = { limit = { employer = { var:omni_adv_scar_slot = 2 } } scope:omni_adv_scar_city = { remove_variable = omni_dist_scar_2 } }
+			else_if = { limit = { employer = { var:omni_adv_scar_slot = 3 } } scope:omni_adv_scar_city = { remove_variable = omni_dist_scar_3 } }
+			else_if = { limit = { employer = { var:omni_adv_scar_slot = 4 } } scope:omni_adv_scar_city = { remove_variable = omni_dist_scar_4 } }
+			else_if = { limit = { employer = { var:omni_adv_scar_slot = 5 } } scope:omni_adv_scar_city = { remove_variable = omni_dist_scar_5 } }
+		}
+	}
+
+	option = {
+		name = omni_city_districts.12.a
+		custom_tooltip = omni_dist_scar_stabilized_tt
+		add_popularity = 3
+		add_gold = -15
+		if = {
+			limit = { exists = scope:omni_adv_scar_city }
+			scope:omni_adv_scar_city = {
+				add_province_modifier = { name = omni_district_relief_mod duration = 365 }
+			}
+		}
+		hidden_effect = {
+			remove_variable = on_omni_adventure
+			set_variable = { name = omni_adventure_cooldown value = 1 days = 365 }
+			employer = {
+				if = { limit = { has_variable = omni_adv_scar_slot } remove_variable = omni_adv_scar_slot }
+				if = { limit = { has_variable = omni_adv_scar_kind } remove_variable = omni_adv_scar_kind }
+			}
+		}
+	}
+}

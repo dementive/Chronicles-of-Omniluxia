@@ -17,6 +17,8 @@ omni_city_residents_clear = {
 	omni_arena_forget = { VAR = omni_city_view_res_role_3 }
 	omni_arena_forget = { VAR = omni_city_view_res_role_4 }
 	omni_arena_forget = { VAR = omni_city_view_res_role_5 }
+	omni_arena_forget = { VAR = omni_city_view_district_id }
+	omni_city_districts_hide = yes
 }
 
 # Country scope. Assigns or updates sticky omni_residence variables for the player's living characters.
@@ -102,6 +104,53 @@ omni_city_residents_sync = {
 				}
 				else = {
 					set_variable = { name = omni_residence value = scope:omni_res_cap }
+				}
+			}
+			# Lazily assign a sticky home district (1..5) matching this character's station in town.
+			if = {
+				limit = { NOT = { has_variable = omni_residence_district } }
+				if = {
+					limit = {
+						OR = {
+							is_ruler = yes
+							from_ruler_family = yes
+							has_any_office = yes
+							prominence >= 60
+						}
+					}
+					set_variable = { name = omni_residence_district value = 1 } # Civic / High Quarter
+				}
+				else_if = {
+					limit = {
+						OR = {
+							zeal >= 9
+							has_trait = scholar
+							has_trait = pious
+						}
+					}
+					set_variable = { name = omni_residence_district value = 2 } # Sacred / Scholarly / Arcane Quarter
+				}
+				else_if = {
+					limit = {
+						OR = {
+							is_general = yes
+							is_admiral = yes
+							martial >= 9
+						}
+					}
+					set_variable = { name = omni_residence_district value = 5 } # Gate / Garrison Quarter
+				}
+				else_if = {
+					limit = {
+						OR = {
+							finesse >= 9
+							wealth >= 150
+						}
+					}
+					set_variable = { name = omni_residence_district value = 3 } # Market / Guild Quarter
+				}
+				else = {
+					set_variable = { name = omni_residence_district value = 4 } # Crowd / Minority / Lower Quarter
 				}
 			}
 		}

@@ -7,6 +7,9 @@
 #   omni_festival_feast         which feast, numbered as in events/omni_feasts.txt. Set for kind 4 only.
 #   omni_festival_site          that city
 #   omni_festival_half          the half-month it was looked at
+#   omni_festival_music         the visited city has music in its streets. gui/omni_venue_music.gui plays it while a window
+#                               of that city is open, or omni_festival_popup is set, and stops it when the visitor leaves.
+#   omni_festival_popup         an event stands in for the city map, and every way out of it leads back to the map
 #   omni_festival_fair          on the territory: the half-month of its yearly fair, settled on the first visit
 
 # Country scope, on the first of January.
@@ -107,6 +110,24 @@ omni_festival_find = {
 	}
 }
 
+# Country scope, after omni_festival_find, when the city map opens.
+omni_festival_set_music = {
+	omni_arena_forget = { VAR = omni_festival_popup }
+	if = {
+		limit = { omni_festival_has_music = yes }
+		set_variable = { name = omni_festival_music value = 1 }
+	}
+	else = { omni_arena_forget = { VAR = omni_festival_music } }
+}
+
+# Country scope, when the map closes for an event that always leads back to it. The music plays on.
+omni_festival_keep_music = {
+	if = {
+		limit = { has_variable = omni_festival_music }
+		set_variable = { name = omni_festival_popup value = 1 days = 30 }
+	}
+}
+
 # Territory scope. Any half-month from March to early November that no harvest uses.
 omni_festival_choose_fair = {
 	if = {
@@ -130,6 +151,7 @@ omni_festival_choose_fair = {
 
 # Ruler event scope, after omni_festival_find. Tells the player what is going on in the city.
 omni_festival_tell = {
+	employer = { omni_festival_keep_music = yes }
 	if = {
 		limit = { employer = { omni_festival_kind_is = { KIND = 1 } } }
 		trigger_event = { id = omni_festival.1 }
