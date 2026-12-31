@@ -1,0 +1,371 @@
+﻿# Sevenfold Crown Scripted Triggers
+
+omni_lux_empire_active_trigger = {
+	NOT = { has_global_variable = omni_lux_centralized }
+	has_global_variable = omni_lux_emperor
+	global_var:omni_lux_emperor = {
+		has_land = yes
+		government = sevenfold_emperor
+	}
+}
+
+omni_lux_is_member_trigger = {
+	OR = {
+		government = sevenfold_emperor
+		government = sevenfold_elector
+		government = sevenfold_prince
+		government = sevenfold_free_city
+	}
+}
+
+omni_lux_is_emperor_trigger = {
+	government = sevenfold_emperor
+}
+
+omni_lux_is_elector_trigger = {
+	government = sevenfold_elector
+}
+
+omni_lux_is_prince_trigger = {
+	government = sevenfold_prince
+}
+
+omni_lux_is_free_city_trigger = {
+	government = sevenfold_free_city
+}
+
+# Eligible to be elected Emperor (monarchical members; respects official Imperial Faith if locked).
+omni_lux_eligible_candidate_trigger = {
+	has_land = yes
+	is_subject = no
+	OR = {
+		government = sevenfold_emperor
+		government = sevenfold_elector
+		government = sevenfold_prince
+	}
+	trigger_if = {
+		limit = {
+			has_global_variable = omni_lux_official_faith
+			global_var:omni_lux_official_faith = 1
+		}
+		religion = helluvian
+	}
+	trigger_if = {
+		limit = {
+			has_global_variable = omni_lux_official_faith
+			global_var:omni_lux_official_faith = 2
+		}
+		religion = werhenic_pantheon
+	}
+}
+
+# Who can see the Sevenfold Crown medallion: Empire members and direct neighbors.
+omni_lux_view_trigger = {
+	NOT = { has_global_variable = omni_lux_centralized }
+	has_land = yes
+	OR = {
+		omni_lux_is_member_trigger = yes
+		any_neighbour_country = {
+			omni_lux_is_member_trigger = yes
+		}
+	}
+}
+
+omni_lux_can_apply_join_trigger = {
+	omni_lux_empire_active_trigger = yes
+	has_land = yes
+	is_subject = no
+	omni_lux_is_member_trigger = no
+	war = no
+	num_of_cities <= 15
+	NOT = { has_variable = omni_lux_join_cooldown }
+	NOT = { has_variable = omni_lux_join_pending }
+	NOT = { has_country_modifier = omni_lux_seceded_mod }
+	any_neighbour_country = {
+		omni_lux_is_member_trigger = yes
+	}
+	global_var:omni_lux_emperor = {
+		opinion = { target = root value >= 50 }
+	}
+}
+
+omni_lux_can_leave_trigger = {
+	omni_lux_empire_active_trigger = yes
+	omni_lux_is_member_trigger = yes
+	NOT = { government = sevenfold_emperor }
+	war = no
+	is_subject = no
+}
+
+omni_lux_can_cast_vote_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_elector
+	has_land = yes
+}
+
+omni_lux_can_pass_reform_1_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	OR = {
+		NOT = { has_global_variable = omni_lux_reform_level }
+		global_var:omni_lux_reform_level = 0
+	}
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 50
+}
+
+omni_lux_can_pass_reform_2_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 1
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 50
+}
+
+omni_lux_can_pass_reform_3_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 2
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 50
+}
+
+omni_lux_can_pass_reform_4_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	OR = {
+		NOT = { has_global_variable = omni_lux_path }
+		global_var:omni_lux_path = 1
+	}
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 3
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 50
+}
+
+omni_lux_can_pass_reform_5_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	has_global_variable = omni_lux_path
+	global_var:omni_lux_path = 1
+	legitimacy >= 70
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 4
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 75
+	NOT = {
+		any_country = {
+			government = sevenfold_elector
+			has_land = yes
+			opinion = { target = root value < 50 }
+		}
+	}
+}
+
+omni_lux_can_centralize_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	custom_tooltip = {
+		text = "omni_lux_path_centralization_tt"
+		has_global_variable = omni_lux_path
+		global_var:omni_lux_path = 1
+	}
+	num_of_cities >= 25
+	legitimacy >= 90
+	stability >= 80
+	custom_tooltip = {
+		text = "omni_lux_reform_level_5_tt"
+		has_global_variable = omni_lux_reform_level
+		global_var:omni_lux_reform_level >= 5
+	}
+	custom_tooltip = {
+		text = "omni_lux_ia_100_tt"
+		has_global_variable = omni_lux_imperial_authority
+		global_var:omni_lux_imperial_authority >= 100
+	}
+	NOT = {
+		any_country = {
+			government = sevenfold_elector
+			has_land = yes
+			opinion = { target = root value < 100 }
+		}
+	}
+}
+
+# Decentralization Branch Triggers (Path = 2)
+omni_lux_can_pass_dec_4_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	OR = {
+		NOT = { has_global_variable = omni_lux_path }
+		global_var:omni_lux_path = 2
+	}
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 3
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 50
+}
+
+omni_lux_can_pass_dec_5_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	has_global_variable = omni_lux_path
+	global_var:omni_lux_path = 2
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 4
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 75
+	NOT = {
+		any_country = {
+			government = sevenfold_elector
+			has_land = yes
+			opinion = { target = root value < 50 }
+		}
+	}
+}
+
+omni_lux_can_pass_dec_6_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	has_global_variable = omni_lux_path
+	global_var:omni_lux_path = 2
+	legitimacy >= 75
+	stability >= 75
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level = 5
+	has_global_variable = omni_lux_imperial_authority
+	global_var:omni_lux_imperial_authority >= 100
+	NOT = {
+		any_country = {
+			government = sevenfold_elector
+			has_land = yes
+			opinion = { target = root value < 75 }
+		}
+	}
+}
+
+omni_lux_can_call_imperial_host_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	has_global_variable = omni_lux_path
+	global_var:omni_lux_path = 2
+	has_global_variable = omni_lux_reform_level
+	global_var:omni_lux_reform_level >= 6
+	war = yes
+	NOT = { has_variable = omni_lux_imperial_host_cd }
+}
+
+# Religious League Triggers
+omni_lux_leagues_active_trigger = {
+	omni_lux_empire_active_trigger = yes
+	has_global_variable = omni_lux_leagues_active
+	NOT = { has_global_variable = omni_lux_leagues_resolved }
+}
+
+omni_lux_can_join_helluvian_league_trigger = {
+	omni_lux_leagues_active_trigger = yes
+	has_land = yes
+	is_subject = no
+	war = no
+	NOT = { has_variable = omni_lux_in_helluvian_league }
+	NOT = { has_variable = omni_lux_werhenic_league_leader }
+	OR = {
+		omni_lux_is_member_trigger = yes
+		any_neighbour_country = { omni_lux_is_member_trigger = yes }
+	}
+}
+
+omni_lux_can_join_werhenic_league_trigger = {
+	omni_lux_leagues_active_trigger = yes
+	has_land = yes
+	is_subject = no
+	war = no
+	NOT = { government = sevenfold_emperor }
+	NOT = { has_variable = omni_lux_in_werhenic_league }
+	OR = {
+		omni_lux_is_member_trigger = yes
+		any_neighbour_country = { omni_lux_is_member_trigger = yes }
+	}
+}
+
+omni_lux_can_proclaim_religious_peace_trigger = {
+	omni_lux_leagues_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	NOT = { has_global_variable = omni_lux_league_war_ongoing }
+	political_influence >= 50
+	NOT = {
+		any_country = {
+			government = sevenfold_elector
+			has_land = yes
+			opinion = { target = root value < 50 }
+		}
+	}
+}
+
+omni_lux_can_bestow_grace_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	political_influence >= 25
+	NOT = { has_variable = omni_lux_grace_cd }
+	any_country = {
+		government = sevenfold_elector
+		has_land = yes
+	}
+}
+
+omni_lux_can_charter_fc_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	political_influence >= 25
+	NOT = { has_variable = omni_lux_charter_fc_cd }
+	any_country = {
+		government = sevenfold_free_city
+		has_land = yes
+		count < 12
+	}
+	any_country = {
+		government = sevenfold_prince
+		has_land = yes
+		is_subject = no
+		war = no
+		num_of_cities <= 2
+		opinion = { target = root value >= 25 }
+	}
+}
+
+# Static reference sink for GUI-only variables and vacant-seat flags (silences jomini_effect.cpp:311).
+omni_lux_gui_var_sink_trigger = {
+	always = no
+	has_variable = omni_lux_emperor_ref
+	has_variable = omni_lux_heir_ref
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_1 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_2 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_3 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_4 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_5 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_6 }
+	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_7 }
+}

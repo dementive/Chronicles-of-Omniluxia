@@ -1,0 +1,253 @@
+﻿# Sevenfold Crown Script Values
+
+# Evaluated in candidate country scope with scope:voter = Elector country.
+omni_lux_elector_score_value = {
+	value = 0
+	# Territory size weight
+	add = num_of_cities
+	multiply = 3
+
+	# Incumbent Emperor prestige & Imperial Authority standing
+	if = {
+		limit = { government = sevenfold_emperor }
+		add = 25
+		if = {
+			limit = {
+				has_global_variable = omni_lux_imperial_authority
+				global_var:omni_lux_imperial_authority >= 50
+			}
+			add = 15
+		}
+		else_if = {
+			limit = {
+				has_global_variable = omni_lux_imperial_authority
+				global_var:omni_lux_imperial_authority < 15
+			}
+			add = -25
+			if = {
+				limit = { global_var:omni_lux_imperial_authority < 5 }
+				add = -20
+			}
+		}
+	}
+
+	# Tyranny penalty (tyrannical rulers lose Electoral support)
+	if = {
+		limit = { tyranny >= 30 }
+		add = -20
+	}
+	if = {
+		limit = { tyranny >= 60 }
+		add = -25
+	}
+
+	# Self-voting logic (EU4-style):
+	# Small/medium Electors look outward to back a strong Emperor or Prince;
+	# only major Electors (8+ territories) are ambitious enough to seriously back themselves.
+	if = {
+		limit = {
+			exists = scope:voter
+			this = scope:voter
+		}
+		if = {
+			limit = { num_of_cities >= 8 }
+			add = 15
+		}
+		else = {
+			add = -50
+		}
+	}
+
+	# Legitimacy
+	if = {
+		limit = { legitimacy >= 80 }
+		add = 10
+	}
+	else_if = {
+		limit = { legitimacy < 50 }
+		add = -20
+	}
+
+	# Voter-specific diplomatic & religious alignment (exclude self so self-opinion doesn't inflate score)
+	if = {
+		limit = {
+			exists = scope:voter
+			NOT = { this = scope:voter }
+		}
+		if = {
+			limit = { religion = scope:voter.religion }
+			add = 20
+		}
+		else_if = {
+			limit = { NOT = { has_global_variable = omni_lux_religious_peace } }
+			add = -30
+		}
+		if = {
+			limit = { culture.culture_group = scope:voter.culture.culture_group }
+			add = 10
+		}
+		if = {
+			limit = { alliance_with = scope:voter }
+			add = 30
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value >= 150 } }
+			}
+			add = 30
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value >= 100 } }
+			}
+			add = 30
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value >= 50 } }
+			}
+			add = 25
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value >= 25 } }
+			}
+			add = 15
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value <= -25 } }
+			}
+			add = -30
+		}
+		if = {
+			limit = {
+				scope:voter = { opinion = { target = prev value <= -75 } }
+			}
+			add = -50
+		}
+	}
+}
+
+# Counts how many active Prince Electors currently back this candidate.
+omni_lux_candidate_vote_count = {
+	value = 0
+	every_country = {
+		limit = {
+			government = sevenfold_elector
+			has_land = yes
+			has_variable = omni_lux_vote
+			var:omni_lux_vote = prev
+		}
+		add = 1
+	}
+}
+
+# Combined election tally: Elector votes dominate, territory size breaks ties, incumbent breaks equal size.
+omni_lux_candidate_election_score = {
+	value = omni_lux_candidate_vote_count
+	multiply = 1000
+	add = {
+		value = num_of_cities
+		multiply = 2
+	}
+	if = {
+		limit = { government = sevenfold_emperor }
+		add = 1
+	}
+}
+
+# Current Imperial Authority (0 - 100) for GUI & tooltips.
+omni_lux_ia_value = {
+	value = 0
+	if = {
+		limit = { has_global_variable = omni_lux_imperial_authority }
+		add = global_var:omni_lux_imperial_authority
+	}
+	min = 0
+	max = 100
+}
+
+# Normalized 0.0 - 1.0 fraction for GUI progressbar.
+omni_lux_ia_fraction = {
+	value = omni_lux_ia_value
+	divide = 100
+	min = 0
+	max = 1
+}
+
+# Live projected yearly Imperial Authority change (mirrors omni_lux_yearly_ia_tick_effect).
+omni_lux_ia_yearly_delta_value = {
+	value = 0
+	if = {
+		limit = {
+			any_country = {
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+				count >= 25
+			}
+		}
+		add = 2
+	}
+	else_if = {
+		limit = {
+			any_country = {
+				omni_lux_is_member_trigger = yes
+				has_land = yes
+				count >= 15
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			any_country = {
+				government = sevenfold_elector
+				has_land = yes
+				count >= 7
+			}
+		}
+		add = 1
+	}
+	else = {
+		add = -2
+	}
+
+	if = {
+		limit = {
+			any_country = {
+				government = sevenfold_free_city
+				has_land = yes
+				count >= 5
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			NOT = {
+				any_country = {
+					omni_lux_is_member_trigger = yes
+					war = yes
+					any_current_war = {
+						any_war_attacker = { omni_lux_is_member_trigger = yes }
+						any_war_defender = { omni_lux_is_member_trigger = yes }
+					}
+				}
+			}
+		}
+		add = 1
+	}
+
+	if = {
+		limit = {
+			any_country = {
+				has_land = yes
+				has_country_modifier = omni_lux_seceded_mod
+			}
+		}
+		add = -1
+	}
+}

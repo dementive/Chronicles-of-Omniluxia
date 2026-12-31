@@ -1,0 +1,213 @@
+﻿country_decisions = {
+	# Apply to Join the Sevenfold Crown (neighbors)
+	omni_lux_apply_join_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			has_land = yes
+			is_subject = no
+			omni_lux_is_member_trigger = no
+			any_neighbour_country = {
+				omni_lux_is_member_trigger = yes
+			}
+		}
+		allow = {
+			omni_lux_can_apply_join_trigger = yes
+		}
+		effect = {
+			set_variable = {
+				name = omni_lux_join_pending
+				value = 1
+				days = 365
+			}
+			save_scope_as = applicant
+			global_var:omni_lux_emperor = {
+				trigger_event = { id = omni_sevenfold.4 }
+			}
+		}
+		ai_will_do = {
+			factor = 1
+			modifier = {
+				factor = 0
+				num_of_cities >= 10
+			}
+			modifier = {
+				factor = 0
+				NOT = { religion = global_var:omni_lux_emperor.religion }
+			}
+			modifier = {
+				factor = 3
+				num_of_cities <= 4
+			}
+			modifier = {
+				factor = 2
+				global_var:omni_lux_emperor = {
+					opinion = { target = root value >= 100 }
+				}
+			}
+		}
+	}
+
+	# Leave the Sevenfold Crown (non-Emperor members)
+	omni_lux_leave_empire_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			omni_lux_is_member_trigger = yes
+			NOT = { government = sevenfold_emperor }
+		}
+		allow = {
+			omni_lux_can_leave_trigger = yes
+		}
+		effect = {
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_lux_emp.6 }
+			}
+			else = {
+				omni_lux_leave_empire_effect = yes
+			}
+		}
+		ai_will_do = {
+			factor = 0
+			# Dissatisfied large Princes may occasionally secede if they hate the Emperor
+			modifier = {
+				add = 1
+				government = sevenfold_prince
+				num_of_cities >= 12
+				opinion = { target = global_var:omni_lux_emperor value <= -75 }
+			}
+		}
+	}
+
+	# Pass Next Imperial Reform (Reforms 1 - 5; AI & Player)
+	omni_lux_pass_reform_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+			OR = {
+				NOT = { has_global_variable = omni_lux_reform_level }
+				global_var:omni_lux_reform_level < 5
+			}
+		}
+		allow = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+			war = no
+			is_subject = no
+			custom_tooltip = {
+				text = "omni_lux_can_pass_next_reform_tt"
+				OR = {
+					omni_lux_can_pass_reform_1_trigger = yes
+					omni_lux_can_pass_reform_2_trigger = yes
+					omni_lux_can_pass_reform_3_trigger = yes
+					omni_lux_can_pass_reform_4_trigger = yes
+					omni_lux_can_pass_reform_5_trigger = yes
+				}
+			}
+		}
+		effect = {
+			omni_lux_pass_next_reform_effect = yes
+		}
+		ai_will_do = {
+			factor = 100
+		}
+	}
+
+	# Centralize the Empire (Emperor, Path 1 Reform VI-C)
+	omni_lux_centralize_empire_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+		}
+		allow = {
+			omni_lux_can_centralize_trigger = yes
+		}
+		effect = {
+			omni_lux_centralize_empire_effect = yes
+		}
+		ai_will_do = {
+			factor = 100
+		}
+	}
+
+	# Pass Decentralization Reform (Emperor, Path 2 Reforms IV-D - VI-D)
+	omni_lux_pass_dec_reform_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+			has_global_variable = omni_lux_reform_level
+			global_var:omni_lux_reform_level >= 3
+			global_var:omni_lux_reform_level < 6
+			OR = {
+				NOT = { has_global_variable = omni_lux_path }
+				global_var:omni_lux_path = 2
+			}
+		}
+		allow = {
+			OR = {
+				omni_lux_can_pass_dec_4_trigger = yes
+				omni_lux_can_pass_dec_5_trigger = yes
+				omni_lux_can_pass_dec_6_trigger = yes
+			}
+		}
+		effect = {
+			omni_lux_pass_dec_reform_effect = yes
+		}
+		ai_will_do = {
+			# AI chooses Decentralization if already on Path 2, or if small/diplomatic
+			factor = 25
+			modifier = {
+				factor = 4
+				has_global_variable = omni_lux_path
+				global_var:omni_lux_path = 2
+			}
+		}
+	}
+
+	# Call the Imperial Host / Reichskrieg (Decentralized Emperor VI-D at war)
+	omni_lux_call_imperial_host_decision = {
+		potential = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+			has_global_variable = omni_lux_path
+			global_var:omni_lux_path = 2
+			has_global_variable = omni_lux_reform_level
+			global_var:omni_lux_reform_level >= 6
+		}
+		allow = {
+			omni_lux_can_call_imperial_host_trigger = yes
+		}
+		effect = {
+			omni_lux_call_imperial_host_effect = yes
+		}
+		ai_will_do = {
+			factor = 100
+		}
+	}
+
+	# Proclaim Religious Peace of Wherenland (Emperor during active Leagues)
+	omni_lux_proclaim_religious_peace_decision = {
+		potential = {
+			omni_lux_leagues_active_trigger = yes
+			government = sevenfold_emperor
+		}
+		allow = {
+			omni_lux_can_proclaim_religious_peace_trigger = yes
+		}
+		effect = {
+			add_political_influence = -50
+			omni_lux_proclaim_religious_peace_effect = yes
+		}
+		ai_will_do = {
+			factor = 10
+			modifier = {
+				factor = 3
+				any_country = {
+					government = sevenfold_elector
+					has_land = yes
+					NOT = { religion = root.religion }
+					count >= 3
+				}
+			}
+		}
+	}
+}
