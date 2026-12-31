@@ -1,0 +1,236 @@
+﻿namespace = omni_city_residents
+
+# The Fall of [omni_sack_city] — triggered on_province_occupied when an enemy takes a town
+# where the player's residents or holding owner actually live.
+# Odds per resident caught in the sack:
+#   60% Escapes (flees to capital, minor loyalty/wealth hit)
+#   25% Captured (imprisoned by occupying country)
+#   10% Wounded (wounded trait + flees to capital)
+#    5% Killed (slain in the sack; rulers are never randomly killed)
+omni_city_residents.1 = {
+	type = country_event
+	title = omni_city_residents_1_title
+	desc = omni_city_residents_1_desc
+	picture = city_country
+	goto_location = scope:omni_sack_city
+
+	left_portrait = current_ruler
+	right_portrait = scope:omni_sack_victim
+	right_portrait = scope:omni_sack_enemy_cmdr
+
+	immediate = {
+		save_temporary_scope_as = omni_sack_owner
+		set_local_variable = { name = omni_sack_captured_any value = 0 }
+
+		# Grab enemy commander (if present) or enemy ruler for the right portrait.
+		if = {
+			limit = {
+				scope:omni_sack_city = {
+					any_unit_in_province = {
+						unit_owner = scope:omni_sack_enemy
+						is_army = yes
+						exists = commander
+					}
+				}
+			}
+			scope:omni_sack_city = {
+				random_unit_in_province = {
+					limit = {
+						unit_owner = scope:omni_sack_enemy
+						is_army = yes
+						exists = commander
+					}
+					commander = { save_scope_as = omni_sack_enemy_cmdr }
+				}
+			}
+		}
+		else_if = {
+			limit = { scope:omni_sack_enemy = { exists = current_ruler } }
+			scope:omni_sack_enemy.current_ruler = { save_scope_as = omni_sack_enemy_cmdr }
+		}
+
+		# Pick the most prominent resident / holding owner present as the headline victim portrait.
+		if = {
+			limit = {
+				scope:omni_sack_city = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = scope:omni_sack_owner
+						NOT = {
+							any_character_unit = {
+								OR = { is_army = yes is_navy = yes }
+								NOT = { unit_location = scope:omni_sack_city }
+							}
+						}
+					}
+				}
+			}
+			scope:omni_sack_city.holding_owner = { save_scope_as = omni_sack_victim }
+		}
+		else = {
+			ordered_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:omni_sack_city
+					NOT = {
+						any_character_unit = {
+							OR = { is_army = yes is_navy = yes }
+							NOT = { unit_location = scope:omni_sack_city }
+						}
+					}
+				}
+				order_by = prominence
+				position = 0
+				save_scope_as = omni_sack_victim
+			}
+		}
+
+		# Roll fate for each living non-ruler resident (or holding owner) physically in the fallen city.
+		every_character = {
+			limit = {
+				is_alive = yes
+				prisoner = no
+				is_ruler = no
+				OR = {
+					AND = {
+						has_variable = omni_residence
+						var:omni_residence = scope:omni_sack_city
+					}
+					AND = {
+						scope:omni_sack_city = { exists = holding_owner }
+						this = scope:omni_sack_city.holding_owner
+					}
+				}
+				NOT = {
+					any_character_unit = {
+						OR = { is_army = yes is_navy = yes }
+						NOT = { unit_location = scope:omni_sack_city }
+					}
+				}
+			}
+			random_list = {
+				60 = {
+					# Escapes to the capital (if it wasn't the capital that fell).
+					if = {
+						limit = {
+							scope:omni_sack_owner = {
+								exists = capital_scope
+								NOT = { capital_scope = scope:omni_sack_city }
+							}
+						}
+						set_variable = { name = omni_residence value = scope:omni_sack_owner.capital_scope }
+					}
+					add_loyalty = omni_cr_loyalty_loss_small
+				}
+				25 = {
+					# Captured by the occupier.
+					save_temporary_scope_as = omni_sack_prisoner
+					set_local_variable = { name = omni_sack_captured_any value = 1 }
+					scope:omni_sack_enemy = {
+						imprison = { target = scope:omni_sack_prisoner }
+					}
+				}
+				10 = {
+					# Wounded and escapes.
+					if = {
+						limit = { NOT = { has_trait = wounded } }
+						add_trait = wounded
+					}
+					if = {
+						limit = {
+							scope:omni_sack_owner = {
+								exists = capital_scope
+								NOT = { capital_scope = scope:omni_sack_city }
+							}
+						}
+						set_variable = { name = omni_residence value = scope:omni_sack_owner.capital_scope }
+					}
+				}
+				5 = {
+					# Slain in the sack.
+					death = { death_reason = death_battle }
+				}
+			}
+		}
+	}
+
+	# Option A: Shelter the survivors in the capital.
+	option = {
+		name = omni_city_residents_1.a
+		custom_tooltip = omni_city_residents_1_a_tt
+		add_treasury = -25
+		current_ruler = { add_popularity = 5 }
+		if = {
+			limit = {
+				exists = scope:omni_sack_victim
+				scope:omni_sack_victim = { is_alive = yes prisoner = no }
+			}
+			scope:omni_sack_victim = { add_loyalty = omni_cr_loyalty_gain_large }
+		}
+	}
+
+	# Option B: Dispatch ransom envoys if someone was captured.
+	option = {
+		name = omni_city_residents_1.b
+		trigger = {
+			has_local_variable = omni_sack_captured_any
+			local_var:omni_sack_captured_any = 1
+		}
+		custom_tooltip = omni_city_residents_1_b_tt
+		add_treasury = -60
+		hidden_effect = {
+			every_character = {
+				limit = {
+					is_alive = yes
+					prisoner = yes
+					employer = scope:omni_sack_owner
+					OR = {
+						AND = {
+							has_variable = omni_residence
+							var:omni_residence = scope:omni_sack_city
+						}
+						AND = {
+							scope:omni_sack_city = { exists = holding_owner }
+							this = scope:omni_sack_city.holding_owner
+						}
+					}
+				}
+				save_temporary_scope_as = omni_ransomed_char
+				scope:omni_sack_enemy = {
+					release_prisoner = { target = scope:omni_ransomed_char }
+				}
+				add_loyalty = omni_cr_loyalty_gain_large
+				if = {
+					limit = {
+						scope:omni_sack_owner = {
+							exists = capital_scope
+							NOT = { capital_scope = scope:omni_sack_city }
+						}
+					}
+					set_variable = { name = omni_residence value = scope:omni_sack_owner.capital_scope }
+				}
+			}
+		}
+	}
+
+	# Option C: Swear vengeance and leave the refugees to their own devices.
+	option = {
+		name = omni_city_residents_1.c
+		custom_tooltip = omni_city_residents_1_c_tt
+		current_ruler = { add_popularity = 8 }
+		add_war_exhaustion = -1
+		if = {
+			limit = {
+				exists = scope:omni_sack_victim
+				scope:omni_sack_victim = { is_alive = yes }
+			}
+			scope:omni_sack_victim = { add_loyalty = omni_cr_loyalty_loss_med }
+		}
+	}
+}

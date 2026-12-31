@@ -1,0 +1,1296 @@
+﻿namespace = omni_city_residents
+
+# ==============================================================================
+# OMNILUXIA CITY, PROVINCE, HOLDING & RESIDENT EVENTS — BATCH 5
+# RURAL SETTLEMENTS & INFRASTRUCTURE (omni_city_residents.46 - .52 + .109)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# .46 — Farming Settlement: Irrigation & Harvest Dispute
+# ------------------------------------------------------------------------------
+omni_city_residents.46 = {
+	type = country_event
+	title = omni_city_residents_46_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					scope:cr_prov = {
+						exists = holding_owner
+						holding_owner = scope:cr_char
+					}
+				}
+				desc = omni_city_residents_46_desc_holder
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_46_desc
+			}
+		}
+	}
+	picture = farming
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_46 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = basic_settlement_infratructure_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_46 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				has_building = basic_settlement_infratructure_building
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Open the sluices for the villages and pay to scour the ditches
+	option = {
+		name = omni_city_residents.46.a
+		add_treasury = -35
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_bumper_harvest_mod
+				duration = 1825
+			}
+			state = { add_state_food = 150 }
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_loss_med }
+		current_ruler = { add_popularity = 4 }
+	}
+
+	# Option B: Let the estate keep the upper ditch and take a share of the fruit coin
+	option = {
+		name = omni_city_residents.46.b
+		add_treasury = 35
+		add_tyranny = 2
+		scope:cr_char = {
+			add_gold = 35
+			add_loyalty = omni_cr_loyalty_gain_med
+		}
+		scope:cr_prov = {
+			state = { add_state_food = -100 }
+		}
+	}
+
+	# Option C (Bonus): Finesse / Just — Permanent water-clock rotation charter
+	option = {
+		name = omni_city_residents.46.c
+		trigger = {
+			OR = {
+				current_ruler = { finesse >= 9 }
+				current_ruler = { has_trait = just }
+			}
+		}
+		highlight = yes
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_bumper_harvest_mod
+				duration = 2190
+			}
+			state = { add_state_food = 200 }
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_small }
+		current_ruler = { add_popularity = 6 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .47 — Slave Mine: The Deep Shaft Gamble (triggers delayed follow-up .109)
+# ------------------------------------------------------------------------------
+omni_city_residents.47 = {
+	type = country_event
+	title = omni_city_residents_47_title
+	desc = omni_city_residents_47_desc
+	picture = quarry
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_47 }
+		NOT = { has_variable = omni_cr_fu_109_prov }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = slave_mine_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_47 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				has_building = slave_mine_building
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Drive straight into the wet seam (high risk of cave-in destroying mine)
+	option = {
+		name = omni_city_residents.47.a
+		add_treasury = 25
+		scope:cr_char = { add_gold = 25 }
+		custom_tooltip = omni_city_residents_47_a_tt
+		hidden_effect = {
+			set_variable = { name = omni_cr_fu_109_prov value = scope:cr_prov }
+			set_variable = { name = omni_cr_fu_109_char value = scope:cr_char }
+			set_variable = { name = omni_cr_fu_109_braced value = 0 }
+			trigger_event = {
+				id = omni_city_residents.109
+				days = { 180 330 }
+			}
+		}
+	}
+
+	# Option B: Pay for heavy oak pit-props and drainage pumps first
+	option = {
+		name = omni_city_residents.47.b
+		add_treasury = -55
+		custom_tooltip = omni_city_residents_47_b_tt
+		hidden_effect = {
+			set_variable = { name = omni_cr_fu_109_prov value = scope:cr_prov }
+			set_variable = { name = omni_cr_fu_109_char value = scope:cr_char }
+			set_variable = { name = omni_cr_fu_109_braced value = 1 }
+			trigger_event = {
+				id = omni_city_residents.109
+				days = { 180 330 }
+			}
+		}
+	}
+
+	# Option C: Wall off the dripping gallery and stick to the upper benches
+	option = {
+		name = omni_city_residents.47.c
+		add_stability = 2
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_loss_med }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .48 — Latifundia: The Short-Weight Overseer Scandal
+# ------------------------------------------------------------------------------
+omni_city_residents.48 = {
+	type = country_event
+	title = omni_city_residents_48_title
+	desc = omni_city_residents_48_desc
+	picture = slaves_working
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_48 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = latifundia_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_48 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				has_building = latifundia_building
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Clap the overseer in irons and fine cr_char to restock the estate
+	option = {
+		name = omni_city_residents.48.a
+		scope:cr_char = {
+			add_gold = -40
+			add_loyalty = omni_cr_loyalty_loss_med
+		}
+		scope:cr_prov = {
+			state = { add_state_food = 120 }
+			add_province_modifier = {
+				name = omni_cr_bumper_harvest_mod
+				duration = 1460
+			}
+		}
+		current_ruler = { add_popularity = 5 }
+	}
+
+	# Option B: Hush up the ledgers and pocket the overseer's skim
+	option = {
+		name = omni_city_residents.48.b
+		add_treasury = 50
+		add_tyranny = 2
+		add_stability = -2
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+		scope:cr_prov = {
+			state = { add_state_food = -100 }
+		}
+	}
+
+	# Option C (Bonus): Harsh / Greedy — Make a grim example of arsonists and clerk alike
+	option = {
+		name = omni_city_residents.48.c
+		trigger = {
+			OR = {
+				current_ruler = { has_trait = harsh }
+				current_ruler = { has_trait = miserly }
+			}
+		}
+		highlight = yes
+		add_treasury = 60
+		add_tyranny = 4
+		add_country_modifier = {
+			name = omni_cr_realm_iron_hand_mod
+			duration = 1825
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .49 — Rural Mill: The Watermill Sluice Feud
+# ------------------------------------------------------------------------------
+omni_city_residents.49 = {
+	type = country_event
+	title = omni_city_residents_49_title
+	desc = omni_city_residents_49_desc
+	picture = celtic_village
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_49 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = workshop_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_49 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				has_building = workshop_building
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Cut a stone bypass channel so both millwheel and river-meadow thrive
+	option = {
+		name = omni_city_residents.49.a
+		add_treasury = -45
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_watermill_boom_mod
+				duration = 2190
+			}
+			state = { add_state_food = 100 }
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+	}
+
+	# Option B: Back the miller—flour feeds more bellies than eels
+	option = {
+		name = omni_city_residents.49.b
+		add_tyranny = 1
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_watermill_boom_mod
+				duration = 1460
+			}
+		}
+		scope:cr_char = {
+			add_gold = 30
+			add_loyalty = omni_cr_loyalty_loss_med
+		}
+	}
+
+	# Option C: Lower the weir and fine the miller for drowning the hay-track
+	option = {
+		name = omni_city_residents.49.c
+		add_treasury = 20
+		add_stability = 2
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .50 — Frontier Barracks / Fortress: Garrison Supply & Rising Local Talent
+# ------------------------------------------------------------------------------
+omni_city_residents.50 = {
+	type = country_event
+	title = omni_city_residents_50_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					scope:cr_prov = { has_building = fortress_building }
+				}
+				desc = omni_city_residents_50_desc_fort
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_50_desc
+			}
+		}
+	}
+	picture = persia_marching
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_50 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			OR = {
+				has_building = barracks_building
+				has_building = fortress_building
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_50 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				OR = {
+					has_building = barracks_building
+					has_building = fortress_building
+				}
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Commission the sergeant to command the frontier post
+	option = {
+		name = omni_city_residents.50.a
+		add_treasury = -40
+		add_manpower = 1.5
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_frontier_garrison_mod
+				duration = 2190
+			}
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+		create_character = {
+			culture = scope:cr_prov.culture
+			religion = scope:cr_prov.religion
+			age = 27
+			no_stats = yes
+			add_martial = 9
+			add_finesse = 7
+			add_charisma = 5
+			add_zeal = 5
+			add_trait = tactician
+			save_scope_as = cr_new_officer
+		}
+		hidden_effect = {
+			scope:cr_new_officer = {
+				set_variable = { name = omni_residence value = scope:cr_prov }
+			}
+		}
+		custom_tooltip = omni_city_residents_50_a_tt
+	}
+
+	# Option B: Bring the rising sergeant to the capital court
+	option = {
+		name = omni_city_residents.50.b
+		add_treasury = -25
+		add_manpower = 1
+		current_ruler = { add_popularity = 4 }
+		create_character = {
+			culture = scope:cr_prov.culture
+			religion = scope:cr_prov.religion
+			age = 27
+			no_stats = yes
+			add_martial = 9
+			add_finesse = 7
+			add_charisma = 6
+			add_zeal = 5
+			add_trait = tactician
+			save_scope_as = cr_new_officer
+		}
+		hidden_effect = {
+			scope:cr_new_officer = {
+				set_variable = { name = omni_residence value = root.capital_scope }
+			}
+		}
+		custom_tooltip = omni_city_residents_50_b_tt
+	}
+
+	# Option C (Bonus): Martial >= 9 — Inspect the frontier line yourself and double the drills
+	option = {
+		name = omni_city_residents.50.c
+		trigger = {
+			current_ruler = { martial >= 9 }
+		}
+		highlight = yes
+		add_manpower = 2.5
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_frontier_garrison_mod
+				duration = 2555
+			}
+		}
+		current_ruler = { add_popularity = 6 }
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_med }
+		create_character = {
+			culture = scope:cr_prov.culture
+			religion = scope:cr_prov.religion
+			age = 27
+			no_stats = yes
+			add_martial = 10
+			add_finesse = 7
+			add_charisma = 6
+			add_zeal = 5
+			add_trait = tactician
+			save_scope_as = cr_new_officer
+		}
+		hidden_effect = {
+			scope:cr_new_officer = {
+				set_variable = { name = omni_residence value = scope:cr_prov }
+			}
+		}
+		custom_tooltip = omni_city_residents_50_a_tt
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .51 — Rural Road / Port: Banditry & Toll-Bar Dispute
+# ------------------------------------------------------------------------------
+omni_city_residents.51 = {
+	type = country_event
+	title = omni_city_residents_51_title
+	desc = omni_city_residents_51_desc
+	picture = road_construction
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_51 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			OR = {
+				has_building = port_building
+				has_building = local_forum_building
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_51 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				OR = {
+					has_building = port_building
+					has_building = local_forum_building
+				}
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Dispatch mounted patrols and clear the verges for good
+	option = {
+		name = omni_city_residents.51.a
+		add_treasury = -40
+		add_manpower = -0.5
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_guarded_roads_mod
+				duration = 2190
+			}
+		}
+		current_ruler = { add_popularity = 4 }
+	}
+
+	# Option B: Simplify the toll tallies and deputize local carters under cr_char
+	option = {
+		name = omni_city_residents.51.b
+		add_political_influence = -15
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_guarded_roads_mod
+				duration = 1460
+			}
+		}
+		scope:cr_char = {
+			add_gold = 25
+			add_loyalty = omni_cr_loyalty_gain_med
+		}
+	}
+
+	# Option C: String up the road-wardens and squeeze the district for arrears
+	option = {
+		name = omni_city_residents.51.c
+		add_treasury = 45
+		add_tyranny = 3
+		add_country_modifier = {
+			name = omni_cr_realm_iron_hand_mod
+			duration = 1460
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_loss_med }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .52 — Hill Fort / Provincial Legation: Local Notable Seeking Royal Charter
+# ------------------------------------------------------------------------------
+omni_city_residents.52 = {
+	type = country_event
+	title = omni_city_residents_52_title
+	desc = omni_city_residents_52_desc
+	picture = celtic_chiefs
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_52 }
+		any_character = {
+			is_alive = yes
+			prisoner = no
+			is_ruler = no
+		}
+		any_owned_province = {
+			has_city_status = no
+			NOT = { has_variable = omni_cr_prov_cd }
+			OR = {
+				has_building = hill_fort
+				has_building = local_forum_building
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_52 value = 1 days = 5475 }
+
+		random_owned_province = {
+			limit = {
+				has_city_status = no
+				NOT = { has_variable = omni_cr_prov_cd }
+				OR = {
+					has_building = hill_fort
+					has_building = local_forum_building
+				}
+			}
+			save_scope_as = cr_prov
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+						employer = root
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Seal the royal charter and recognize cr_char's local bench
+	option = {
+		name = omni_city_residents.52.a
+		add_political_influence = -20
+		add_stability = 3
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_frontier_garrison_mod
+				duration = 1825
+			}
+		}
+		scope:cr_char = {
+			add_loyalty = omni_cr_loyalty_gain_large
+			add_prominence = 10
+		}
+	}
+
+	# Option B: Keep tax-farming in crown hands and post royal road-wardens instead
+	option = {
+		name = omni_city_residents.52.b
+		add_treasury = 35
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_guarded_roads_mod
+				duration = 1460
+			}
+		}
+		scope:cr_char = { add_loyalty = omni_cr_loyalty_loss_med }
+	}
+
+	# Option C (Bonus): Finesse >= 9 / Just — Mutual compact of charter and regular musters
+	option = {
+		name = omni_city_residents.52.c
+		trigger = {
+			OR = {
+				current_ruler = { finesse >= 9 }
+				current_ruler = { has_trait = just }
+			}
+		}
+		highlight = yes
+		add_manpower = 1.5
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_frontier_garrison_mod
+				duration = 1825
+			}
+		}
+		scope:cr_char = {
+			add_loyalty = omni_cr_loyalty_gain_med
+			add_prominence = 8
+		}
+		current_ruler = { add_popularity = 5 }
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .109 — Delayed Follow-Up to .47: The Deep Shaft Pays Out — or Gives Way
+# ------------------------------------------------------------------------------
+omni_city_residents.109 = {
+	type = country_event
+	title = omni_city_residents_109_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { local_var:omni_cr_109_outcome = 1 }
+				desc = omni_city_residents_109_desc_vein
+			}
+			triggered_desc = {
+				trigger = { local_var:omni_cr_109_outcome = 2 }
+				desc = omni_city_residents_109_desc_slip
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_109_desc_collapse
+			}
+		}
+	}
+	picture = omni_event_scene_bad_furqorin_mine_road
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		has_variable = omni_cr_fu_109_prov
+		var:omni_cr_fu_109_prov = { owner = root }
+	}
+
+	immediate = {
+		var:omni_cr_fu_109_prov = { save_scope_as = cr_prov }
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_109_char
+				var:omni_cr_fu_109_char = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					employer = root
+				}
+			}
+			var:omni_cr_fu_109_char = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_109_braced
+				var:omni_cr_fu_109_braced = 1
+			}
+			random_list = {
+				85 = { set_local_variable = { name = omni_cr_109_outcome value = 1 } }
+				15 = { set_local_variable = { name = omni_cr_109_outcome value = 2 } }
+			}
+		}
+		else = {
+			random_list = {
+				50 = { set_local_variable = { name = omni_cr_109_outcome value = 1 } }
+				50 = { set_local_variable = { name = omni_cr_109_outcome value = 3 } }
+			}
+		}
+
+		remove_variable = omni_cr_fu_109_prov
+		if = {
+			limit = { has_variable = omni_cr_fu_109_char }
+			remove_variable = omni_cr_fu_109_char
+		}
+		if = {
+			limit = { has_variable = omni_cr_fu_109_braced }
+			remove_variable = omni_cr_fu_109_braced
+		}
+	}
+
+	# Outcome 1: Rich Vein Struck!
+	option = {
+		name = omni_city_residents.109.a
+		trigger = { local_var:omni_cr_109_outcome = 1 }
+		add_treasury = 90
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_rich_vein_mod
+				duration = 2555
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_gold = 45
+				add_loyalty = omni_cr_loyalty_gain_med
+			}
+		}
+		current_ruler = { add_popularity = 5 }
+	}
+
+	# Outcome 2: Braced Gallery Slipped (timber held, minor slowdown)
+	option = {
+		name = omni_city_residents.109.b
+		trigger = { local_var:omni_cr_109_outcome = 2 }
+		add_treasury = -20
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_mine_collapse_mod
+				duration = 1095
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = { add_loyalty = omni_cr_loyalty_gain_small }
+		}
+	}
+
+	# Outcome 3: Catastrophic Cave-In (destroys mine level!)
+	option = {
+		name = omni_city_residents.109.c
+		trigger = { local_var:omni_cr_109_outcome = 3 }
+		custom_tooltip = omni_city_residents_109_c_tt
+		add_stability = -3
+		scope:cr_prov = {
+			if = {
+				limit = { has_building = slave_mine_building }
+				remove_building_level = slave_mine_building
+			}
+			add_province_modifier = {
+				name = omni_cr_mine_collapse_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = { add_loyalty = omni_cr_loyalty_loss_med }
+		}
+	}
+}

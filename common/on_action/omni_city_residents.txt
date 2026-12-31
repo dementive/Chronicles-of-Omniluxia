@@ -1,0 +1,57 @@
+﻿# Player-only, event-driven sacking danger for city residents and holding owners.
+# Fires ONLY when a province owned by the player is actually occupied in war (zero AI/tick cost).
+
+on_province_occupied = {
+	on_actions = {
+		omni_city_residents_sack_on_action
+	}
+}
+
+omni_city_residents_sack_on_action = {
+	trigger = {
+		has_owner = yes
+		exists = controller
+		NOT = { owner = controller }
+		owner = { is_ai = no }
+		NOT = { has_variable = omni_res_sack_cd }
+		OR = {
+			AND = {
+				exists = holding_owner
+				holding_owner = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					NOT = {
+						any_character_unit = {
+							OR = { is_army = yes is_navy = yes }
+							NOT = { unit_location = root }
+						}
+					}
+				}
+			}
+			owner = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = root
+					NOT = {
+						any_character_unit = {
+							OR = { is_army = yes is_navy = yes }
+							NOT = { unit_location = root }
+						}
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		set_variable = { name = omni_res_sack_cd value = 1 days = 365 }
+		save_scope_as = omni_sack_city
+		controller = { save_scope_as = omni_sack_enemy }
+		owner = {
+			trigger_event = { id = omni_city_residents.1 }
+		}
+	}
+}

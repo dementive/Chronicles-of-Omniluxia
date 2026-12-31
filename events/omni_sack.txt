@@ -36,6 +36,9 @@ omni_sack.1 = {
 		ai_chance = {
 			base = 20
 			modifier = { add = 10 has_trait = arrogant }
+			modifier = { factor = 0.25 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 2 has_global_variable = omni_rule_ai_plunder_high }
+			modifier = { factor = 0 has_global_variable = omni_rule_ai_plunder_off }
 		}
 	}
 	option = {
@@ -52,6 +55,9 @@ omni_sack.1 = {
 		ai_chance = {
 			base = 20
 			modifier = { add = 10 has_trait = cruel }
+			modifier = { factor = 0.25 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 2 has_global_variable = omni_rule_ai_plunder_high }
+			modifier = { factor = 0 has_global_variable = omni_rule_ai_plunder_off }
 		}
 	}
 	option = {
@@ -68,6 +74,9 @@ omni_sack.1 = {
 		ai_chance = {
 			base = 20
 			modifier = { add = 10 has_trait = gluttonous }
+			modifier = { factor = 0.25 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 2 has_global_variable = omni_rule_ai_plunder_high }
+			modifier = { factor = 0 has_global_variable = omni_rule_ai_plunder_off }
 		}
 	}
 	option = {
@@ -84,6 +93,9 @@ omni_sack.1 = {
 		ai_chance = {
 			base = 15
 			modifier = { add = 10 has_trait = brave }
+			modifier = { factor = 0.25 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 2 has_global_variable = omni_rule_ai_plunder_high }
+			modifier = { factor = 0 has_global_variable = omni_rule_ai_plunder_off }
 		}
 	}
 	option = {
@@ -116,6 +128,9 @@ omni_sack.1 = {
 			base = 3
 			modifier = { add = 12 has_trait = cruel }
 			modifier = { add = 8 has_trait = vengeful }
+			modifier = { factor = 0.1 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 4 has_global_variable = omni_rule_ai_plunder_high }
+			modifier = { factor = 0 has_global_variable = omni_rule_ai_plunder_off }
 		}
 	}
 	option = {
@@ -124,6 +139,8 @@ omni_sack.1 = {
 			base = 20
 			modifier = { add = 30 has_trait = merciful }
 			modifier = { add = 20 has_trait = kindly }
+			modifier = { factor = 3 has_global_variable = omni_rule_ai_plunder_low }
+			modifier = { factor = 0.25 has_global_variable = omni_rule_ai_plunder_high }
 		}
 	}
 }
@@ -163,4 +180,301 @@ omni_sack.2 = {
 	goto_location = scope:omni_sack_city
 
 	option = { name = omni_sack.2.a }
+}
+
+# Rural settlement plundering & starving AI foraging on occupation (AI only, controlled by AI City Plundering game rule).
+omni_sack.10 = {
+	type = province_event
+	hidden = yes
+
+	trigger = {
+		has_owner = yes
+		exists = controller
+		NOT = { owner = controller }
+		OR = {
+			AND = {
+				controller = { is_ai = yes }
+				NOT = { has_global_variable = omni_rule_ai_plunder_off }
+				OR = {
+					omni_sack_has_rural = yes
+					AND = {
+						has_city_status = yes
+						has_building = population_building
+						state = { has_state_food >= 150 }
+						any_unit_in_province = {
+							is_army = yes
+							unit_owner = root.controller
+							food_percentage < 50
+						}
+					}
+				}
+			}
+			AND = {
+				controller = { is_ai = no }
+				any_unit_in_province = {
+					is_army = yes
+					unit_owner = root.controller
+					has_variable = omni_plunder_stance_on
+				}
+				OR = {
+					omni_sack_has_rural = yes
+					omni_sack_has_buildings = yes
+				}
+			}
+		}
+	}
+
+	immediate = {
+		# Player army with Plunder Stance active: automatically plunders rural buildings or razes city buildings.
+		if = {
+			limit = {
+				controller = { is_ai = no }
+				any_unit_in_province = {
+					is_army = yes
+					unit_owner = root.controller
+					has_variable = omni_plunder_stance_on
+				}
+			}
+			save_scope_as = omni_sack_city
+			controller = { save_scope_as = omni_sack_realm }
+			if = {
+				limit = {
+					OR = {
+						num_of_basic_settlement_infratructure_building >= 1
+						has_building = population_building
+					}
+					state = { has_state_food >= 150 }
+					any_unit_in_province = {
+						is_army = yes
+						unit_owner = root.controller
+						has_variable = omni_plunder_stance_on
+						food_percentage < 50
+					}
+				}
+				state = { add_state_food = -150 }
+				random_unit_in_province = {
+					limit = {
+						is_army = yes
+						unit_owner = root.controller
+						has_variable = omni_plunder_stance_on
+						food_percentage < 50
+					}
+					add_food = 150
+				}
+			}
+			if = {
+				limit = { omni_sack_has_rural = yes }
+				controller = { add_treasury = 40 }
+				if = { limit = { num_of_barracks_building >= 1 } remove_building_level = barracks_building }
+				else_if = { limit = { num_of_latifundia_building >= 1 } remove_building_level = latifundia_building }
+				else_if = { limit = { num_of_slave_mine_building >= 1 } remove_building_level = slave_mine_building }
+				else_if = { limit = { num_of_basic_settlement_infratructure_building >= 1 } remove_building_level = basic_settlement_infratructure_building }
+				else_if = { limit = { num_of_hill_fort >= 1 } remove_building_level = hill_fort }
+				else_if = { limit = { num_of_local_forum_building >= 1 } remove_building_level = local_forum_building }
+				random = {
+					chance = 30
+					random_unit_in_province = {
+						limit = {
+							is_army = yes
+							unit_owner = root.controller
+							has_variable = omni_plunder_stance_on
+							exists = commander
+							any_sub_unit = { has_personal_loyalty = no }
+						}
+						random_sub_unit = {
+							limit = { has_personal_loyalty = no }
+							set_personal_loyalty = prev.commander
+						}
+					}
+				}
+				if = {
+					limit = {
+						owner = { omni_sack_has_diplomacy = yes }
+						scope:omni_sack_realm = { omni_sack_has_diplomacy = yes }
+					}
+					owner = { add_opinion = { modifier = opinion_we_pillaged_them target = scope:omni_sack_realm } }
+				}
+			}
+			else_if = {
+				limit = { omni_sack_has_buildings = yes }
+				scope:omni_sack_realm = { add_treasury = omni_sack_all_value }
+				add_city_fire_effect = yes
+				omni_sack_strip_civic = yes
+				omni_sack_strip_learned = yes
+				omni_sack_strip_trade = yes
+				omni_sack_strip_walls = yes
+				omni_sack_kill = { COUNT = 2 }
+				random_unit_in_province = {
+					limit = {
+						is_army = yes
+						unit_owner = root.controller
+						has_variable = omni_plunder_stance_on
+						exists = commander
+						any_sub_unit = { has_personal_loyalty = no }
+					}
+					random_sub_unit = {
+						limit = { has_personal_loyalty = no }
+						set_personal_loyalty = prev.commander
+					}
+					random = {
+						chance = 50
+						random_sub_unit = {
+							limit = { has_personal_loyalty = no }
+							set_personal_loyalty = prev.commander
+						}
+					}
+				}
+				omni_sack_tell_owner = { KIND = 5 }
+			}
+		}
+		# Starving AI armies occupying a city with a Granary forage 150 food from the state reserve.
+		if = {
+			limit = {
+				controller = { is_ai = yes }
+				has_city_status = yes
+				has_building = population_building
+				state = { has_state_food >= 150 }
+				any_unit_in_province = {
+					is_army = yes
+					unit_owner = root.controller
+					food_percentage < 50
+				}
+			}
+			state = { add_state_food = -150 }
+			random_unit_in_province = {
+				limit = {
+					is_army = yes
+					unit_owner = root.controller
+					food_percentage < 50
+				}
+				add_food = 150
+			}
+		}
+		# Rural settlement building plundering (and starving AI farm foraging).
+		if = {
+			limit = {
+				controller = { is_ai = yes }
+				omni_sack_has_rural = yes
+			}
+			random_list = {
+				25 = {
+					modifier = { factor = 0.2 has_global_variable = omni_rule_ai_plunder_low }
+					modifier = { factor = 2.6 has_global_variable = omni_rule_ai_plunder_high }
+					modifier = {
+						factor = 4
+						num_of_basic_settlement_infratructure_building >= 1
+						any_unit_in_province = {
+							is_army = yes
+							unit_owner = root.controller
+							food_percentage < 50
+						}
+					}
+					save_scope_as = omni_sack_rural_city
+					controller = {
+						save_scope_as = omni_sack_rural_raider
+						add_treasury = 40
+					}
+					if = {
+						limit = {
+							num_of_basic_settlement_infratructure_building >= 1
+							state = { has_state_food >= 150 }
+							any_unit_in_province = {
+								is_army = yes
+								unit_owner = root.controller
+								food_percentage < 50
+							}
+						}
+						state = { add_state_food = -150 }
+						random_unit_in_province = {
+							limit = {
+								is_army = yes
+								unit_owner = root.controller
+								food_percentage < 50
+							}
+							add_food = 150
+						}
+					}
+					if = {
+						limit = { num_of_barracks_building >= 1 }
+						remove_building_level = barracks_building
+						set_variable = { name = omni_sack_rural_kind value = 1 days = 30 }
+					}
+					else_if = {
+						limit = { num_of_latifundia_building >= 1 }
+						remove_building_level = latifundia_building
+						set_variable = { name = omni_sack_rural_kind value = 2 days = 30 }
+					}
+					else_if = {
+						limit = { num_of_slave_mine_building >= 1 }
+						remove_building_level = slave_mine_building
+						set_variable = { name = omni_sack_rural_kind value = 3 days = 30 }
+					}
+					else_if = {
+						limit = { num_of_basic_settlement_infratructure_building >= 1 }
+						remove_building_level = basic_settlement_infratructure_building
+						set_variable = { name = omni_sack_rural_kind value = 4 days = 30 }
+					}
+					else_if = {
+						limit = { num_of_hill_fort >= 1 }
+						remove_building_level = hill_fort
+						set_variable = { name = omni_sack_rural_kind value = 5 days = 30 }
+					}
+					else_if = {
+						limit = { num_of_local_forum_building >= 1 }
+						remove_building_level = local_forum_building
+						set_variable = { name = omni_sack_rural_kind value = 6 days = 30 }
+					}
+					if = {
+						limit = {
+							owner = { omni_sack_has_diplomacy = yes }
+							scope:omni_sack_rural_raider = { omni_sack_has_diplomacy = yes }
+						}
+						owner = {
+							add_opinion = { modifier = opinion_we_pillaged_them target = scope:omni_sack_rural_raider }
+						}
+					}
+					if = {
+						limit = { owner = { is_ai = no } }
+						owner = { trigger_event = { id = omni_sack.11 } }
+					}
+				}
+				75 = {
+					modifier = { factor = 1.27 has_global_variable = omni_rule_ai_plunder_low }
+					modifier = { factor = 0.47 has_global_variable = omni_rule_ai_plunder_high }
+					modifier = {
+						factor = 0.2
+						num_of_basic_settlement_infratructure_building >= 1
+						any_unit_in_province = {
+							is_army = yes
+							unit_owner = root.controller
+							food_percentage < 50
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Minor notification to the player when an enemy AI burns down one of their rural buildings.
+omni_sack.11 = {
+	type = minor_country_event
+	title = omni_sack.11.t
+	desc = {
+		first_valid = {
+			triggered_desc = { trigger = { scope:omni_sack_rural_city = { has_variable = omni_sack_rural_kind var:omni_sack_rural_kind = 1 } } desc = omni_sack.11.desc.barracks }
+			triggered_desc = { trigger = { scope:omni_sack_rural_city = { has_variable = omni_sack_rural_kind var:omni_sack_rural_kind = 2 } } desc = omni_sack.11.desc.estate }
+			triggered_desc = { trigger = { scope:omni_sack_rural_city = { has_variable = omni_sack_rural_kind var:omni_sack_rural_kind = 3 } } desc = omni_sack.11.desc.mine }
+			triggered_desc = { trigger = { scope:omni_sack_rural_city = { has_variable = omni_sack_rural_kind var:omni_sack_rural_kind = 4 } } desc = omni_sack.11.desc.farm }
+			triggered_desc = { trigger = { scope:omni_sack_rural_city = { has_variable = omni_sack_rural_kind var:omni_sack_rural_kind = 5 } } desc = omni_sack.11.desc.hillfort }
+			triggered_desc = { desc = omni_sack.11.desc.legation }
+		}
+	}
+	interface_lock = no
+	goto_location = scope:omni_sack_rural_city
+
+	option = {
+		name = omni_sack.11.a
+		custom_tooltip = omni_sack.11.a.tt
+	}
 }

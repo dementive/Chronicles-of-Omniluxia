@@ -1,0 +1,291 @@
+﻿# Player-only, lazy residence system for Omniluxia's City View.
+# Never runs for AI countries and never runs on monthly/yearly pulses.
+
+# Country scope. Clears all temporary resident display variables (does NOT clear character omni_residence).
+omni_city_residents_clear = {
+	omni_arena_forget = { VAR = omni_city_view_residents_on }
+	omni_arena_forget = { VAR = omni_city_view_res_count }
+	omni_arena_forget = { VAR = omni_city_view_holder }
+	omni_arena_forget = { VAR = omni_city_view_holder_away }
+	omni_arena_forget = { VAR = omni_city_view_res_1 }
+	omni_arena_forget = { VAR = omni_city_view_res_2 }
+	omni_arena_forget = { VAR = omni_city_view_res_3 }
+	omni_arena_forget = { VAR = omni_city_view_res_4 }
+	omni_arena_forget = { VAR = omni_city_view_res_5 }
+	omni_arena_forget = { VAR = omni_city_view_res_role_1 }
+	omni_arena_forget = { VAR = omni_city_view_res_role_2 }
+	omni_arena_forget = { VAR = omni_city_view_res_role_3 }
+	omni_arena_forget = { VAR = omni_city_view_res_role_4 }
+	omni_arena_forget = { VAR = omni_city_view_res_role_5 }
+}
+
+# Country scope. Assigns or updates sticky omni_residence variables for the player's living characters.
+# - Ruler, ruler's family, officeholders, and famous characters (prominence >= 70) live in the capital.
+# - Other characters keep their saved omni_residence forever unless the province is lost.
+# - Unassigned characters join their head_of_family's seat if valid, else settle in a non-capital state capital
+#   (or the capital if the country only holds one state).
+omni_city_residents_sync = {
+	if = {
+		limit = { is_ai = no exists = capital_scope }
+		capital_scope = { save_temporary_scope_as = omni_res_cap }
+		save_temporary_scope_as = omni_res_country
+		every_character = {
+			limit = {
+				is_alive = yes
+				prisoner = no
+				employer = scope:omni_res_country
+			}
+			# Sticky promotion to the capital when a character becomes prominent, ruler-family, or takes office.
+			if = {
+				limit = {
+					OR = {
+						is_ruler = yes
+						from_ruler_family = yes
+						has_any_office = yes
+						prominence >= 70
+					}
+				}
+				set_variable = { name = omni_residence value = scope:omni_res_cap }
+			}
+			# Assign a permanent home only if unset or if the saved town is no longer owned by us.
+			else_if = {
+				limit = {
+					OR = {
+						NOT = { has_variable = omni_residence }
+						NOT = { var:omni_residence = { has_owner = yes owner = scope:omni_res_country } }
+					}
+				}
+				if = {
+					limit = {
+						exists = family
+						family = {
+							exists = head_of_family
+							head_of_family = {
+								has_variable = omni_residence
+								var:omni_residence = { has_owner = yes owner = scope:omni_res_country }
+							}
+						}
+					}
+					family.head_of_family.var:omni_residence = { save_temporary_scope_as = omni_res_home }
+					set_variable = { name = omni_residence value = scope:omni_res_home }
+				}
+				else_if = {
+					limit = {
+						scope:omni_res_country = {
+							any_country_state = { is_capital_state = no }
+						}
+					}
+					# Keep top-prominence families in the capital, scatter others to distant state capitals.
+					if = {
+						limit = {
+							is_minor_character = no
+							exists = family
+							family = { prestige >= 150 }
+						}
+						set_variable = { name = omni_residence value = scope:omni_res_cap }
+					}
+					else = {
+						scope:omni_res_country = {
+							random_country_state = {
+								limit = { is_capital_state = no }
+								capital_scope = { save_temporary_scope_as = omni_res_home }
+							}
+						}
+						if = {
+							limit = { exists = scope:omni_res_home }
+							set_variable = { name = omni_residence value = scope:omni_res_home }
+						}
+						else = {
+							set_variable = { name = omni_residence value = scope:omni_res_cap }
+						}
+					}
+				}
+				else = {
+					set_variable = { name = omni_residence value = scope:omni_res_cap }
+				}
+			}
+		}
+	}
+}
+
+# Character scope. Helper to place this character into the next free resident pin slot (1..5)
+# with a role code:
+#   1 = Holder, 2 = Family, 3 = Governor, 4 = Commander, 5 = Resident
+omni_city_residents_add_slot = {
+	save_temporary_scope_as = omni_res_candidate
+	scope:omni_res_viewer = {
+		if = {
+			limit = {
+				var:omni_city_view_res_count < 5
+				NOT = { AND = { has_variable = omni_city_view_res_1 var:omni_city_view_res_1 = scope:omni_res_candidate } }
+				NOT = { AND = { has_variable = omni_city_view_res_2 var:omni_city_view_res_2 = scope:omni_res_candidate } }
+				NOT = { AND = { has_variable = omni_city_view_res_3 var:omni_city_view_res_3 = scope:omni_res_candidate } }
+				NOT = { AND = { has_variable = omni_city_view_res_4 var:omni_city_view_res_4 = scope:omni_res_candidate } }
+				NOT = { AND = { has_variable = omni_city_view_res_5 var:omni_city_view_res_5 = scope:omni_res_candidate } }
+			}
+			change_variable = { name = omni_city_view_res_count add = 1 }
+			if = {
+				limit = { var:omni_city_view_res_count = 1 }
+				set_variable = { name = omni_city_view_res_1 value = scope:omni_res_candidate }
+				set_variable = { name = omni_city_view_res_role_1 value = $ROLE$ }
+			}
+			else_if = {
+				limit = { var:omni_city_view_res_count = 2 }
+				set_variable = { name = omni_city_view_res_2 value = scope:omni_res_candidate }
+				set_variable = { name = omni_city_view_res_role_2 value = $ROLE$ }
+			}
+			else_if = {
+				limit = { var:omni_city_view_res_count = 3 }
+				set_variable = { name = omni_city_view_res_3 value = scope:omni_res_candidate }
+				set_variable = { name = omni_city_view_res_role_3 value = $ROLE$ }
+			}
+			else_if = {
+				limit = { var:omni_city_view_res_count = 4 }
+				set_variable = { name = omni_city_view_res_4 value = scope:omni_res_candidate }
+				set_variable = { name = omni_city_view_res_role_4 value = $ROLE$ }
+			}
+			else_if = {
+				limit = { var:omni_city_view_res_count = 5 }
+				set_variable = { name = omni_city_view_res_5 value = scope:omni_res_candidate }
+				set_variable = { name = omni_city_view_res_role_5 value = $ROLE$ }
+			}
+		}
+	}
+}
+
+# Country scope. Computes the holding owner plaque and up to 5 resident pins for omni_city_view_territory.
+omni_city_residents_prepare = {
+	if = {
+		limit = { is_ai = no has_variable = omni_city_view_territory }
+		omni_city_residents_clear = yes
+		set_variable = { name = omni_city_view_res_count value = 0 }
+		save_temporary_scope_as = omni_res_viewer
+		var:omni_city_view_territory = { save_temporary_scope_as = omni_res_site }
+
+		# Refresh sticky residences only when visiting your own territory.
+		if = {
+			limit = { scope:omni_res_site = { has_owner = yes owner = scope:omni_res_viewer } }
+			omni_city_residents_sync = yes
+		}
+
+		# 1. Holding owner plaque (works for BOTH cities and rural holdings, even if owned abroad).
+		if = {
+			limit = {
+				scope:omni_res_site = {
+					exists = holding_owner
+					holding_owner = { is_alive = yes }
+				}
+			}
+			scope:omni_res_site.holding_owner = { save_temporary_scope_as = omni_res_holder }
+			set_variable = { name = omni_city_view_holder value = scope:omni_res_holder }
+			set_variable = { name = omni_city_view_holder_away value = 0 }
+			if = {
+				limit = {
+					scope:omni_res_holder = {
+						OR = {
+							prisoner = yes
+							any_character_unit = {
+								OR = { is_army = yes is_navy = yes }
+								NOT = { unit_location = scope:omni_res_site }
+							}
+							AND = {
+								is_governor = yes
+								NOT = { this = scope:omni_res_site.governor_or_ruler }
+							}
+						}
+					}
+				}
+				set_variable = { name = omni_city_view_holder_away value = 1 }
+			}
+			else = {
+				scope:omni_res_holder = { omni_city_residents_add_slot = { ROLE = 1 } }
+			}
+			# Prioritize the holding owner's spouse/close family living at the estate.
+			if = {
+				limit = { scope:omni_res_site = { has_owner = yes owner = scope:omni_res_viewer } }
+				ordered_character = {
+					limit = {
+						is_alive = yes
+						prisoner = no
+						NOT = { this = scope:omni_res_holder }
+						OR = {
+							is_spouse_of = scope:omni_res_holder
+							is_close_relative = scope:omni_res_holder
+						}
+					}
+					order_by = prominence
+					max = 3
+					check_range_bounds = no
+					omni_city_residents_add_slot = { ROLE = 2 }
+				}
+			}
+		}
+
+		# 2. Owned territories: Governor at state capital, commanders stationed here, then residents living here.
+		if = {
+			limit = { scope:omni_res_site = { has_owner = yes owner = scope:omni_res_viewer } }
+			# Governor (if this is the state capital and they're not away leading troops elsewhere).
+			if = {
+				limit = {
+					scope:omni_res_site = {
+						OR = { is_state_capital = yes is_capital = yes }
+						exists = governor_or_ruler
+						governor_or_ruler = {
+							is_alive = yes
+							prisoner = no
+							NOT = {
+								any_character_unit = {
+									OR = { is_army = yes is_navy = yes }
+									NOT = { unit_location = scope:omni_res_site }
+								}
+							}
+						}
+					}
+				}
+				scope:omni_res_site.governor_or_ruler = { omni_city_residents_add_slot = { ROLE = 3 } }
+			}
+
+			# Commanders physically stationed at this territory right now.
+			if = {
+				limit = { var:omni_city_view_res_count < 5 }
+				ordered_character = {
+					limit = {
+						is_alive = yes
+						prisoner = no
+						any_character_unit = {
+							OR = { is_army = yes is_navy = yes }
+							unit_location = scope:omni_res_site
+						}
+					}
+					order_by = prominence
+					max = 5
+					check_range_bounds = no
+					omni_city_residents_add_slot = { ROLE = 4 }
+				}
+			}
+
+			# Residents whose sticky omni_residence is this territory (excluding anyone currently away on campaign).
+			if = {
+				limit = { var:omni_city_view_res_count < 5 }
+				ordered_character = {
+					limit = {
+						is_alive = yes
+						prisoner = no
+						has_variable = omni_residence
+						var:omni_residence = scope:omni_res_site
+						NOT = {
+							any_character_unit = {
+								OR = { is_army = yes is_navy = yes }
+								NOT = { unit_location = scope:omni_res_site }
+							}
+						}
+					}
+					order_by = prominence
+					max = 5
+					check_range_bounds = no
+					omni_city_residents_add_slot = { ROLE = 5 }
+				}
+			}
+		}
+	}
+}

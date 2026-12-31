@@ -4,7 +4,7 @@ me_eshqara.1 = {
     type = country_event
     title = me_eshqara_1_title
     desc = me_eshqara_1_desc
-    picture = greek_marketplace
+    picture = omni_event_scene_cuwa_guildhouses
     left_portrait = current_ruler
     right_portrait = scope:eshqara_factor
     right_portrait = scope:eshqara_captain
@@ -35,7 +35,7 @@ me_eshqara.2 = {
     type = country_event
     title = me_eshqara_2_title
     desc = me_eshqara_2_desc
-    picture = naval_battle
+    picture = omni_zorgo_daylight_port
     left_portrait = current_ruler
     right_portrait = scope:eshqara_captain
     immediate = {
@@ -60,12 +60,12 @@ me_eshqara.3 = {
     type = country_event
     title = me_eshqara_3_title
     desc = me_eshqara_3_desc
-    picture = city_construction
+    picture = omni_event_scene_gaolers_market
     left_portrait = current_ruler
 
     option = {
         name = "me_eshqara_3.a"
-        add_treasury = 40
+        add_treasury = 90
     }
     option = {
         name = "me_eshqara_3.b"
@@ -78,18 +78,33 @@ me_eshqara.4 = {
     type = country_event
     title = me_eshqara_4_title
     desc = me_eshqara_4_desc
-    picture = roman_trial
+    picture = omni_event_scene_quiet_bargain
     left_portrait = current_ruler
 
     option = {
         name = "me_eshqara_4.a"
-        add_treasury = -25
-        add_military_experience = 10
+        trigger = {
+            omni_nw_country_alive = { TAG = LTX }
+            p:5969 = { owner = c:LTX }
+        }
+        add_treasury = -60
+        p:5969 = {
+            if = {
+                limit = { num_of_fortress_building >= 1 }
+                remove_building_level = fortress_building
+            }
+            add_province_modifier = { name = eshqara_bribed_gates_mod duration = 1825 }
+        }
+        custom_tooltip = eshqara_bribed_gates_tt
     }
     option = {
         name = "me_eshqara_4.b"
-        add_stability = 5
+        add_country_modifier = { name = eshqara_old_grudge_mod duration = 3650 }
         current_ruler = { add_popularity = 10 }
+        if = {
+            limit = { omni_nw_country_alive = { TAG = LTX } }
+            c:LTX = { add_opinion = { target = root modifier = opinion_hostile_neighbor } }
+        }
     }
 }
 
@@ -97,7 +112,7 @@ me_eshqara.5 = {
     type = country_event
     title = me_eshqara_5_title
     desc = me_eshqara_5_desc
-    picture = naval_battle
+    picture = omni_burning_settlement_night
     left_portrait = current_ruler
 
     option = {
@@ -109,7 +124,18 @@ me_eshqara.5 = {
     }
     option = {
         name = "me_eshqara_5.b"
-        add_manpower = 4
+        create_unit = {
+            sub_unit = liburnian
+            navy = yes
+            location = root.capital_scope
+            hidden_effect = {
+                add_subunit = liburnian
+                add_subunit = liburnian
+                add_subunit = liburnian
+                add_subunit = liburnian
+                add_morale = 2
+            }
+        }
         add_military_experience = 5
     }
 }
@@ -118,7 +144,7 @@ me_eshqara.6 = {
     type = country_event
     title = me_eshqara_6_title
     desc = me_eshqara_6_desc
-    picture = city_siege
+    picture = omni_great_lighthouse_harbor
     left_portrait = current_ruler
     right_portrait = scope:eshqara_factor
     right_portrait = scope:eshqara_captain
@@ -155,16 +181,16 @@ me_eshqara.7 = {
     type = country_event
     title = me_eshqara_7_title
     desc = me_eshqara_7_desc
-    picture = greek_marketplace
+    picture = omni_event_scene_zemmairthia_waterfront
     left_portrait = current_ruler
 
     option = {
         name = "me_eshqara_7.a"
-        add_treasury = 60
+        capital_scope = { add_province_modifier = { name = eshqara_contract_tax_mod duration = 3650 } }
     }
     option = {
         name = "me_eshqara_7.b"
-        add_political_influence = 20
+        capital_scope = { add_province_modifier = { name = eshqara_foreign_factors_mod duration = 3650 } }
     }
 }
 
@@ -172,7 +198,7 @@ me_eshqara.8 = {
     type = country_event
     title = me_eshqara_8_title
     desc = me_eshqara_8_desc
-    picture = city_siege
+    picture = omni_fleet_landing_white_cliffs
     left_portrait = current_ruler
 
     option = {
@@ -182,8 +208,9 @@ me_eshqara.8 = {
     }
     option = {
         name = "me_eshqara_8.b"
-        add_military_experience = 10
-        add_stability = 5
+        p:5975 = { add_province_modifier = { name = eshqara_headland_lookouts_mod duration = 3650 } }
+        p:5978 = { add_province_modifier = { name = eshqara_headland_lookouts_mod duration = 3650 } }
+        add_military_experience = 5
     }
 }
 
@@ -191,7 +218,7 @@ me_eshqara.9 = {
     type = country_event
     title = me_eshqara_9_title
     desc = me_eshqara_9_desc
-    picture = naval_battle
+    picture = omni_massive_naval_battle
     left_portrait = current_ruler
     right_portrait = scope:eshqara_captain
     immediate = {
@@ -200,25 +227,36 @@ me_eshqara.9 = {
 
     option = {
         name = "me_eshqara_9.a"
-        scope:eshqara_captain = { omni_nw_advice_followed_effect = yes }
-        if = {
-            limit = {
-                c:AUV = {
-                    has_land = yes
-                    NOT = { war_with = root }
-                    NOT = { is_subject_of = root }
-                }
-            }
-            declare_war_with_wargoal = {
-                war_goal = omni_slaver_subjugation_wargoal
-                target = c:AUV
+        trigger = {
+            omni_nw_country_alive = { TAG = AUV }
+            c:AUV = {
+                NOT = { war_with = root }
+                NOT = { is_subject_of = root }
             }
         }
-        add_military_experience = 15
+        scope:eshqara_captain = { omni_nw_advice_followed_effect = yes }
+        declare_war_with_wargoal = {
+            war_goal = omni_slaver_subjugation_wargoal
+            target = c:AUV
+        }
+        add_military_experience = 10
     }
     option = {
         name = "me_eshqara_9.b"
+        trigger = { omni_nw_country_alive = { TAG = AUV } }
         scope:eshqara_captain = { omni_nw_advice_rejected_effect = yes }
+        add_treasury = -150
+        c:AUV = { add_country_modifier = { name = eshqara_auravel_debts_mod duration = 1095 } }
+        custom_tooltip = eshqara_debts_tt
+        hidden_effect = {
+            trigger_event = { id = me_eshqara.16 days = 180 }
+        }
+    }
+
+    option = { # Auravel is already gone
+        name = "me_eshqara_9.c"
+        trigger = { NOT = { omni_nw_country_alive = { TAG = AUV } } }
+        add_military_experience = 10
         add_treasury = 75
     }
 }
@@ -227,7 +265,7 @@ me_eshqara.10 = {
     type = country_event
     title = me_eshqara_10_title
     desc = me_eshqara_10_desc
-    picture = city_siege
+    picture = omni_sea_assault_on_walls
     left_portrait = current_ruler
     right_portrait = scope:eshqara_factor
     right_portrait = scope:eshqara_captain
@@ -255,8 +293,8 @@ me_eshqara.10 = {
         set_variable = { name = omni_esq_choice_10 value = 2 }
         scope:eshqara_factor = { omni_nw_advice_followed_effect = yes }
         scope:eshqara_captain = { omni_nw_advice_rejected_effect = yes }
-        add_political_influence = 30
-        add_stability = 8
+        add_political_influence = 20
+        p:5964 = { add_province_modifier = { name = eshqara_spared_warehouses_mod duration = 3650 } }
     }
 }
 
@@ -264,17 +302,16 @@ me_eshqara.11 = {
     type = country_event
     title = me_eshqara_11_title
     desc = me_eshqara_11_desc
-    picture = greek_marketplace
+    picture = omni_event_scene_sum_khaya_harbor_civic
     left_portrait = current_ruler
 
     option = {
         name = "me_eshqara_11.a"
-        add_treasury = 80
+        add_country_modifier = { name = eshqara_stamping_fee_mod duration = -1 }
     }
     option = {
         name = "me_eshqara_11.b"
-        add_stability = 5
-        add_political_influence = 15
+        add_country_modifier = { name = eshqara_common_measure_mod duration = -1 }
     }
 }
 
@@ -282,20 +319,20 @@ me_eshqara.12 = {
     type = country_event
     title = me_eshqara_12_title
     desc = me_eshqara_12_desc
-    picture = roman_trial
+    picture = omni_event_scene_sum_khaya_docks_hubbub
     left_portrait = current_ruler
 
     option = {
         name = "me_eshqara_12.a"
         set_variable = { name = omni_esq_choice_12 value = 1 }
         current_ruler = { add_popularity = 15 }
-        add_military_experience = 10
+        p:5964 = { add_province_modifier = { name = eshqara_burned_page_mod duration = 3650 } }
     }
     option = {
         name = "me_eshqara_12.b"
         set_variable = { name = omni_esq_choice_12 value = 2 }
-        add_political_influence = 25
-        add_treasury = 50
+        add_political_influence = 15
+        p:5964 = { add_province_modifier = { name = eshqara_taxed_names_mod duration = 3650 } }
     }
 }
 
@@ -315,6 +352,7 @@ me_eshqara.13 = {
             triggered_desc = { trigger = { always = yes } desc = omni_nw_no_memory_desc }
         }
         first_valid = {
+            triggered_desc = { trigger = { has_variable = omni_wi_raid_outcome var:omni_wi_raid_outcome = 2 } desc = me_eshqara_13_recall_14_d }
             triggered_desc = { trigger = { has_variable = omni_esq_choice_14 var:omni_esq_choice_14 = 1 } desc = me_eshqara_13_recall_14_a }
             triggered_desc = { trigger = { has_variable = omni_esq_choice_14 var:omni_esq_choice_14 = 2 } desc = me_eshqara_13_recall_14_b }
             triggered_desc = { trigger = { has_variable = omni_esq_choice_14 var:omni_esq_choice_14 = 3 } desc = me_eshqara_13_recall_14_c }
@@ -366,10 +404,14 @@ me_eshqara.14 = {
             triggered_desc = { trigger = { always = yes } desc = omni_nw_no_memory_desc }
         }
     }
-    picture = roman_trial
+    picture = sea_port
     left_portrait = current_ruler
     right_portrait = scope:eshqara_factor
     right_portrait = scope:eshqara_captain
+    trigger = {
+        owns_or_subject_owns = 5969
+        omni_wi_elven_claimant_alive_trigger = yes
+    }
     immediate = {
         hidden_effect = {
             omni_wi_eshqara_factor_effect = yes
@@ -383,23 +425,126 @@ me_eshqara.14 = {
         scope:eshqara_captain = { omni_nw_advice_followed_effect = yes }
         scope:eshqara_factor = { omni_nw_advice_rejected_effect = yes }
         add_country_modifier = { name = eshqara_defied_elves_mod duration = 3650 }
-        add_military_experience = 10
         current_ruler = { add_popularity = 10 }
+        omni_wi_elven_opinion_effect = { MODIFIER = opinion_hostile_neighbor }
+        custom_tooltip = eshqara_elven_raid_tt
+        hidden_effect = {
+            trigger_event = { id = me_eshqara.15 days = { 180 300 } }
+        }
     }
     option = {
         name = "me_eshqara_14.b"
         set_variable = { name = omni_esq_choice_14 value = 2 }
         scope:eshqara_factor = { omni_nw_advice_followed_effect = yes }
         scope:eshqara_captain = { omni_nw_advice_rejected_effect = yes }
-        add_treasury = -100
-        add_political_influence = 20
-        add_stability = 5
+        add_treasury = -150
+        current_ruler = { add_popularity = -10 }
+        custom_tooltip = omni_wi_no_raid_tt
     }
     option = {
         name = "me_eshqara_14.c"
         set_variable = { name = omni_esq_choice_14 value = 3 }
         scope:eshqara_factor = { omni_nw_advice_followed_effect = yes }
-        add_treasury = 75
         add_tyranny = 5
+        current_ruler = { add_popularity = -10 }
+        add_country_modifier = { name = eshqara_elven_buyers_mod duration = 3650 }
+        omni_wi_elven_opinion_effect = { MODIFIER = opinion_friendly_neighbor }
+        custom_tooltip = omni_wi_no_raid_tt
+    }
+}
+
+# The price of defiance. The raid comes months after the envoy was turned away, and how it ends
+# depends on the fleet that is there to meet it.
+me_eshqara.15 = {
+    type = country_event
+    title = me_eshqara_15_title
+    desc = {
+        first_valid = {
+            triggered_desc = { trigger = { var:omni_wi_raid_outcome = 1 } desc = me_eshqara_15_desc_repulsed }
+            triggered_desc = { trigger = { always = yes } desc = me_eshqara_15_desc_sacked }
+        }
+    }
+    picture = omni_burning_ship_battle
+    left_portrait = current_ruler
+    right_portrait = scope:eshqara_captain
+    trigger = {
+        owns_or_subject_owns = 5969
+        omni_wi_elven_claimant_alive_trigger = yes
+    }
+    immediate = {
+        hidden_effect = {
+            omni_wi_save_elven_claimant_effect = yes
+            omni_wi_eshqara_captain_effect = yes
+            if = {
+                limit = {
+                    num_of_ships >= 35
+                }
+                set_variable = { name = omni_wi_raid_outcome value = 1 }
+            }
+            else = {
+                set_variable = { name = omni_wi_raid_outcome value = 2 }
+            }
+        }
+    }
+
+    option = { # Beaten off: keep the ram
+        name = "me_eshqara_15.a"
+        trigger = { var:omni_wi_raid_outcome = 1 }
+        add_country_modifier = { name = omni_wi_elven_ram_mod duration = 3650 }
+        add_military_experience = 10
+        current_ruler = { add_popularity = 10 }
+    }
+    option = { # Beaten off: trade the prisoners back
+        name = "me_eshqara_15.b"
+        trigger = { var:omni_wi_raid_outcome = 1 }
+        add_treasury = 125
+        omni_wi_elven_opinion_effect = { MODIFIER = opinion_friendly_neighbor }
+    }
+    option = { # Sacked: rebuild
+        name = "me_eshqara_15.c"
+        trigger = { var:omni_wi_raid_outcome = 2 }
+        add_treasury = -75
+        omni_wi_thersme_sacked_effect = yes
+        p:5969 = { add_province_modifier = { name = eshqara_headland_lookouts_mod duration = 3650 } }
+    }
+    option = { # Sacked: swear to answer it
+        name = "me_eshqara_15.d"
+        trigger = { var:omni_wi_raid_outcome = 2 }
+        omni_wi_thersme_sacked_effect = yes
+        add_military_experience = 15
+        add_war_exhaustion = 1
+    }
+}
+
+# The delayed war: asked once more after six months of preparation.
+me_eshqara.16 = {
+    type = country_event
+    title = me_eshqara_16_title
+    desc = me_eshqara_16_desc
+    picture = omni_ship_leaving_port
+    left_portrait = current_ruler
+    right_portrait = scope:eshqara_captain
+    trigger = {
+        omni_nw_country_alive = { TAG = AUV }
+        NOT = { war_with = c:AUV }
+        NOT = { owns_or_subject_owns = 5964 }
+    }
+    immediate = {
+        hidden_effect = { omni_wi_eshqara_captain_effect = yes }
+    }
+
+    option = {
+        name = "me_eshqara_16.a"
+        trigger = { c:AUV = { NOT = { is_subject_of = root } } }
+        scope:eshqara_captain = { omni_nw_advice_followed_effect = yes }
+        declare_war_with_wargoal = {
+            war_goal = omni_slaver_subjugation_wargoal
+            target = c:AUV
+        }
+    }
+    option = {
+        name = "me_eshqara_16.b"
+        scope:eshqara_captain = { omni_nw_advice_rejected_effect = yes }
+        add_political_influence = 20
     }
 }

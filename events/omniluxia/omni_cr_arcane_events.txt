@@ -1,0 +1,1982 @@
+﻿namespace = omni_city_residents
+
+# ==============================================================================
+# Batch 4: Urban Cities — Library, Academy, Temple, Tribunal & Mage Tower
+# Core Events: omni_city_residents.38 - .45
+# Delayed Follow-ups: omni_city_residents.107 - .108
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# .38 — The Treatise Behind the Ledger (library_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.38 = {
+	type = country_event
+	title = omni_city_residents_38_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					current_ruler = {
+						OR = {
+							has_trait = scholar
+							has_trait = sceptical
+						}
+					}
+				}
+				desc = omni_city_residents_38_desc_scholar
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_38_desc
+			}
+		}
+	}
+	picture = great_library
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_38 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = library_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_38 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = library_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = library_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = library_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Protect the treatise and fund a public reading
+	option = {
+		name = omni_city_residents_38.a
+		add_treasury = -35
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = omni_cr_fu_108_pending } }
+			custom_tooltip = omni_city_residents_38_a_tt
+			hidden_effect = {
+				set_variable = { name = omni_cr_fu_108_pending value = 1 days = 400 }
+				set_variable = { name = omni_cr_fu_108_prov value = scope:cr_prov }
+				if = {
+					limit = { exists = scope:cr_char }
+					set_variable = { name = omni_cr_fu_108_char value = scope:cr_char }
+				}
+				set_variable = { name = omni_cr_fu_108_branch value = 1 }
+				trigger_event = {
+					id = omni_city_residents.108
+					days = { 180 330 }
+				}
+			}
+		}
+	}
+
+	# Option B: Seal the stacks and confiscate every copy
+	option = {
+		name = omni_city_residents_38.b
+		add_stability = 3
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_censored_stacks_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+
+	# Option C (Stat/Trait): Summon the scholar and treatise to the capital
+	option = {
+		name = omni_city_residents_38.c
+		trigger = {
+			current_ruler = {
+				OR = {
+					has_trait = scholar
+					finesse >= 9
+				}
+			}
+		}
+		highlight = yes
+		add_political_influence = 15
+		if = {
+			limit = { exists = scope:cr_char }
+			custom_tooltip = omni_city_residents_38_c_tt
+			scope:cr_char = {
+				add_finesse = 1
+				add_loyalty = omni_patron_official_promoted
+				hidden_effect = {
+					if = {
+						limit = { root = { exists = capital_scope } }
+						set_variable = { name = omni_residence value = root.capital_scope }
+					}
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = omni_cr_fu_108_pending } }
+			hidden_effect = {
+				set_variable = { name = omni_cr_fu_108_pending value = 1 days = 400 }
+				set_variable = { name = omni_cr_fu_108_prov value = scope:cr_prov }
+				if = {
+					limit = { exists = scope:cr_char }
+					set_variable = { name = omni_cr_fu_108_char value = scope:cr_char }
+				}
+				set_variable = { name = omni_cr_fu_108_branch value = 2 }
+				trigger_event = {
+					id = omni_city_residents.108
+					days = { 180 330 }
+				}
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .39 — Chairs Thrown in the Lecture Hall (academy_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.39 = {
+	type = country_event
+	title = omni_city_residents_39_title
+	desc = omni_city_residents_39_desc
+	picture = greek_philosophers
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_39 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = academy_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_39 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = academy_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = academy_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = academy_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Endow a prize chair and let the disputation run
+	option = {
+		name = omni_city_residents_39.a
+		add_treasury = -40
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_popularity = 8
+				add_finesse = 1
+				add_loyalty = omni_patron_donor_pleased
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = omni_cr_fu_108_pending } }
+			custom_tooltip = omni_city_residents_39_a_tt
+			hidden_effect = {
+				set_variable = { name = omni_cr_fu_108_pending value = 1 days = 400 }
+				set_variable = { name = omni_cr_fu_108_prov value = scope:cr_prov }
+				if = {
+					limit = { exists = scope:cr_char }
+					set_variable = { name = omni_cr_fu_108_char value = scope:cr_char }
+				}
+				set_variable = { name = omni_cr_fu_108_branch value = 1 }
+				trigger_event = {
+					id = omni_city_residents.108
+					days = { 180 330 }
+				}
+			}
+		}
+	}
+
+	# Option B: Clear the hall with the watch and fine the speakers
+	option = {
+		name = omni_city_residents_39.b
+		add_treasury = 25
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_censored_stacks_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_offended
+			}
+		}
+	}
+
+	# Option C (Stat/Trait): Send a royal epistle settling the thesis
+	option = {
+		name = omni_city_residents_39.c
+		trigger = {
+			current_ruler = {
+				OR = {
+					has_trait = scholar
+					zeal >= 9
+				}
+			}
+		}
+		highlight = yes
+		add_political_influence = -10
+		current_ruler = { add_popularity = 10 }
+		add_country_modifier = {
+			name = omni_cr_realm_prestige_mod
+			duration = 1460
+		}
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1460
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .40 — The Bone in the Bronze Box (temple_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.40 = {
+	type = country_event
+	title = omni_city_residents_40_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					current_ruler = { has_trait = pious }
+				}
+				desc = omni_city_residents_40_desc_pious
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_40_desc
+			}
+		}
+	}
+	picture = hellenic_temple
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_40 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = temple_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_40 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Let the priests keep the box and hush the inquiry
+	option = {
+		name = omni_city_residents_40.a
+		add_treasury = 30
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_pious_pilgrims_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+
+	# Option B: Expose the forgery and back the skeptic
+	option = {
+		name = omni_city_residents_40.b
+		add_political_influence = 15
+		add_stability = -3
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_zeal = 1
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+	}
+
+	# Option C (Trait): Honor the faithful while quietly retiring the bone
+	option = {
+		name = omni_city_residents_40.c
+		trigger = {
+			current_ruler = {
+				OR = {
+					has_trait = pious
+					has_trait = sceptical
+				}
+			}
+		}
+		highlight = yes
+		add_treasury = -20
+		add_stability = 5
+		current_ruler = { add_popularity = 8 }
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_pious_pilgrims_mod
+				duration = 1825
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .41 — The Bench With Two Ledgers (court_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.41 = {
+	type = country_event
+	title = omni_city_residents_41_title
+	desc = omni_city_residents_41_desc
+	picture = roman_trial
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_41 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = court_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_41 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = court_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = court_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = court_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Put the culprit in irons and throw open the ledgers
+	option = {
+		name = omni_city_residents_41.a
+		add_treasury = 45
+		add_tyranny = 2
+		current_ruler = { add_popularity = 6 }
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 2190
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cr_char
+				scope:cr_char = { is_alive = yes is_ruler = no prisoner = no }
+			}
+			imprison = { target = scope:cr_char }
+		}
+	}
+
+	# Option B: Demand double restitution and spare the chains
+	option = {
+		name = omni_city_residents_41.b
+		add_treasury = 60
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_gold = -80
+				add_corruption = -10
+				add_loyalty = omni_patron_donor_offended
+			}
+		}
+	}
+
+	# Option C: Burn the second ledger and keep their favor
+	option = {
+		name = omni_city_residents_41.c
+		add_tyranny = 4
+		add_political_influence = 20
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_gold = 40
+				add_corruption = 10
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+	}
+
+	# Option D (Stat/Trait): Hold a public audit and appoint clean assessors
+	option = {
+		name = omni_city_residents_41.d
+		trigger = {
+			current_ruler = {
+				OR = {
+					has_trait = just
+					finesse >= 9
+				}
+			}
+		}
+		highlight = yes
+		add_political_influence = -15
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 2190
+			}
+		}
+		add_country_modifier = {
+			name = omni_cr_realm_prestige_mod
+			duration = 1460
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_gold = -50
+				add_corruption = -15
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .42 — Blue Sparks on the Weathervane (mage_tower_building)
+# Triggers delayed follow-up omni_city_residents.107
+# ------------------------------------------------------------------------------
+omni_city_residents.42 = {
+	type = country_event
+	title = omni_city_residents_42_title
+	desc = omni_city_residents_42_desc
+	picture = omni_event_scene_balthazaria_hall
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_42 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = mage_tower_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_42 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = mage_tower_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = mage_tower_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = mage_tower_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Fund the full stabilization ritual
+	option = {
+		name = omni_city_residents_42.a
+		custom_tooltip = omni_city_residents_42_a_tt
+		add_treasury = -55
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+		hidden_effect = {
+			set_variable = { name = omni_cr_fu_107_prov value = scope:cr_prov }
+			if = {
+				limit = { exists = scope:cr_char }
+				set_variable = { name = omni_cr_fu_107_char value = scope:cr_char }
+			}
+			set_variable = { name = omni_cr_fu_107_funded value = 1 }
+			trigger_event = {
+				id = omni_city_residents.107
+				days = { 180 330 }
+			}
+		}
+	}
+
+	# Option B: Let them calibrate on a shoestring (high risk of blowing the tower)
+	option = {
+		name = omni_city_residents_42.b
+		custom_tooltip = omni_city_residents_42_b_tt
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_pleased
+			}
+		}
+		hidden_effect = {
+			set_variable = { name = omni_cr_fu_107_prov value = scope:cr_prov }
+			if = {
+				limit = { exists = scope:cr_char }
+				set_variable = { name = omni_cr_fu_107_char value = scope:cr_char }
+			}
+			set_variable = { name = omni_cr_fu_107_funded value = 0 }
+			trigger_event = {
+				id = omni_city_residents.107
+				days = { 180 330 }
+			}
+		}
+	}
+
+	# Option C: Quench the ward and seal the upper chamber immediately
+	option = {
+		name = omni_city_residents_42.c
+		add_treasury = -15
+		add_stability = 3
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_scorched_spire_mod
+				duration = 1095
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .43 — Scorched Sleeves in the Courtyard (magic_academy_building OR mage_tower_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.43 = {
+	type = country_event
+	title = omni_city_residents_43_title
+	desc = omni_city_residents_43_desc
+	picture = omni_event_scene_veddtunn_library_civic
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_43 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			OR = {
+				has_building = magic_academy_building
+				has_building = mage_tower_building
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_43 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = magic_academy_building
+						has_building = mage_tower_building
+					}
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = magic_academy_building
+						has_building = mage_tower_building
+					}
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = magic_academy_building
+						has_building = mage_tower_building
+					}
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Sanction supervised arcane trials in the courtyard
+	option = {
+		name = omni_city_residents_43.a
+		add_treasury = -30
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_arcane_ward_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_zeal = 1
+				add_loyalty = omni_patron_donor_pleased
+			}
+		}
+	}
+
+	# Option B: Fine the instructors and confiscate the spellbooks
+	option = {
+		name = omni_city_residents_43.b
+		add_treasury = 35
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_censored_stacks_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+
+	# Option C (Stat/Trait): Summon the master to instruct the capital's arcanists
+	option = {
+		name = omni_city_residents_43.c
+		trigger = {
+			current_ruler = {
+				OR = {
+					zeal >= 9
+					has_trait = scholar
+				}
+			}
+		}
+		highlight = yes
+		add_treasury = -25
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			custom_tooltip = omni_city_residents_43_c_tt
+			scope:cr_char = {
+				add_zeal = 1
+				add_loyalty = omni_patron_official_promoted
+				hidden_effect = {
+					if = {
+						limit = { root = { exists = capital_scope } }
+						set_variable = { name = omni_residence value = root.capital_scope }
+					}
+				}
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .44 — The Missing Quire (library_building OR academy_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.44 = {
+	type = country_event
+	title = omni_city_residents_44_title
+	desc = omni_city_residents_44_desc
+	picture = Event_citadel_library
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_44 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			OR = {
+				has_building = library_building
+				has_building = academy_building
+			}
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_44 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = library_building
+						has_building = academy_building
+					}
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = library_building
+						has_building = academy_building
+					}
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					OR = {
+						has_building = library_building
+						has_building = academy_building
+					}
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Back the accuser and search the rival scriptorium
+	option = {
+		name = omni_city_residents_44.a
+		add_political_influence = -10
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_popularity = 6
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+	}
+
+	# Option B: Post a no-questions reward to bring the pages back whole
+	option = {
+		name = omni_city_residents_44.b
+		add_treasury = -40
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1825
+			}
+		}
+		current_ruler = { add_finesse = 1 }
+	}
+
+	# Option C: Lock both circles in the reading room until the quire turns up
+	option = {
+		name = omni_city_residents_44.c
+		add_tyranny = 2
+		add_political_influence = 15
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_censored_stacks_mod
+				duration = 1095
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_slighted
+			}
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .45 — Lanterns Past the City Gate (temple_building)
+# ------------------------------------------------------------------------------
+omni_city_residents.45 = {
+	type = country_event
+	title = omni_city_residents_45_title
+	desc = omni_city_residents_45_desc
+	picture = shrine_city
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		NOT = { has_variable = omni_cr_cd_45 }
+		any_owned_province = {
+			NOT = { has_variable = omni_cr_prov_cd }
+			has_building = temple_building
+		}
+	}
+
+	immediate = {
+		set_variable = { name = omni_cr_global_cd value = 1 days = 420 }
+		set_variable = { name = omni_cr_cd_45 value = 1 days = 5475 }
+
+		if = {
+			limit = {
+				any_owned_province = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+			}
+			random_owned_province = {
+				limit = {
+					is_capital = no
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+		else = {
+			random_owned_province = {
+				limit = {
+					NOT = { has_variable = omni_cr_prov_cd }
+					has_building = temple_building
+				}
+				save_scope_as = cr_prov
+			}
+		}
+
+		scope:cr_prov = {
+			set_variable = { name = omni_cr_prov_cd value = 1 days = 2190 }
+		}
+
+		if = {
+			limit = {
+				any_character = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+			}
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+					has_variable = omni_residence
+					var:omni_residence = scope:cr_prov
+				}
+				save_scope_as = cr_char
+			}
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = governor_or_ruler
+					governor_or_ruler = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.governor_or_ruler = { save_scope_as = cr_char }
+		}
+		else_if = {
+			limit = {
+				scope:cr_prov = {
+					exists = holding_owner
+					holding_owner = {
+						is_alive = yes
+						prisoner = no
+						is_ruler = no
+					}
+				}
+			}
+			scope:cr_prov.holding_owner = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+	}
+
+	# Option A: Build timber shelters and ship grain for the pilgrims
+	option = {
+		name = omni_city_residents_45.a
+		add_treasury = -45
+		current_ruler = { add_popularity = 8 }
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_pious_pilgrims_mod
+				duration = 2190
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_loyalty = omni_patron_donor_honored
+			}
+		}
+	}
+
+	# Option B: Levy a gate toll on every pilgrim staff entering the city
+	option = {
+		name = omni_city_residents_45.b
+		add_treasury = 65
+		add_stability = -3
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_stern_tribunal_mod
+				duration = 1095
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_gold = 25
+				add_loyalty = omni_patron_donor_pleased
+			}
+		}
+	}
+
+	# Option C (Stat/Trait): Send a royal vow and lamp oil to the shrine
+	option = {
+		name = omni_city_residents_45.c
+		trigger = {
+			current_ruler = {
+				OR = {
+					has_trait = pious
+					zeal >= 9
+				}
+			}
+		}
+		highlight = yes
+		add_treasury = -25
+		add_stability = 6
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_pious_pilgrims_mod
+				duration = 2190
+			}
+		}
+		add_country_modifier = {
+			name = omni_cr_realm_prestige_mod
+			duration = 1460
+		}
+	}
+}
+
+# ==============================================================================
+# DELAYED FOLLOW-UPS (.107 & .108)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# .107 — Mage Tower Ward Follow-Up (Stabilized Ward OR Roof-Blowing Mishap)
+# ------------------------------------------------------------------------------
+omni_city_residents.107 = {
+	type = country_event
+	title = omni_city_residents_107_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					has_local_variable = omni_107_outcome
+					local_var:omni_107_outcome = 1
+				}
+				desc = omni_city_residents_107_desc_success
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_107_desc_mishap
+			}
+		}
+	}
+	picture = omni_event_scene_balthazaria_hall
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		has_variable = omni_cr_fu_107_prov
+		var:omni_cr_fu_107_prov = {
+			owner = root
+		}
+	}
+
+	immediate = {
+		var:omni_cr_fu_107_prov = { save_scope_as = cr_prov }
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_107_char
+				var:omni_cr_fu_107_char = {
+					is_alive = yes
+				}
+			}
+			var:omni_cr_fu_107_char = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_107_funded
+				var:omni_cr_fu_107_funded = 1
+			}
+			random_list = {
+				80 = { set_local_variable = { name = omni_107_outcome value = 1 } }
+				20 = { set_local_variable = { name = omni_107_outcome value = 2 } }
+			}
+		}
+		else = {
+			random_list = {
+				35 = { set_local_variable = { name = omni_107_outcome value = 1 } }
+				65 = { set_local_variable = { name = omni_107_outcome value = 2 } }
+			}
+		}
+
+		remove_variable = omni_cr_fu_107_prov
+		if = {
+			limit = { has_variable = omni_cr_fu_107_char }
+			remove_variable = omni_cr_fu_107_char
+		}
+		if = {
+			limit = { has_variable = omni_cr_fu_107_funded }
+			remove_variable = omni_cr_fu_107_funded
+		}
+	}
+
+	# Success Option A: Celebrate the stabilized ward
+	option = {
+		name = omni_city_residents_107.a
+		trigger = {
+			has_local_variable = omni_107_outcome
+			local_var:omni_107_outcome = 1
+		}
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_arcane_ward_mod
+				duration = 3650
+			}
+		}
+		add_country_modifier = {
+			name = omni_cr_realm_prestige_mod
+			duration = 1825
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_zeal = 1
+				add_popularity = 10
+			}
+		}
+	}
+
+	# Success Option B: Summon the arcanist to the capital
+	option = {
+		name = omni_city_residents_107.b
+		trigger = {
+			has_local_variable = omni_107_outcome
+			local_var:omni_107_outcome = 1
+		}
+		add_political_influence = 15
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_arcane_ward_mod
+				duration = 2190
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cr_char
+				scope:cr_char = { is_alive = yes is_ruler = no }
+			}
+			custom_tooltip = omni_city_residents_107_b_tt
+			scope:cr_char = {
+				add_zeal = 1
+				add_loyalty = omni_patron_official_promoted
+				hidden_effect = {
+					if = {
+						limit = { root = { exists = capital_scope } }
+						set_variable = { name = omni_residence value = root.capital_scope }
+					}
+				}
+			}
+		}
+	}
+
+	# Mishap Option C: Clear the rubble and rebuild
+	option = {
+		name = omni_city_residents_107.c
+		trigger = {
+			has_local_variable = omni_107_outcome
+			local_var:omni_107_outcome = 2
+		}
+		custom_tooltip = omni_city_residents_107_mishap_tt
+		add_treasury = -35
+		scope:cr_prov = {
+			if = {
+				limit = { has_building = mage_tower_building }
+				remove_building_level = mage_tower_building
+			}
+			add_province_modifier = {
+				name = omni_cr_scorched_spire_mod
+				duration = 2190
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_popularity = -10
+			}
+		}
+	}
+
+	# Mishap Option D: Arrest the arcanist for reckless sorcery
+	option = {
+		name = omni_city_residents_107.d
+		trigger = {
+			has_local_variable = omni_107_outcome
+			local_var:omni_107_outcome = 2
+		}
+		custom_tooltip = omni_city_residents_107_mishap_tt
+		add_stability = 3
+		scope:cr_prov = {
+			if = {
+				limit = { has_building = mage_tower_building }
+				remove_building_level = mage_tower_building
+			}
+			add_province_modifier = {
+				name = omni_cr_scorched_spire_mod
+				duration = 1460
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:cr_char
+				scope:cr_char = { is_alive = yes is_ruler = no prisoner = no }
+			}
+			imprison = { target = scope:cr_char }
+		}
+	}
+}
+
+# ------------------------------------------------------------------------------
+# .108 — Library/Academy Follow-Up (Scholarly Breakthrough OR Scandal)
+# ------------------------------------------------------------------------------
+omni_city_residents.108 = {
+	type = country_event
+	title = omni_city_residents_108_title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					has_local_variable = omni_108_outcome
+					local_var:omni_108_outcome = 1
+				}
+				desc = omni_city_residents_108_desc_breakthrough
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = omni_city_residents_108_desc_scandal
+			}
+		}
+	}
+	picture = scribe_tools
+	goto_location = scope:cr_prov
+
+	left_portrait = current_ruler
+	right_portrait = scope:cr_char
+
+	trigger = {
+		is_ai = no
+		has_variable = omni_cr_fu_108_prov
+		var:omni_cr_fu_108_prov = {
+			owner = root
+		}
+	}
+
+	immediate = {
+		var:omni_cr_fu_108_prov = { save_scope_as = cr_prov }
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_108_char
+				var:omni_cr_fu_108_char = {
+					is_alive = yes
+				}
+			}
+			var:omni_cr_fu_108_char = { save_scope_as = cr_char }
+		}
+		else = {
+			random_character = {
+				limit = {
+					is_alive = yes
+					prisoner = no
+					is_ruler = no
+				}
+				save_scope_as = cr_char
+			}
+		}
+
+		if = {
+			limit = {
+				has_variable = omni_cr_fu_108_branch
+				var:omni_cr_fu_108_branch = 2
+			}
+			random_list = {
+				80 = { set_local_variable = { name = omni_108_outcome value = 1 } }
+				20 = { set_local_variable = { name = omni_108_outcome value = 2 } }
+			}
+		}
+		else = {
+			random_list = {
+				65 = { set_local_variable = { name = omni_108_outcome value = 1 } }
+				35 = { set_local_variable = { name = omni_108_outcome value = 2 } }
+			}
+		}
+
+		remove_variable = omni_cr_fu_108_prov
+		if = {
+			limit = { has_variable = omni_cr_fu_108_char }
+			remove_variable = omni_cr_fu_108_char
+		}
+		if = {
+			limit = { has_variable = omni_cr_fu_108_branch }
+			remove_variable = omni_cr_fu_108_branch
+		}
+		if = {
+			limit = { has_variable = omni_cr_fu_108_pending }
+			remove_variable = omni_cr_fu_108_pending
+		}
+	}
+
+	# Breakthrough Option A: Endorse the finished treatise across the realm
+	option = {
+		name = omni_city_residents_108.a
+		trigger = {
+			has_local_variable = omni_108_outcome
+			local_var:omni_108_outcome = 1
+		}
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 2190
+			}
+		}
+		add_country_modifier = {
+			name = omni_cr_realm_prestige_mod
+			duration = 1825
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_finesse = 1
+				if = {
+					limit = { NOT = { has_trait = scholar } }
+					add_trait = scholar
+				}
+			}
+		}
+	}
+
+	# Breakthrough Option B: Bring the scholar to the capital and reward their desk
+	option = {
+		name = omni_city_residents_108.b
+		trigger = {
+			has_local_variable = omni_108_outcome
+			local_var:omni_108_outcome = 1
+		}
+		add_treasury = -30
+		add_political_influence = 20
+		if = {
+			limit = {
+				exists = scope:cr_char
+				scope:cr_char = { is_alive = yes is_ruler = no }
+			}
+			custom_tooltip = omni_city_residents_108_b_tt
+			scope:cr_char = {
+				add_gold = 35
+				add_loyalty = omni_patron_official_promoted
+				if = {
+					limit = { NOT = { has_trait = scholar } }
+					add_trait = scholar
+				}
+				hidden_effect = {
+					if = {
+						limit = { root = { exists = capital_scope } }
+						set_variable = { name = omni_residence value = root.capital_scope }
+					}
+				}
+			}
+		}
+	}
+
+	# Scandal Option C: Disavow the pamphlet and seal the press
+	option = {
+		name = omni_city_residents_108.c
+		trigger = {
+			has_local_variable = omni_108_outcome
+			local_var:omni_108_outcome = 2
+		}
+		add_political_influence = -15
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_censored_stacks_mod
+				duration = 1825
+			}
+		}
+		if = {
+			limit = { exists = scope:cr_char }
+			scope:cr_char = {
+				add_popularity = -10
+				add_loyalty = omni_patron_donor_offended
+			}
+		}
+	}
+
+	# Scandal Option D: Laugh it off in public and let the printers sell
+	option = {
+		name = omni_city_residents_108.d
+		trigger = {
+			has_local_variable = omni_108_outcome
+			local_var:omni_108_outcome = 2
+		}
+		add_stability = -4
+		add_treasury = 35
+		current_ruler = { add_popularity = 6 }
+		scope:cr_prov = {
+			add_province_modifier = {
+				name = omni_cr_flourishing_academy_mod
+				duration = 1095
+			}
+		}
+	}
+}
