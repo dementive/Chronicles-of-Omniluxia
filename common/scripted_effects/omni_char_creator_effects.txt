@@ -72,7 +72,8 @@ omni_cc_respawn_draft = {
 	}
 
 	omni_cc_create_draft_by_age = yes
-
+	if = {
+		limit = { exists = scope:omni_cc_new_draft }
 	scope:omni_cc_new_draft = {
 		set_variable = { name = omni_cc_is_draft value = 1 }
 	}
@@ -99,6 +100,7 @@ omni_cc_respawn_draft = {
 			remove_variable = omni_cc_is_draft
 			death = { death_reason = death_obscurity }
 		}
+	}
 	}
 }
 
@@ -161,7 +163,18 @@ omni_cc_cancel = {
 	omni_cc_cleanup_country_vars = yes
 }
 
+# Guarded entry point: aborts cleanly if the draft is missing or dead.
 omni_cc_finalize = {
+	if = {
+		limit = { omni_cc_is_open = yes }
+		omni_cc_finalize_impl = yes
+	}
+	else = {
+		omni_cc_cleanup_country_vars = yes
+	}
+}
+
+omni_cc_finalize_impl = {
 	var:omni_cc_draft = {
 		save_scope_as = omni_cc_final_char
 		remove_variable = omni_cc_is_draft
@@ -299,6 +312,10 @@ omni_cc_grant_extras_to_final_char = {
 		scope:omni_cc_final_char = {
 			marry_character = scope:omni_cc_spouse
 		}
+		if = {
+			limit = { scope:omni_cc_final_char = { exists = family } }
+			scope:omni_cc_spouse = { set_family = scope:omni_cc_final_char.family }
+		}
 	}
 
 	# Starting Sons (1 or 2)
@@ -347,8 +364,8 @@ omni_cc_grant_extras_to_final_char = {
 	if = {
 		limit = { var:omni_cc_nemesis = 1 }
 		create_character = {
-			culture = root.culture
-			religion = root.religion
+			culture = scope:omni_cc_final_char.culture
+			religion = scope:omni_cc_final_char.religion
 			age = 31
 			no_stats = yes
 			add_martial = 9
@@ -369,23 +386,51 @@ omni_cc_grant_extras_to_final_char = {
 omni_cc_spawn_heir_son = {
 	if = {
 		limit = { scope:omni_cc_final_char = { is_female = yes } }
-		create_character = {
-			culture = scope:omni_cc_final_char.culture
-			religion = scope:omni_cc_final_char.religion
-			female = no
-			age = $HEIR_AGE$
-			mother = scope:omni_cc_final_char
-			save_scope_as = omni_cc_child
+		if = {
+			limit = { exists = scope:omni_cc_spouse }
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = no
+				age = $HEIR_AGE$
+				mother = scope:omni_cc_final_char
+				father = scope:omni_cc_spouse
+				save_scope_as = omni_cc_child
+			}
+		}
+		else = {
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = no
+				age = $HEIR_AGE$
+				mother = scope:omni_cc_final_char
+				save_scope_as = omni_cc_child
+			}
 		}
 	}
 	else = {
-		create_character = {
-			culture = scope:omni_cc_final_char.culture
-			religion = scope:omni_cc_final_char.religion
-			female = no
-			age = $HEIR_AGE$
-			father = scope:omni_cc_final_char
-			save_scope_as = omni_cc_child
+		if = {
+			limit = { exists = scope:omni_cc_spouse }
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = no
+				age = $HEIR_AGE$
+				father = scope:omni_cc_final_char
+				mother = scope:omni_cc_spouse
+				save_scope_as = omni_cc_child
+			}
+		}
+		else = {
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = no
+				age = $HEIR_AGE$
+				father = scope:omni_cc_final_char
+				save_scope_as = omni_cc_child
+			}
 		}
 	}
 	if = {
@@ -397,23 +442,51 @@ omni_cc_spawn_heir_son = {
 omni_cc_spawn_heir_daughter = {
 	if = {
 		limit = { scope:omni_cc_final_char = { is_female = yes } }
-		create_character = {
-			culture = scope:omni_cc_final_char.culture
-			religion = scope:omni_cc_final_char.religion
-			female = yes
-			age = $HEIR_AGE$
-			mother = scope:omni_cc_final_char
-			save_scope_as = omni_cc_child
+		if = {
+			limit = { exists = scope:omni_cc_spouse }
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = yes
+				age = $HEIR_AGE$
+				mother = scope:omni_cc_final_char
+				father = scope:omni_cc_spouse
+				save_scope_as = omni_cc_child
+			}
+		}
+		else = {
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = yes
+				age = $HEIR_AGE$
+				mother = scope:omni_cc_final_char
+				save_scope_as = omni_cc_child
+			}
 		}
 	}
 	else = {
-		create_character = {
-			culture = scope:omni_cc_final_char.culture
-			religion = scope:omni_cc_final_char.religion
-			female = yes
-			age = $HEIR_AGE$
-			father = scope:omni_cc_final_char
-			save_scope_as = omni_cc_child
+		if = {
+			limit = { exists = scope:omni_cc_spouse }
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = yes
+				age = $HEIR_AGE$
+				father = scope:omni_cc_final_char
+				mother = scope:omni_cc_spouse
+				save_scope_as = omni_cc_child
+			}
+		}
+		else = {
+			create_character = {
+				culture = scope:omni_cc_final_char.culture
+				religion = scope:omni_cc_final_char.religion
+				female = yes
+				age = $HEIR_AGE$
+				father = scope:omni_cc_final_char
+				save_scope_as = omni_cc_child
+			}
 		}
 	}
 	if = {
@@ -457,5 +530,6 @@ omni_cc_cleanup_country_vars = {
 	remove_variable = omni_cc_clothes
 	remove_variable = omni_cc_cloak
 	remove_variable = omni_cc_bald
+	remove_variable = omni_cc_arch_pick
 	omni_cc_clear_all_trait_vars = yes
 }

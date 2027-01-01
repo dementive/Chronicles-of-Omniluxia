@@ -1,0 +1,142 @@
+﻿# Province scope. Register a den once in saves made before the setup entries existed.
+omni_leviathan_den_monthly = {
+	if = {
+		limit = {
+			NOT = { has_variable = omni_leviathan_den_registered }
+			owner = c:$FOUNDER$
+			num_of_port_building >= 1
+		}
+		set_variable = omni_leviathan_den_registered
+		if = {
+			limit = { NOT = { has_province_modifier = omni_leviathan_den } }
+			add_province_modifier = { name = omni_leviathan_den duration = -1 }
+			if = {
+				limit = { NOT = { has_province_modifier = pirate_haven_modifier } }
+				add_province_modifier = { name = pirate_haven_modifier duration = -1 }
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_province_modifier = omni_leviathan_den
+			OR = {
+				NOT = { owner = c:$FOUNDER$ }
+				NOT = { has_province_modifier = pirate_haven_modifier }
+			}
+		}
+		omni_leviathan_close_den = yes
+	}
+	omni_leviathan_track_coastal_raider = yes
+	if = {
+		limit = {
+			NOT = { has_variable = omni_leviathan_den_cooldown }
+			omni_leviathan_den_can_wake = yes
+		}
+		random = {
+			chance = 8
+			omni_leviathan_wake_den = { SEA = $SEA$ }
+			if = {
+				limit = { exists = scope:omni_leviathan_sighting }
+				owner = {
+					if = {
+						limit = { is_ai = no }
+						trigger_event = { id = omni_leviathan.5 }
+					}
+				}
+			}
+		}
+	}
+}
+
+omni_leviathan_wake_den = {
+	save_scope_as = omni_leviathan_den_location
+	omni_leviathan_spawn_offshore = { SEA = $SEA$ }
+	if = {
+		limit = { exists = scope:omni_leviathan_sighting }
+		set_variable = { name = omni_leviathan_den_cooldown days = 1825 }
+	}
+}
+
+omni_leviathan_close_den = {
+	set_variable = omni_leviathan_den_registered
+	remove_province_modifier = omni_leviathan_den
+	if = {
+		limit = { has_owner = yes owner = { is_ai = no } }
+		save_scope_as = omni_leviathan_den_location
+		owner = { trigger_event = { id = omni_leviathan.8 } }
+	}
+}
+
+# Province scope. Track the native fleet even when it is outside the den's region.
+omni_leviathan_track_coastal_raider = {
+	if = {
+		limit = { omni_leviathan_local_fleet_active = yes }
+		var:omni_leviathan_local_fleet = {
+			if = {
+				limit = {
+					unit_owner = c:PIR
+					in_combat = no
+					NOT = { has_variable = omni_leviathan_merchant_raider_cooldown }
+					unit_location = {
+						is_sea = yes
+						any_neighbor_province = { omni_leviathan_merchant_port = yes }
+					}
+				}
+				random = {
+					chance = 25
+					save_scope_as = omni_leviathan_merchant_raider
+					unit_location = {
+						random_neighbor_province = {
+							limit = { omni_leviathan_merchant_port = yes }
+							omni_leviathan_record_merchant_losses = yes
+						}
+					}
+					set_variable = { name = omni_leviathan_merchant_raider_cooldown days = 365 }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = omni_leviathan_local_fleet }
+		if = {
+			limit = {
+				exists = var:omni_leviathan_local_fleet
+				var:omni_leviathan_local_fleet = { has_variable = omni_leviathan_name }
+			}
+			var:omni_leviathan_local_fleet = { remove_variable = omni_leviathan_name }
+		}
+		remove_variable = omni_leviathan_local_fleet
+	}
+}
+
+omni_leviathan_record_merchant_losses = {
+	save_scope_as = omni_leviathan_merchant_port
+	set_variable = { name = omni_leviathan_merchant_port_cooldown days = 365 }
+	state = { add_state_modifier = { name = omni_leviathan_merchant_losses duration = 180 } }
+	owner = {
+		if = {
+			limit = { is_ai = no }
+			trigger_event = { id = omni_leviathan.7 }
+		}
+	}
+}
+
+# Country scope. Console shortcut observes the den or skips its natural roll.
+omni_leviathan_test_den = {
+	p:$DEN$ = {
+		save_scope_as = omni_leviathan_den_location
+		if = {
+			limit = { omni_leviathan_local_fleet_active = yes }
+			var:omni_leviathan_local_fleet = { save_scope_as = omni_leviathan_sighting }
+		}
+		else_if = {
+			limit = { omni_leviathan_den_can_wake = yes }
+			omni_leviathan_wake_den = { SEA = $SEA$ }
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_leviathan_sighting }
+		trigger_event = { id = omni_leviathan.5 }
+	}
+	else = { trigger_event = { id = omni_leviathan.6 } }
+}

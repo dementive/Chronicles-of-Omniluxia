@@ -1,0 +1,43 @@
+﻿# Province scope. One encounter per den can be active at a time.
+omni_leviathan_local_fleet_active = {
+	exists = var:omni_leviathan_local_fleet
+	var:omni_leviathan_local_fleet = {
+		any_sub_unit = { sub_unit_type = omni_elder_leviathan }
+	}
+}
+
+omni_leviathan_den_can_wake = {
+	has_province_modifier = omni_leviathan_den
+	has_owner = yes
+	num_of_port_building >= 1
+	NOT = { omni_leviathan_local_fleet_active = yes }
+}
+
+# Province scope. Merchants put into working ports, with a separate port cooldown.
+omni_leviathan_merchant_port = {
+	is_sea = no
+	has_owner = yes
+	num_of_port_building >= 1
+	NOT = { has_variable = omni_leviathan_merchant_port_cooldown }
+	state = { NOT = { has_state_modifier = omni_leviathan_merchant_losses } }
+}
+
+# Unit scope. Country fleets in open water are prey. Special pirate and
+# mercenary countries have no land and are excluded.
+omni_leviathan_attackable_navy = {
+	is_navy = yes
+	in_combat = no
+	is_exiled = no
+	unit_owner = { has_land = yes }
+	strength_percentage > 0
+}
+
+# A fresh spawn can take any name. A relocating creature keeps its own.
+omni_leviathan_name_available = {
+	OR = {
+		NOT = { exists = scope:omni_leviathan_patrol_previous }
+		scope:omni_leviathan_patrol_previous = {
+			var:omni_leviathan_name = flag:$NAME$
+		}
+	}
+}

@@ -1,0 +1,155 @@
+﻿# Country scope. Run only the creatures tracked by ports still owned by this country.
+omni_leviathan_patrol_owned_coasts = {
+	if = {
+		limit = { owns = 5966 }
+		p:5966 = { omni_leviathan_patrol = yes }
+	}
+	if = {
+		limit = { owns = 6043 }
+		p:6043 = { omni_leviathan_patrol = yes }
+	}
+}
+
+# Home-port scope. Let native battles and movement finish before taking a step.
+omni_leviathan_patrol = {
+	if = {
+		limit = {
+			omni_leviathan_local_fleet_active = yes
+			NOT = { has_variable = omni_leviathan_patrol_cooldown }
+			var:omni_leviathan_local_fleet = {
+				unit_owner = c:PIR
+				is_navy = yes
+				in_combat = no
+				is_moving = no
+				is_exiled = no
+				unit_size >= 1
+				strength_percentage > 0
+				has_variable = omni_leviathan_name
+				unit_location = { is_sea = yes }
+			}
+		}
+		set_variable = { name = omni_leviathan_patrol_cooldown days = 7 }
+		save_scope_as = omni_leviathan_patrol_home
+		var:omni_leviathan_local_fleet = {
+			save_scope_as = omni_leviathan_patrol_previous
+			unit_location = { save_scope_as = omni_leviathan_patrol_origin }
+		}
+		scope:omni_leviathan_patrol_origin = {
+			if = {
+				limit = {
+					scope:omni_leviathan_patrol_home = {
+						NOT = { has_variable = omni_leviathan_ambush_cooldown }
+					}
+					any_unit_in_province = { omni_leviathan_attackable_navy = yes }
+				}
+				omni_leviathan_ambush_navy = yes
+			}
+			else = { omni_leviathan_choose_patrol_destination = yes }
+		}
+		clear_saved_scope = omni_leviathan_patrol_previous
+	}
+}
+
+# Sea province scope. Prefer a sea lane with ships and avoid immediately doubling back.
+omni_leviathan_choose_patrol_destination = {
+	clear_saved_scope = omni_leviathan_spawn_location
+	random_neighbor_province = {
+		limit = { is_sea = yes }
+		weight = {
+			modifier = {
+				factor = 6
+				any_unit_in_province = { omni_leviathan_attackable_navy = yes }
+			}
+			modifier = {
+				factor = 0.2
+				exists = scope:omni_leviathan_patrol_home.var:omni_leviathan_previous_sea
+				this = scope:omni_leviathan_patrol_home.var:omni_leviathan_previous_sea
+			}
+		}
+		save_scope_as = omni_leviathan_spawn_location
+	}
+	if = {
+		limit = { exists = scope:omni_leviathan_spawn_location }
+		omni_leviathan_surface_at_destination = yes
+	}
+}
+
+# The script API exposes no naval move effect. Surface in an adjacent zone with
+# the same name and damage. Keep the previous unit until its replacement exists.
+omni_leviathan_surface_at_destination = {
+	clear_saved_scope = omni_leviathan_sighting
+	c:PIR = { omni_name_elder_leviathan = yes }
+	if = {
+		limit = {
+			exists = scope:omni_leviathan_sighting
+			scope:omni_leviathan_sighting = {
+				unit_location = scope:omni_leviathan_spawn_location
+				any_sub_unit = { sub_unit_type = omni_elder_leviathan }
+			}
+		}
+		scope:omni_leviathan_sighting = {
+			damage_unit_percent = {
+				value = 1
+				subtract = scope:omni_leviathan_patrol_previous.strength_percentage
+				min = 0
+				max = 0.99
+			}
+			damage_unit_morale_percent = {
+				value = 1
+				subtract = scope:omni_leviathan_patrol_previous.morale_percentage
+				min = 0
+				max = 1
+			}
+		}
+		scope:omni_leviathan_patrol_home = {
+			set_variable = { name = omni_leviathan_previous_sea value = scope:omni_leviathan_patrol_origin }
+			omni_leviathan_register_local_fleet = yes
+		}
+		scope:omni_leviathan_patrol_previous = { destroy_unit = yes }
+	}
+	else_if = {
+		# A partially created patrol must never leave a duplicate creature behind.
+		limit = { exists = scope:omni_leviathan_sighting }
+		scope:omni_leviathan_sighting = { destroy_unit = yes }
+	}
+	clear_saved_scope = omni_leviathan_sighting
+}
+
+# Sea province scope. Attacks outside a native battle damage the target and expose
+# the creature to return fire from the ships in that fleet.
+omni_leviathan_ambush_navy = {
+	clear_saved_scope = omni_leviathan_ambush_target
+	scope:omni_leviathan_patrol_previous = { save_scope_as = omni_leviathan_ambush_attacker }
+	random_unit_in_province = {
+		limit = { omni_leviathan_attackable_navy = yes }
+		save_scope_as = omni_leviathan_ambush_target
+		damage_unit_percent = 0.08
+		damage_unit_morale_percent = 0.15
+		unit_owner = {
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_leviathan.14 }
+			}
+		}
+	}
+	if = {
+		limit = { exists = scope:omni_leviathan_ambush_target }
+		scope:omni_leviathan_patrol_home = {
+			set_variable = { name = omni_leviathan_ambush_cooldown days = 30 }
+		}
+		scope:omni_leviathan_patrol_previous = {
+			damage_unit_percent = {
+				value = 0.05
+				add = {
+					value = scope:omni_leviathan_ambush_target.unit_size
+					multiply = 0.025
+				}
+				max = 0.45
+			}
+			if = {
+				limit = { strength_percentage <= 0.10 }
+				destroy_unit = yes
+			}
+		}
+	}
+}
