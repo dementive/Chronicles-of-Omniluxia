@@ -1,0 +1,108 @@
+﻿# Sevenfold Crown wars: AI expansion, and what winning them does.
+
+yearly_country_pulse = { on_actions = { omni_lux_ai_crown_war } }
+monthly_country_pulse = { on_actions = { omni_lux_war_mark_monthly } }
+on_losing_war = { on_actions = { omni_lux_on_crown_war_lost } }
+on_winning_war = { on_actions = { omni_lux_on_crown_war_won } }
+
+# AI Emperor only: force a smaller neighbor into the Crown, or enforce an Imperial Ban.
+omni_lux_ai_crown_war = {
+	trigger = {
+		government = sevenfold_emperor
+		is_ai = yes
+		omni_lux_empire_active_trigger = yes
+		is_subject = no
+		war = no
+		manpower_percentage >= 0.5
+		NOT = { has_variable = omni_lux_crown_war_cd }
+	}
+	effect = {
+		random = {
+			chance = 35
+			save_scope_as = crown_emperor
+			random_country = {
+				limit = { omni_lux_ban_target_trigger = yes }
+				save_scope_as = ban_target
+			}
+			if = {
+				limit = { exists = scope:ban_target }
+				set_variable = { name = omni_lux_crown_war_cd value = 1 days = 1825 }
+				scope:ban_target = { set_variable = { name = omni_lux_crown_war value = scope:crown_emperor } }
+				declare_war_with_wargoal = {
+					war_goal = omni_lux_imperial_ban_wargoal
+					target = scope:ban_target
+				}
+			}
+			else = {
+				random_country = {
+					limit = { omni_lux_crown_target_trigger = yes }
+					save_scope_as = crown_target
+				}
+				if = {
+					limit = { exists = scope:crown_target }
+					set_variable = { name = omni_lux_crown_war_cd value = 1 days = 1825 }
+					scope:crown_target = { set_variable = { name = omni_lux_crown_war value = scope:crown_emperor } }
+					declare_war_with_wargoal = {
+						war_goal = omni_lux_crown_wargoal
+						target = scope:crown_target
+					}
+				}
+			}
+		}
+	}
+}
+
+# Marks seceders and banned realms the Emperor is fighting (covers player-declared wars),
+# and clears marks left over from wars that ended without a victory.
+omni_lux_war_mark_monthly = {
+	effect = {
+		if = {
+			limit = {
+				has_variable = omni_lux_crown_war
+				NOT = { has_variable = omni_lux_crown_war_lost }
+				trigger_if = {
+					limit = { exists = var:omni_lux_crown_war }
+					NOT = { war_with = var:omni_lux_crown_war }
+				}
+			}
+			remove_variable = omni_lux_crown_war
+		}
+		if = {
+			limit = {
+				war = yes
+				omni_lux_empire_active_trigger = yes
+				OR = {
+					has_country_modifier = omni_lux_seceded_mod
+					has_country_modifier = omni_lux_unlawful_territory_mod
+					AND = {
+						global_var:omni_lux_emperor = { is_ai = no }
+						omni_lux_crown_claimable_trigger = yes
+					}
+				}
+				war_with = global_var:omni_lux_emperor
+				any_current_war = {
+					is_civil_war = no
+					is_war_leader = root
+					any_war_defender = { this = root }
+					any_war_attacker = { this = global_var:omni_lux_emperor }
+				}
+			}
+			set_variable = { name = omni_lux_crown_war value = global_var:omni_lux_emperor }
+		}
+	}
+}
+
+# Require BOTH sides' result callbacks. Losing an unrelated war must not count as an imperial victory.
+omni_lux_on_crown_war_won = {
+	trigger = { omni_lux_empire_active_trigger = yes government = sevenfold_emperor }
+	effect = { trigger_event = { id = omni_lux_war.3 days = 1 } }
+}
+
+# Root is the loser. Resolve after the winner's next-day corroboration.
+omni_lux_on_crown_war_lost = {
+	trigger = { has_variable = omni_lux_crown_war }
+	effect = {
+		set_variable = { name = omni_lux_crown_war_lost value = 1 days = 10 }
+		trigger_event = { id = omni_lux_war.1 days = 2 }
+	}
+}

@@ -1,0 +1,57 @@
+﻿yearly_country_pulse = { on_actions = { omni_lux_stewardship_yearly } }
+omni_lux_stewardship_yearly = {
+	trigger = { government = sevenfold_emperor has_land = yes is_subject = no omni_lux_empire_active_trigger = yes }
+	effect = {
+		omni_lux_ai_stewardship_effect = yes
+		omni_lux_prepare_reign_agenda_effect = yes
+		# One-time internal Imperial Incidents (cheap global-variable gates)
+		if = {
+			limit = {
+				NOT = { has_global_variable = omni_lux_inc_charter_fired }
+				any_country = { government = sevenfold_free_city has_land = yes count >= 8 }
+			}
+			random = {
+				chance = 20
+				trigger_event = { id = omni_lux_incidents.4 days = { 30 180 } }
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { has_global_variable = omni_lux_inc_rite_fired }
+				NOT = { has_global_variable = omni_lux_religious_peace }
+				any_country = { government = sevenfold_elector has_land = yes religion = helluvian count >= 2 }
+				any_country = { government = sevenfold_elector has_land = yes religion = werhenic_pantheon count >= 2 }
+			}
+			random = {
+				chance = 20
+				trigger_event = { id = omni_lux_incidents.5 days = { 30 180 } }
+			}
+		}
+	}
+}
+
+# Event-driven loss tracking; no monthly census of all Crown members.
+on_military_annex = { on_actions = { omni_lux_agenda_member_annexed } }
+on_diplomatic_annex = { on_actions = { omni_lux_agenda_member_annexed } }
+on_civil_war_annex = { on_actions = { omni_lux_agenda_member_annexed } }
+omni_lux_agenda_member_annexed = {
+	trigger = {
+		omni_lux_is_member_trigger = yes
+		NOT = { has_global_variable = omni_lux_centralized }
+		has_global_variable = omni_lux_emperor
+	}
+	effect = {
+		if = {
+			limit = { government = sevenfold_emperor }
+			omni_lux_retire_reign_agenda_effect = yes
+		}
+		else = {
+			global_var:omni_lux_emperor = {
+				if = {
+					limit = { has_variable = omni_lux_reign_agenda }
+					set_variable = { name = omni_lux_agenda_member_lost value = 1 }
+				}
+			}
+		}
+	}
+}

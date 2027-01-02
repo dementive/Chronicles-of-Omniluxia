@@ -1,0 +1,240 @@
+﻿namespace = omni_lux_stewardship
+
+# The AI never spends a player's relation slot without their consent.
+omni_lux_stewardship.1 = {
+	type = country_event
+	title = "omni_lux_stewardship.1.t"
+	desc = "omni_lux_stewardship.1.desc"
+	picture = greek_court
+	left_portrait = current_ruler
+	right_portrait = scope:steward.current_ruler
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	 exists = scope:steward scope:steward = { government = sevenfold_emperor has_land = yes } }
+	option = {
+		name = "omni_lux_stewardship.1.a"
+		trigger = {
+			omni_lux_empire_active_trigger = yes
+			omni_lux_electoral_ally_eligible_trigger = yes
+			scope:steward = { this = global_var:omni_lux_emperor omni_lux_electoral_ally_count < 2 }
+		}
+		add_alliance = scope:steward
+		ai_chance = { factor = 80 }
+	}
+	option = { name = "omni_lux_stewardship.1.b" ai_chance = { factor = 20 } }
+}
+
+# An original implementation of HRE Expanded's reign agenda / estate privilege ideas.
+omni_lux_stewardship.2 = {
+	type = country_event
+	title = "omni_lux_stewardship.2.t"
+	desc = "omni_lux_stewardship.2.desc"
+	picture = senate_debate
+	left_portrait = current_ruler
+	left_portrait = scope:elector_l1
+	left_portrait = scope:elector_l2
+	right_portrait = scope:elector_r1
+	right_portrait = scope:elector_r2
+	right_portrait = scope:elector_r3
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+
+		government = sevenfold_emperor
+		omni_lux_empire_active_trigger = yes
+		is_subject = no
+		current_ruler = scope:agenda_ruler
+		NOT = { has_variable = omni_lux_reign_agenda }
+	}
+	immediate = {
+		ordered_country = {
+			limit = {
+				government = sevenfold_elector
+				has_land = yes
+				exists = current_ruler
+				NOT = { this = root }
+			}
+			order_by = num_of_cities
+			max = 5
+			check_range_bounds = no
+			if = {
+				limit = { NOT = { exists = scope:elector_r1 } }
+				current_ruler = { save_scope_as = elector_r1 }
+			}
+			else_if = {
+				limit = { NOT = { exists = scope:elector_l1 } }
+				current_ruler = { save_scope_as = elector_l1 }
+			}
+			else_if = {
+				limit = { NOT = { exists = scope:elector_r2 } }
+				current_ruler = { save_scope_as = elector_r2 }
+			}
+			else_if = {
+				limit = { NOT = { exists = scope:elector_l2 } }
+				current_ruler = { save_scope_as = elector_l2 }
+			}
+			else_if = {
+				limit = { NOT = { exists = scope:elector_r3 } }
+				current_ruler = { save_scope_as = elector_r3 }
+			}
+		}
+	}
+	option = {
+		name = "omni_lux_stewardship.2.a"
+		trigger = {
+			government = sevenfold_emperor
+			omni_lux_empire_active_trigger = yes
+			is_subject = no
+			current_ruler = scope:agenda_ruler
+			NOT = { has_variable = omni_lux_reign_agenda }
+			treasury >= 100
+			political_influence >= 15
+		}
+		custom_tooltip = "omni_lux_stewardship.2.a.tt"
+		set_variable = { name = omni_lux_reign_agenda value = 1 }
+		omni_lux_begin_reign_agenda_effect = yes
+		omni_lux_fund_estate_charters_effect = yes
+		ai_chance = { factor = 70 }
+	}
+	option = {
+		name = "omni_lux_stewardship.2.b"
+		trigger = {
+			government = sevenfold_emperor
+			omni_lux_empire_active_trigger = yes
+			is_subject = no
+			current_ruler = scope:agenda_ruler
+			NOT = { has_variable = omni_lux_reign_agenda }
+		}
+		custom_tooltip = "omni_lux_stewardship.2.b.tt"
+		set_variable = { name = omni_lux_reign_agenda value = 2 }
+		omni_lux_begin_reign_agenda_effect = yes
+		ai_chance = {
+			factor = 25
+			modifier = { factor = 2 NOT = { any_country = { government = sevenfold_elector has_land = yes count >= 7 } } }
+		}
+	}
+	option = {
+		name = "omni_lux_stewardship.2.c"
+		trigger = {
+			government = sevenfold_emperor
+			omni_lux_empire_active_trigger = yes
+			is_subject = no
+			current_ruler = scope:agenda_ruler
+			NOT = { has_variable = omni_lux_reign_agenda }
+		}
+		custom_tooltip = "omni_lux_stewardship.2.c.tt"
+		set_variable = { name = omni_lux_reign_agenda value = 3 }
+		omni_lux_begin_reign_agenda_effect = yes
+		ai_chance = {
+			factor = 25
+			modifier = { factor = 0.2 NOT = { any_country = { government = sevenfold_elector has_land = yes count >= 7 } } }
+		}
+	}
+	# Stale events remain dismissible without charging a successor.
+	option = {
+		name = "omni_lux_stewardship.2.d"
+		custom_tooltip = "omni_lux_stewardship.2.d.tt"
+		if = {
+			limit = {
+				government = sevenfold_emperor
+				omni_lux_empire_active_trigger = yes
+				is_subject = no
+				OR = {
+					NOT = { exists = scope:agenda_ruler }
+					current_ruler = scope:agenda_ruler
+				}
+				NOT = { has_variable = omni_lux_reign_agenda }
+			}
+			omni_lux_change_ia_effect = { AMOUNT = -10 }
+			hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		}
+		ai_chance = { factor = 1 }
+	}
+}
+
+# One scheduled check per agenda, rather than a per-country daily objective poll.
+omni_lux_stewardship.3 = {
+	type = country_event
+	hidden = yes
+	trigger = { omni_lux_current_agenda_trigger = yes current_ruler = scope:agenda_ruler }
+	immediate = {
+		if = {
+			limit = { omni_lux_agenda_success_trigger = yes }
+			omni_lux_change_ia_effect = { AMOUNT = 8 }
+			add_legitimacy = 5
+			add_country_modifier = { name = omni_lux_kept_agenda_mod duration = 1825 }
+			every_country = {
+				limit = { omni_lux_is_member_trigger = yes has_land = yes NOT = { this = root } }
+				remove_opinion = { modifier = omni_lux_agenda_kept_opinion target = root }
+				add_opinion = { modifier = omni_lux_agenda_kept_opinion target = root }
+			}
+			if = { limit = { is_ai = no } trigger_event = { id = omni_lux_stewardship.4 } }
+		}
+		else = {
+			omni_lux_change_ia_effect = { AMOUNT = -5 }
+			add_legitimacy = -5
+			every_country = {
+				limit = { omni_lux_is_member_trigger = yes has_land = yes NOT = { this = root } }
+				remove_opinion = { modifier = omni_lux_agenda_broken_opinion target = root }
+				add_opinion = { modifier = omni_lux_agenda_broken_opinion target = root }
+			}
+			if = { limit = { is_ai = no } trigger_event = { id = omni_lux_stewardship.5 } }
+		}
+		omni_lux_clear_reign_agenda_effect = yes
+	}
+}
+
+omni_lux_stewardship.4 = {
+	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
+	title = "omni_lux_stewardship.4.t"
+	desc = "omni_lux_stewardship.4.desc"
+	picture = diadochi_coronation
+	option = { name = "omni_lux_stewardship.4.a" }
+}
+
+omni_lux_stewardship.5 = {
+	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
+	title = "omni_lux_stewardship.5.t"
+	desc = "omni_lux_stewardship.5.desc"
+	picture = senate_debate
+	option = { name = "omni_lux_stewardship.5.a" }
+}
+
+# Diplomatic restoration of the member count, before the Emperor resorts to conquest.
+omni_lux_stewardship.6 = {
+	type = country_event
+	title = "omni_lux_stewardship.6.t"
+	desc = "omni_lux_stewardship.6.desc"
+	picture = senate_debate
+	left_portrait = current_ruler
+	right_portrait = scope:steward.current_ruler
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	 exists = scope:steward scope:steward = { government = sevenfold_emperor has_land = yes } }
+	option = {
+		name = "omni_lux_stewardship.6.a"
+		trigger = {
+			war = no
+			omni_lux_crown_claimable_trigger = yes
+			omni_lux_empire_active_trigger = yes
+			scope:steward = { this = global_var:omni_lux_emperor is_subject = no }
+		}
+		omni_lux_admit_member_effect = yes
+		ai_chance = {
+			factor = 80
+			modifier = { factor = 2 religion = scope:steward.religion }
+			modifier = { factor = 0.5 NOT = { religion = scope:steward.religion } }
+			modifier = { factor = 0 opinion = { target = scope:steward value <= -100 } }
+		}
+	}
+	option = { name = "omni_lux_stewardship.6.b" ai_chance = { factor = 20 } }
+}

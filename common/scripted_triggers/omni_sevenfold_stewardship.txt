@@ -1,0 +1,145 @@
+﻿# Cheap country gates precede any diplomacy work. Only the independent AI Emperor runs the yearly pass.
+omni_lux_ai_stewardship_trigger = {
+	government = sevenfold_emperor
+	is_ai = yes
+	has_land = yes
+	is_subject = no
+	war = no
+	NOT = { has_variable = omni_lux_stewardship_cd }
+	omni_lux_empire_active_trigger = yes
+}
+
+# Candidate scope; scope:steward is the Emperor. No forced alliance with a hostile realm.
+omni_lux_courtship_target_trigger = {
+	government = sevenfold_elector
+	has_land = yes
+	is_subject = no
+	war = no
+	NOT = { alliance_with = scope:steward }
+	NOT = { war_with = scope:steward }
+	in_diplomatic_range = scope:steward
+	opinion = { target = scope:steward value > -100 }
+	scope:steward = { opinion = { target = prev value > -100 } }
+}
+
+omni_lux_electoral_ally_eligible_trigger = {
+	omni_lux_courtship_target_trigger = yes
+	num_active_relations < max_diplomatic_relations
+	opinion = { target = scope:steward value >= 25 }
+	scope:steward = {
+		num_active_relations < max_diplomatic_relations
+		opinion = { target = prev value >= 25 }
+	}
+}
+
+omni_lux_electoral_ally_target_trigger = {
+	omni_lux_electoral_ally_eligible_trigger = yes
+	NOT = { has_variable = omni_lux_alliance_offer_cd }
+}
+
+omni_lux_invitation_target_trigger = {
+	has_land = yes
+	is_subject = no
+	war = no
+	NOT = { has_variable = omni_lux_imperial_invite_cd }
+	omni_lux_crown_claimable_trigger = yes
+	in_diplomatic_range = scope:steward
+	opinion = { target = scope:steward value >= 0 }
+	scope:steward = { opinion = { target = prev value >= 0 } }
+}
+
+# Institutional protection is independent of religion and opinion. Electors use the alliance policy.
+omni_lux_vulnerable_estate_trigger = {
+	has_land = yes
+	is_subject = no
+	num_of_cities <= 5
+	OR = {
+		government = sevenfold_prince
+		government = sevenfold_free_city
+		government = sevenfold_merchant_league
+		government = sevenfold_theocracy
+	}
+}
+
+omni_lux_guarantee_target_trigger = {
+	omni_lux_vulnerable_estate_trigger = yes
+	war = no
+	num_of_cities < scope:steward.num_of_cities
+	in_diplomatic_range = scope:steward
+	NOT = { alliance_with = scope:steward }
+	NOT = { is_guaranteed_by = scope:steward }
+	NOT = { war_with = scope:steward }
+	scope:steward = { num_active_relations < max_diplomatic_relations }
+}
+
+# War scope; caller supplies scope:imperial_defender. The Emperor must be able to join the defenders.
+omni_lux_defensible_war_trigger = {
+	is_civil_war = no
+	is_war_leader = scope:imperial_defender
+	any_war_defender = { this = scope:imperial_defender }
+	NOT = { any_war_participant = { this = global_var:omni_lux_emperor } }
+	scope:imperial_defender = {
+		has_land = yes
+		is_subject = no
+		omni_lux_is_member_trigger = yes
+		NOT = { war_with = global_var:omni_lux_emperor }
+	}
+	OR = {
+		# All members retain external protection. Only Free Cities get automatic internal protection.
+		any_war_attacker = { omni_lux_is_member_trigger = no }
+		scope:imperial_defender = { government = sevenfold_free_city }
+	}
+}
+
+omni_lux_can_answer_defense_trigger = {
+	government = sevenfold_emperor
+	has_land = yes
+	is_subject = no
+	omni_lux_empire_active_trigger = yes
+	exists = scope:omni_lux_defense_war
+	scope:omni_lux_defense_war = { omni_lux_defensible_war_trigger = yes }
+}
+
+# Country scope. A matching ruler token makes timer events and annual save repair idempotent.
+omni_lux_current_agenda_trigger = {
+	government = sevenfold_emperor
+	has_land = yes
+	is_subject = no
+	has_variable = omni_lux_reign_agenda
+	has_variable = omni_lux_agenda_ruler
+	var:omni_lux_agenda_ruler = current_ruler
+	omni_lux_empire_active_trigger = yes
+}
+
+omni_lux_agenda_success_trigger = {
+	omni_lux_current_agenda_trigger = yes
+	OR = {
+		AND = {
+			var:omni_lux_reign_agenda = 1
+			NOT = { has_variable = omni_lux_agenda_member_lost }
+			var:omni_lux_agenda_member_baseline <= omni_lux_living_member_count
+		}
+		AND = {
+			var:omni_lux_reign_agenda = 2
+			var:omni_lux_agenda_member_baseline < omni_lux_living_member_count
+		}
+		AND = {
+			var:omni_lux_reign_agenda = 3
+			any_country = { government = sevenfold_elector has_land = yes count >= 7 }
+			omni_lux_internal_peace_trigger = yes
+		}
+	}
+}
+
+omni_lux_internal_peace_trigger = {
+	NOT = {
+		any_country = {
+			omni_lux_is_member_trigger = yes
+			war = yes
+			any_current_war = {
+				any_war_attacker = { omni_lux_is_member_trigger = yes }
+				any_war_defender = { omni_lux_is_member_trigger = yes }
+			}
+		}
+	}
+}

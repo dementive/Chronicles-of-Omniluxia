@@ -383,23 +383,12 @@ omni_lux_bestow_grace_select_gui = {
 				government = sevenfold_elector
 			}
 			save_scope_as = graced_elector
-			scope:player = { save_scope_as = grace_emperor }
-			add_opinion = {
-				modifier = omni_lux_imperial_grace_opinion
-				target = scope:player
-			}
-			if = {
-				limit = { is_ai = no }
-				trigger_event = { id = omni_lux_emp.11 }
-			}
 			scope:player = {
+				save_scope_as = grace_emperor
 				add_political_influence = -25
 				set_variable = { name = omni_lux_grace_cd value = 1 days = 1825 }
 				omni_lux_refresh_ui_effect = yes
-				if = {
-					limit = { is_ai = no }
-					trigger_event = { id = omni_lux_emp.7 }
-				}
+				trigger_event = { id = omni_lux_act.10 }
 			}
 		}
 	}
@@ -439,13 +428,199 @@ omni_lux_charter_fc_select_gui = {
 				num_of_cities <= 2
 				opinion = { target = scope:player value >= 25 }
 			}
+			save_scope_as = chartered_city
 			scope:player = {
 				add_political_influence = -25
 				set_variable = { name = omni_lux_charter_fc_cd value = 1 days = 3650 }
 				save_scope_as = chartering_emperor
+				omni_lux_refresh_ui_effect = yes
+				trigger_event = { id = omni_lux_act.20 }
 			}
-			trigger_event = { id = omni_lux_emp.4 }
-			scope:player = { omni_lux_refresh_ui_effect = yes }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+# Enforce Imperial Peace (Emperor -> defending member in internal war with >= 25 opinion, 3-year cooldown, 20 PI)
+omni_lux_enforce_peace_btn_gui = {
+	scope = country
+	is_shown = { trigger_if = { limit = { exists = root } omni_lux_empire_active_trigger = yes government = sevenfold_emperor } trigger_else = { always = no } }
+	is_valid = { trigger_if = { limit = { exists = root } custom_tooltip = { text = omni_lux_enforce_peace_req_tt omni_lux_can_enforce_peace_trigger = yes } } trigger_else = { always = no } }
+	effect = { hidden_effect = { omni_lux_refresh_ui_effect = yes } }
+	ai_is_valid = { always = no }
+}
+
+omni_lux_enforce_peace_select_gui = {
+	scope = country
+	saved_scopes = { player }
+	is_shown = { has_land = yes }
+	is_valid = {
+		exists = scope:player
+		scope:player = { omni_lux_can_enforce_peace_trigger = yes }
+		omni_lux_enforce_peace_defender_trigger = yes
+		opinion = { target = scope:player value >= 25 }
+	}
+	effect = {
+		if = {
+			limit = {
+				exists = scope:player
+				scope:player = { omni_lux_can_enforce_peace_trigger = yes }
+				omni_lux_enforce_peace_defender_trigger = yes
+				opinion = { target = scope:player value >= 25 }
+			}
+			save_scope_as = peace_defender
+			random_current_war = {
+				limit = {
+					is_civil_war = no
+					is_war_leader = scope:peace_defender
+					any_war_defender = { this = scope:peace_defender }
+					any_war_attacker = { omni_lux_is_member_trigger = yes NOT = { government = sevenfold_emperor } }
+					NOT = { any_war_attacker = { omni_lux_is_member_trigger = no } }
+					NOT = { any_war_participant = { this = scope:player } }
+				}
+				save_scope_as = peace_war
+				random_war_attacker = {
+					limit = {
+						scope:peace_war = { is_war_leader = prev }
+						omni_lux_is_member_trigger = yes
+						has_land = yes
+					}
+					save_scope_as = peace_aggressor
+				}
+				if = {
+					limit = { NOT = { exists = scope:peace_aggressor } }
+					random_war_attacker = {
+						limit = { omni_lux_is_member_trigger = yes has_land = yes }
+						save_scope_as = peace_aggressor
+					}
+				}
+			}
+			if = {
+				limit = { exists = scope:peace_war exists = scope:peace_aggressor }
+				scope:player = {
+					save_scope_as = peace_emperor
+					add_political_influence = -20
+					set_variable = { name = omni_lux_enforce_peace_cd value = 1 days = 1095 }
+					omni_lux_refresh_ui_effect = yes
+				}
+				scope:peace_aggressor = {
+					trigger_event = { id = omni_lux_act.40 days = 2 }
+				}
+			}
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+omni_lux_revoke_fc_btn_gui = {
+	scope = country
+	is_shown = {
+		trigger_if = {
+			limit = { exists = root }
+			government = sevenfold_emperor
+			omni_lux_empire_active_trigger = yes
+		}
+		trigger_else = { always = no }
+	}
+	is_valid = {
+		trigger_if = {
+			limit = { exists = root }
+			custom_tooltip = {
+				text = omni_lux_revoke_fc_req_tt
+				government = sevenfold_emperor
+				omni_lux_empire_active_trigger = yes
+				political_influence >= 25
+				any_country = {
+					government = sevenfold_free_city
+					has_land = yes
+					is_subject = no
+					war = no
+					OR = {
+						num_of_cities > 2
+						opinion = { target = root value < 0 }
+					}
+				}
+			}
+		}
+		trigger_else = { always = no }
+	}
+	effect = {
+		clear_variable_list = omni_lux_revoke_fc_candidates
+		every_country = {
+			limit = {
+				government = sevenfold_free_city
+				has_land = yes
+				is_subject = no
+				war = no
+				OR = {
+					num_of_cities > 2
+					opinion = { target = root value < 0 }
+				}
+			}
+			root = { add_to_variable_list = { name = omni_lux_revoke_fc_candidates target = prev } }
+		}
+	}
+	ai_is_valid = { always = no }
+}
+
+omni_lux_revoke_fc_select_gui = {
+	scope = country
+	saved_scopes = { player }
+	is_shown = {
+		has_land = yes
+		government = sevenfold_free_city
+	}
+	is_valid = {
+		exists = scope:player
+		scope:player = {
+			government = sevenfold_emperor
+			omni_lux_empire_active_trigger = yes
+			political_influence >= 25
+		}
+		government = sevenfold_free_city
+		is_subject = no
+		war = no
+		OR = {
+			num_of_cities > 2
+			opinion = { target = scope:player value < 0 }
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				exists = scope:player
+				scope:player = {
+					government = sevenfold_emperor
+					omni_lux_empire_active_trigger = yes
+					political_influence >= 25
+				}
+				government = sevenfold_free_city
+				is_subject = no
+				war = no
+				OR = {
+					num_of_cities > 2
+					opinion = { target = scope:player value < 0 }
+				}
+			}
+			save_scope_as = revoked_city
+			if = {
+				limit = { num_of_cities > 2 }
+				scope:player = { set_variable = { name = omni_lux_revoke_reason_size value = 1 days = 30 } }
+			}
+			else = {
+				scope:player = {
+					if = { limit = { has_variable = omni_lux_revoke_reason_size } remove_variable = omni_lux_revoke_reason_size }
+				}
+			}
+			change_government = sevenfold_prince
+			omni_lux_sync_office_traits_effect = yes
+			switch_government_type_event_clearup_effect = yes
+			scope:player = {
+				save_scope_as = revoking_emperor
+				add_political_influence = -25
+				omni_lux_refresh_ui_effect = yes
+				trigger_event = { id = omni_lux_act.30 }
+			}
 		}
 	}
 	ai_is_valid = { always = no }
@@ -539,7 +714,7 @@ omni_lux_reform_4_gui = {
 		trigger_if = {
 			limit = { exists = root }
 			custom_tooltip = {
-				text = omni_lux_reform_4_req_tt
+				text = omni_lux_reform_4_req_tt.succession
 				omni_lux_can_pass_reform_4_trigger = yes
 			}
 		}
@@ -621,6 +796,10 @@ omni_lux_cast_vote_gui = {
 		exists = scope:player
 		scope:player = { omni_lux_can_cast_vote_trigger = yes }
 		omni_lux_eligible_candidate_trigger = yes
+		OR = {
+			this = scope:player
+			scope:player = { opinion = { target = prev value > -100 } }
+		}
 	}
 	effect = {
 		hidden_effect = {
@@ -629,6 +808,10 @@ omni_lux_cast_vote_gui = {
 					exists = scope:player
 					scope:player = { omni_lux_can_cast_vote_trigger = yes }
 					omni_lux_eligible_candidate_trigger = yes
+					OR = {
+						this = scope:player
+						scope:player = { opinion = { target = prev value > -100 } }
+					}
 				}
 				save_scope_as = picked_candidate
 				scope:player = {

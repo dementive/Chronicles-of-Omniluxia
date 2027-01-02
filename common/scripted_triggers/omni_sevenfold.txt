@@ -15,6 +15,8 @@ omni_lux_is_member_trigger = {
 		government = sevenfold_elector
 		government = sevenfold_prince
 		government = sevenfold_free_city
+		government = sevenfold_merchant_league
+		government = sevenfold_theocracy
 	}
 }
 
@@ -56,6 +58,41 @@ omni_lux_eligible_candidate_trigger = {
 			global_var:omni_lux_official_faith = 2
 		}
 		religion = werhenic_pantheon
+	}
+}
+
+# Candidate country scope; caller supplies scope:voter. Hatred is a veto, including manual votes.
+omni_lux_acceptable_candidate_trigger = {
+	omni_lux_eligible_candidate_trigger = yes
+	exists = scope:voter
+	OR = {
+		this = scope:voter
+		scope:voter = { opinion = { target = prev value > -100 } }
+	}
+}
+
+# Prefer Princes. Free Cities (including small new admissions) are the fallback.
+omni_lux_elector_appointment_trigger = {
+	has_land = yes
+	is_subject = no
+	OR = {
+		government = sevenfold_prince
+		AND = {
+			government = sevenfold_free_city
+			NOT = {
+				any_country = { government = sevenfold_prince has_land = yes is_subject = no }
+			}
+		}
+	}
+}
+
+# An abstention or a vote for anyone else counts as opposition to the heir.
+omni_lux_opposes_heir_trigger = {
+	government = sevenfold_elector
+	has_land = yes
+	OR = {
+		NOT = { has_variable = omni_lux_vote }
+		NOT = { var:omni_lux_vote = global_var:omni_lux_emperor }
 	}
 }
 
@@ -341,10 +378,12 @@ omni_lux_can_charter_fc_trigger = {
 	war = no
 	political_influence >= 25
 	NOT = { has_variable = omni_lux_charter_fc_cd }
-	any_country = {
-		government = sevenfold_free_city
-		has_land = yes
-		count < 12
+	NOT = {
+		any_country = {
+			government = sevenfold_free_city
+			has_land = yes
+			count >= 12
+		}
 	}
 	any_country = {
 		government = sevenfold_prince
@@ -352,7 +391,7 @@ omni_lux_can_charter_fc_trigger = {
 		is_subject = no
 		war = no
 		num_of_cities <= 2
-		opinion = { target = root value >= 25 }
+		opinion = { target = prev value >= 25 }
 	}
 }
 
@@ -368,4 +407,87 @@ omni_lux_gui_var_sink_trigger = {
 	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_5 }
 	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_6 }
 	is_target_in_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_7 }
+}
+
+# AI war targets. scope:crown_emperor must be saved first.
+omni_lux_ban_target_trigger = {
+	has_land = yes
+	is_subject = no
+	has_country_modifier = omni_lux_unlawful_territory_mod
+	NOT = { this = scope:crown_emperor }
+	NOT = { war_with = scope:crown_emperor }
+	NOT = { has_truce_with = scope:crown_emperor }
+	NOT = { alliance_with = scope:crown_emperor }
+	num_of_cities < scope:crown_emperor.num_of_cities
+	any_neighbour_country = { omni_lux_is_member_trigger = yes }
+}
+
+omni_lux_crown_target_trigger = {
+	has_land = yes
+	is_subject = no
+	omni_lux_is_member_trigger = no
+	NOT = { has_country_modifier = omni_lux_seceded_mod }
+	NOT = { war_with = scope:crown_emperor }
+	NOT = { has_truce_with = scope:crown_emperor }
+	NOT = { alliance_with = scope:crown_emperor }
+	num_of_cities <= 15
+	num_of_cities < scope:crown_emperor.num_of_cities
+	any_neighbour_country = { omni_lux_is_member_trigger = yes }
+}
+
+# Realms a player Emperor may bring into the Crown.
+omni_lux_crown_claimable_trigger = {
+	has_land = yes
+	is_subject = no
+	omni_lux_is_member_trigger = no
+	NOT = { has_country_modifier = omni_lux_seceded_mod }
+	num_of_cities <= 15
+	any_neighbour_country = { omni_lux_is_member_trigger = yes }
+}
+
+# Country scope. Imperial news is local to countries based in Luxterra.
+omni_lux_news_audience_trigger = {
+	has_land = yes
+	capital_scope = { is_in_luxterra = yes }
+}
+
+# Blocks standard member-vs-member conquest/raiding wargoals once Reform IV-D (Realm's Peace) is enacted.
+omni_lux_internal_war_forbidden_trigger = {
+	has_global_variable = omni_lux_realms_peace
+	omni_lux_empire_active_trigger = yes
+	omni_lux_is_member_trigger = yes
+	NOT = { government = sevenfold_emperor }
+	exists = scope:defender
+	scope:defender = { omni_lux_is_member_trigger = yes }
+}
+
+# Evaluated on a defending member; caller supplies Emperor as prev (or scope:player).
+omni_lux_enforce_peace_defender_trigger = {
+	omni_lux_is_member_trigger = yes
+	NOT = { government = sevenfold_emperor }
+	has_land = yes
+	is_subject = no
+	war = yes
+	any_current_war = {
+		is_civil_war = no
+		is_war_leader = prev
+		any_war_defender = { this = prev }
+		any_war_attacker = { omni_lux_is_member_trigger = yes NOT = { government = sevenfold_emperor } }
+		NOT = { any_war_attacker = { omni_lux_is_member_trigger = no } }
+		NOT = { any_war_participant = { this = global_var:omni_lux_emperor } }
+	}
+}
+
+omni_lux_can_enforce_peace_trigger = {
+	omni_lux_empire_active_trigger = yes
+	government = sevenfold_emperor
+	war = no
+	is_subject = no
+	political_influence >= 20
+	NOT = { has_variable = omni_lux_enforce_peace_cd }
+	NOT = { has_global_variable = omni_lux_league_war_ongoing }
+	any_country = {
+		omni_lux_enforce_peace_defender_trigger = yes
+		opinion = { target = prev value >= 25 }
+	}
 }

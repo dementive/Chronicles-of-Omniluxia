@@ -3,20 +3,29 @@
 # Evaluated in candidate country scope with scope:voter = Elector country.
 omni_lux_elector_score_value = {
 	value = 0
-	# Territory size weight
+	# Only the first 15 territories confer electoral standing.
 	add = num_of_cities
+	max = 15
 	multiply = 3
 
 	# Incumbent Emperor prestige & Imperial Authority standing
 	if = {
 		limit = { government = sevenfold_emperor }
-		add = 25
+		add = 10
+		# Electors fear an Emperor capable of swallowing the estates.
+		if = { limit = { num_of_cities > 20 } add = -20 }
+		if = { limit = { num_of_cities > 40 } add = -25 }
+		# A child heir / regency creates a classic succession opening.
+		if = {
+			limit = { exists = current_ruler current_ruler = { age < 16 } }
+			add = -25
+		}
 		if = {
 			limit = {
 				has_global_variable = omni_lux_imperial_authority
 				global_var:omni_lux_imperial_authority >= 50
 			}
-			add = 15
+			add = 10
 		}
 		else_if = {
 			limit = {
@@ -31,7 +40,7 @@ omni_lux_elector_score_value = {
 		}
 	}
 
-	# Tyranny penalty (tyrannical rulers lose Electoral support)
+	# Tyranny & Aggressive Expansion penalties (aggressive or tyrannical rulers lose Electoral support)
 	if = {
 		limit = { tyranny >= 30 }
 		add = -20
@@ -40,10 +49,36 @@ omni_lux_elector_score_value = {
 		limit = { tyranny >= 60 }
 		add = -25
 	}
+	if = {
+		limit = { has_aggressive_expansion >= 20 }
+		add = -20
+	}
+	if = {
+		limit = { has_aggressive_expansion >= 40 }
+		add = -30
+	}
+
+	# Ruler charisma (EU4 Diplomatic Reputation equivalent; naturally shifts every reign)
+	if = {
+		limit = { exists = current_ruler }
+		if = {
+			limit = { current_ruler = { charisma >= 8 } }
+			add = 15
+		}
+		if = {
+			limit = { current_ruler = { charisma >= 11 } }
+			add = 10
+		}
+		if = {
+			limit = { current_ruler = { charisma < 4 } }
+			add = -15
+		}
+	}
 
 	# Self-voting logic (EU4-style):
-	# Small/medium Electors look outward to back a strong Emperor or Prince;
-	# only major Electors (8+ territories) are ambitious enough to seriously back themselves.
+	# Small Electors (<5 territories) look outward to back a strong Emperor or Prince;
+	# rising Electors (5-7 territories) seriously back themselves against peers, and
+	# major Electors (8+ territories) strongly back themselves, splitting the field.
 	if = {
 		limit = {
 			exists = scope:voter
@@ -51,10 +86,14 @@ omni_lux_elector_score_value = {
 		}
 		if = {
 			limit = { num_of_cities >= 8 }
-			add = 15
+			add = 55
+		}
+		else_if = {
+			limit = { num_of_cities >= 5 }
+			add = 35
 		}
 		else = {
-			add = -50
+			add = -10
 		}
 	}
 
@@ -65,6 +104,16 @@ omni_lux_elector_score_value = {
 	}
 	else_if = {
 		limit = { legitimacy < 50 }
+		add = -20
+	}
+
+	# Stability (neutral 30-74; rewards rock-solid realms and penalizes realms in turmoil)
+	if = {
+		limit = { stability >= 75 }
+		add = 10
+	}
+	else_if = {
+		limit = { stability < 30 }
 		add = -20
 	}
 
@@ -90,29 +139,31 @@ omni_lux_elector_score_value = {
 			limit = { alliance_with = scope:voter }
 			add = 30
 		}
+		# Campaign pledges expire with this succession and never override the hatred veto.
 		if = {
 			limit = {
-				scope:voter = { opinion = { target = prev value >= 150 } }
+				OR = { has_global_variable = omni_lux_campaign_active has_global_variable = omni_lux_campaign_counting }
+				scope:voter = { has_variable = omni_lux_campaign_backing var:omni_lux_campaign_backing = prev }
 			}
-			add = 30
+			add = 70
 		}
 		if = {
 			limit = {
-				scope:voter = { opinion = { target = prev value >= 100 } }
+				scope:voter = { opinion = { target = prev value >= 125 } }
 			}
-			add = 30
+			add = 20
 		}
 		if = {
 			limit = {
-				scope:voter = { opinion = { target = prev value >= 50 } }
+				scope:voter = { opinion = { target = prev value >= 75 } }
 			}
-			add = 25
+			add = 15
 		}
 		if = {
 			limit = {
 				scope:voter = { opinion = { target = prev value >= 25 } }
 			}
-			add = 15
+			add = 10
 		}
 		if = {
 			limit = {
@@ -149,6 +200,7 @@ omni_lux_candidate_election_score = {
 	multiply = 1000
 	add = {
 		value = num_of_cities
+		max = 15
 		multiply = 2
 	}
 	if = {
@@ -211,7 +263,7 @@ omni_lux_ia_yearly_delta_value = {
 		add = 1
 	}
 	else = {
-		add = -2
+		add = omni_lux_elector_seat_delta_value
 	}
 
 	if = {
@@ -249,5 +301,29 @@ omni_lux_ia_yearly_delta_value = {
 			}
 		}
 		add = -1
+	}
+}
+
+# -1 per empty seat; shared by the projected delta and the actual annual tick.
+omni_lux_elector_seat_delta_value = {
+	value = -7
+	every_country = {
+		limit = { government = sevenfold_elector has_land = yes }
+		add = 1
+	}
+	max = 0
+}
+
+# Ranks loyal Princes for the 3rd option in the Elector appointment event (favors allies, same faith, high opinion).
+omni_lux_loyal_elector_candidate_value = {
+	value = num_of_cities
+	if = {
+		limit = { has_global_variable = omni_lux_emperor global_var:omni_lux_emperor = { has_land = yes } }
+		if = { limit = { alliance_with = global_var:omni_lux_emperor } add = 60 }
+		if = { limit = { religion = global_var:omni_lux_emperor.religion } add = 40 }
+		if = { limit = { opinion = { target = global_var:omni_lux_emperor value >= 100 } } add = 40 }
+		else_if = { limit = { opinion = { target = global_var:omni_lux_emperor value >= 50 } } add = 25 }
+		else_if = { limit = { opinion = { target = global_var:omni_lux_emperor value >= 25 } } add = 10 }
+		else_if = { limit = { opinion = { target = global_var:omni_lux_emperor value < 0 } } add = -30 }
 	}
 }

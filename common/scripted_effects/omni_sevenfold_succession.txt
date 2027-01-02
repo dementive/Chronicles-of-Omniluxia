@@ -1,0 +1,53 @@
+﻿# A ruler identity is the campaign token. Old queued events cannot resolve a later succession.
+omni_lux_clear_campaign_effect = {
+	if = { limit = { has_global_variable = omni_lux_campaign_active } remove_global_variable = omni_lux_campaign_active }
+	if = { limit = { has_global_variable = omni_lux_death_succession } remove_global_variable = omni_lux_death_succession }
+	if = { limit = { has_global_variable = omni_lux_campaign_counting } remove_global_variable = omni_lux_campaign_counting }
+	every_country = {
+		if = { limit = { has_variable = omni_lux_campaign_backing } remove_variable = omni_lux_campaign_backing }
+		if = { limit = { has_variable = omni_lux_campaign_gold } remove_variable = omni_lux_campaign_gold }
+	}
+}
+
+# Called in the Emperor's country after the new ruler has taken the throne.
+omni_lux_begin_succession_effect = {
+	omni_lux_clear_campaign_effect = yes
+	set_global_variable = { name = omni_lux_campaign_active value = current_ruler }
+	set_global_variable = { name = omni_lux_death_succession value = 1 }
+	current_ruler = { save_scope_as = campaign_heir }
+	save_scope_as = campaign_incumbent
+	omni_lux_refill_electors_effect = yes
+	omni_lux_update_all_ai_votes_effect = yes
+	# The top two alternatives announce a challenge, even under Reform IV.
+	ordered_country = {
+		limit = { omni_lux_eligible_candidate_trigger = yes NOT = { government = sevenfold_emperor } }
+		order_by = omni_lux_candidate_election_score
+		max = 2
+		check_range_bounds = no
+		trigger_event = { id = omni_lux_succession.1 }
+	}
+	trigger_event = { id = omni_lux_succession.4 }
+	trigger_event = { id = omni_lux_succession.3 days = 90 }
+}
+
+# Called by a consenting candidate. A funded campaign has already paid its whole cost.
+omni_lux_canvass_electors_effect = {
+	save_scope_as = campaign_candidate
+	every_country = {
+		limit = {
+			government = sevenfold_elector
+			has_land = yes
+			NOT = { this = scope:campaign_candidate }
+			NOT = { has_variable = omni_lux_campaign_backing }
+		}
+		trigger_event = { id = omni_lux_succession.2 days = 5 }
+	}
+}
+
+# Accepting a pledge affects this succession only. AI still weighs all candidates.
+omni_lux_campaign_pledge_effect = {
+	set_variable = { name = omni_lux_campaign_backing value = scope:campaign_candidate }
+	# Explicit player choice is honored; AI recalculates using the campaign score bonus.
+	set_variable = { name = omni_lux_vote value = scope:campaign_candidate }
+	omni_lux_update_single_vote_effect = yes
+}

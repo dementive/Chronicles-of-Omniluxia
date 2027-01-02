@@ -1,0 +1,144 @@
+﻿# Once per year, one Emperor: at most ONE guarantee, ONE embassy and ONE alliance offer.
+# Each selection is bounded. No daily/monthly diplomacy poll or unbounded while loop.
+omni_lux_ai_stewardship_effect = {
+	if = {
+		limit = { omni_lux_ai_stewardship_trigger = yes }
+		set_variable = { name = omni_lux_stewardship_cd value = 1 days = 365 }
+		save_scope_as = steward
+		# Reserve the first free relation for protecting a small estate, rather than filling all slots with Electors.
+		if = {
+			limit = { num_active_relations < max_diplomatic_relations omni_lux_estate_guarantee_count < 3 }
+			ordered_country = {
+				limit = { omni_lux_guarantee_target_trigger = yes }
+				order_by = omni_lux_estate_protection_priority
+				max = 1
+				check_range_bounds = no
+				save_scope_as = sheltered_estate
+				scope:steward = {
+					add_guarantee = scope:sheltered_estate
+					# A one-sided pledge discourages the Emperor from conquering its own client.
+					remove_opinion = { modifier = omni_lux_protector_pledge_opinion target = scope:sheltered_estate }
+					add_opinion = { modifier = omni_lux_protector_pledge_opinion target = scope:sheltered_estate }
+					if = {
+						limit = { treasury >= 30 }
+						add_treasury = -30
+						scope:sheltered_estate = {
+							add_treasury = 30
+							add_country_modifier = { name = omni_lux_estate_safeguards_mod duration = 1825 }
+						}
+					}
+				}
+			}
+		}
+		if = {
+			limit = { treasury >= 25 }
+			ordered_country = {
+				limit = { omni_lux_courtship_target_trigger = yes NOT = { has_variable = omni_lux_embassy_cd } }
+				order_by = omni_lux_electoral_diplomacy_priority
+				max = 1
+				check_range_bounds = no
+				save_scope_as = courted_elector
+				set_variable = { name = omni_lux_embassy_cd value = 1 days = 1825 }
+				remove_opinion = { modifier = omni_lux_electoral_embassy_opinion target = scope:steward }
+				add_opinion = { modifier = omni_lux_electoral_embassy_opinion target = scope:steward }
+				scope:steward = {
+					add_treasury = -25
+					remove_opinion = { modifier = omni_lux_electoral_embassy_opinion target = scope:courted_elector }
+					add_opinion = { modifier = omni_lux_electoral_embassy_opinion target = scope:courted_elector }
+				}
+			}
+		}
+		if = {
+			limit = { num_active_relations < max_diplomatic_relations omni_lux_electoral_ally_count < 2 }
+			ordered_country = {
+				limit = { omni_lux_electoral_ally_target_trigger = yes }
+				order_by = omni_lux_electoral_diplomacy_priority
+				max = 1
+				check_range_bounds = no
+				if = {
+					limit = { is_ai = yes }
+					add_alliance = scope:steward
+				}
+				else = {
+					set_variable = { name = omni_lux_alliance_offer_cd value = 1 days = 1825 }
+					trigger_event = { id = omni_lux_stewardship.1 }
+				}
+			}
+		}
+		# A single peaceful invitation every five years while the Crown is depleted.
+		if = {
+			limit = { NOT = { has_variable = omni_lux_imperial_invite_cd } omni_lux_living_member_count < 25 }
+			ordered_country = {
+				limit = { omni_lux_invitation_target_trigger = yes }
+				order_by = omni_lux_electoral_diplomacy_priority
+				max = 1
+				check_range_bounds = no
+				set_variable = { name = omni_lux_imperial_invite_cd value = 1 days = 1825 }
+				scope:steward = { set_variable = { name = omni_lux_imperial_invite_cd value = 1 days = 1825 } }
+				trigger_event = { id = omni_lux_stewardship.6 }
+			}
+		}
+	}
+}
+
+# One agenda per ruler. Called from election and yearly Emperor maintenance for existing saves.
+omni_lux_prepare_reign_agenda_effect = {
+	if = {
+		limit = {
+			government = sevenfold_emperor
+			has_land = yes
+			is_subject = no
+			exists = current_ruler
+			omni_lux_empire_active_trigger = yes
+			OR = {
+				NOT = { has_variable = omni_lux_agenda_reign_seen }
+				NOT = { var:omni_lux_agenda_reign_seen = current_ruler }
+			}
+		}
+		omni_lux_retire_reign_agenda_effect = yes
+		set_variable = { name = omni_lux_agenda_reign_seen value = current_ruler }
+		current_ruler = { save_scope_as = agenda_ruler }
+		trigger_event = { id = omni_lux_stewardship.2 }
+	}
+}
+
+# Before selecting an agenda, remember the actual member count; later admissions cannot erase a recorded annexation.
+omni_lux_begin_reign_agenda_effect = {
+	set_variable = { name = omni_lux_agenda_ruler value = current_ruler }
+	set_variable = { name = omni_lux_agenda_member_baseline value = omni_lux_living_member_count }
+	trigger_event = { id = omni_lux_stewardship.3 days = 1825 }
+}
+
+# Called on ruler change, deposition, destruction and centralization. Finished agendas are already cleared.
+omni_lux_retire_reign_agenda_effect = {
+	if = {
+		limit = { has_variable = omni_lux_reign_agenda }
+		omni_lux_change_ia_effect = { AMOUNT = -3 }
+		omni_lux_clear_reign_agenda_effect = yes
+	}
+	if = { limit = { has_variable = omni_lux_agenda_reign_seen } remove_variable = omni_lux_agenda_reign_seen }
+}
+
+omni_lux_clear_reign_agenda_effect = {
+	if = { limit = { has_variable = omni_lux_reign_agenda } remove_variable = omni_lux_reign_agenda }
+	if = { limit = { has_variable = omni_lux_agenda_ruler } remove_variable = omni_lux_agenda_ruler }
+	if = { limit = { has_variable = omni_lux_agenda_member_baseline } remove_variable = omni_lux_agenda_member_baseline }
+	if = { limit = { has_variable = omni_lux_agenda_member_lost } remove_variable = omni_lux_agenda_member_lost }
+}
+
+omni_lux_fund_estate_charters_effect = {
+	add_treasury = -100
+	add_political_influence = -15
+	add_country_modifier = { name = omni_lux_charter_funding_mod duration = 1825 }
+	hidden_effect = {
+		save_scope_as = charter_emperor
+		every_country = {
+			limit = { omni_lux_vulnerable_estate_trigger = yes }
+			add_country_modifier = { name = omni_lux_estate_safeguards_mod duration = 1825 }
+			scope:charter_emperor = {
+				remove_opinion = { modifier = omni_lux_protector_pledge_opinion target = prev }
+				add_opinion = { modifier = omni_lux_protector_pledge_opinion target = prev }
+			}
+		}
+	}
+}

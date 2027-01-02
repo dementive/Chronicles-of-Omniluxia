@@ -3,6 +3,12 @@
 # 1. Unlawful Territory Seized (fires for Emperor when a Sevenfold Crown member is militarily annexed)
 omni_lux_emp.1 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+		exists = scope:unlawful_aggressor
+		scope:unlawful_aggressor = { has_land = yes }
+	}
 	title = "omni_lux_emp.1.t"
 	desc = "omni_lux_emp.1.desc"
 	picture = senate_debate
@@ -28,7 +34,10 @@ omni_lux_emp.1 = {
 	option = {
 		name = "omni_lux_emp.1.b"
 		custom_tooltip = "omni_lux_emp.1.b.tt"
-		omni_lux_change_ia_effect = { AMOUNT = -3 }
+		if = {
+			limit = { NOT = { alliance_with = scope:unlawful_aggressor } }
+			omni_lux_change_ia_effect = { AMOUNT = -3 }
+		}
 		scope:unlawful_aggressor = {
 			add_opinion = { modifier = omni_lux_flavor_pleased_opinion target = root }
 		}
@@ -41,6 +50,12 @@ omni_lux_emp.1 = {
 # 2. Imperial Demand for Unlawful Territory (fires for the conqueror)
 omni_lux_emp.2 = {
 	type = country_event
+	trigger = {
+		exists = scope:unlawful_aggressor
+		this = scope:unlawful_aggressor
+		exists = scope:demanding_emperor
+		scope:demanding_emperor = { government = sevenfold_emperor has_land = yes }
+	}
 	title = "omni_lux_emp.2.t"
 	desc = "omni_lux_emp.2.desc"
 	picture = roman_trial
@@ -97,8 +112,12 @@ omni_lux_emp.2 = {
 # 3. Appoint a New Prince Elector (fires for a Player Emperor when an Elector seat is vacant)
 omni_lux_emp.3 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
 	title = "omni_lux_emp.3.t"
-	desc = "omni_lux_emp.3.desc"
+	desc = "omni_lux_emp.3.desc.vacancies"
 	picture = diadochi_coronation
 	left_portrait = current_ruler
 	right_portrait = scope:elector_cand_1.current_ruler
@@ -106,9 +125,7 @@ omni_lux_emp.3 = {
 	immediate = {
 		ordered_country = {
 			limit = {
-				government = sevenfold_prince
-				has_land = yes
-				is_subject = no
+				omni_lux_elector_appointment_trigger = yes
 			}
 			order_by = num_of_cities
 			max = 1
@@ -117,9 +134,7 @@ omni_lux_emp.3 = {
 		}
 		ordered_country = {
 			limit = {
-				government = sevenfold_prince
-				has_land = yes
-				is_subject = no
+				omni_lux_elector_appointment_trigger = yes
 				trigger_if = {
 					limit = { exists = scope:elector_cand_1 }
 					NOT = { this = scope:elector_cand_1 }
@@ -132,9 +147,7 @@ omni_lux_emp.3 = {
 		}
 		ordered_country = {
 			limit = {
-				government = sevenfold_prince
-				has_land = yes
-				is_subject = no
+				omni_lux_elector_appointment_trigger = yes
 				trigger_if = {
 					limit = { exists = scope:elector_cand_1 }
 					NOT = { this = scope:elector_cand_1 }
@@ -144,7 +157,7 @@ omni_lux_emp.3 = {
 					NOT = { this = scope:elector_cand_2 }
 				}
 			}
-			order_by = num_of_cities
+			order_by = omni_lux_loyal_elector_candidate_value
 			max = 1
 			check_range_bounds = no
 			save_scope_as = elector_cand_3
@@ -153,7 +166,12 @@ omni_lux_emp.3 = {
 
 	option = {
 		name = "omni_lux_emp.3.a"
-		trigger = { exists = scope:elector_cand_1 }
+		trigger = {
+			exists = scope:elector_cand_1
+			government = sevenfold_emperor
+			any_country = { government = sevenfold_elector has_land = yes count < 7 }
+			scope:elector_cand_1 = { omni_lux_elector_appointment_trigger = yes }
+		}
 		custom_tooltip = "omni_lux_emp.3.a.tt"
 		scope:elector_cand_1 = { omni_lux_promote_elector_effect = yes }
 		remove_variable = omni_lux_elector_pick_pending
@@ -162,7 +180,12 @@ omni_lux_emp.3 = {
 
 	option = {
 		name = "omni_lux_emp.3.b"
-		trigger = { exists = scope:elector_cand_2 }
+		trigger = {
+			exists = scope:elector_cand_2
+			government = sevenfold_emperor
+			any_country = { government = sevenfold_elector has_land = yes count < 7 }
+			scope:elector_cand_2 = { omni_lux_elector_appointment_trigger = yes }
+		}
 		custom_tooltip = "omni_lux_emp.3.b.tt"
 		scope:elector_cand_2 = { omni_lux_promote_elector_effect = yes }
 		remove_variable = omni_lux_elector_pick_pending
@@ -171,17 +194,31 @@ omni_lux_emp.3 = {
 
 	option = {
 		name = "omni_lux_emp.3.c"
-		trigger = { exists = scope:elector_cand_3 }
+		trigger = {
+			exists = scope:elector_cand_3
+			government = sevenfold_emperor
+			any_country = { government = sevenfold_elector has_land = yes count < 7 }
+			scope:elector_cand_3 = { omni_lux_elector_appointment_trigger = yes }
+		}
 		custom_tooltip = "omni_lux_emp.3.c.tt"
 		scope:elector_cand_3 = { omni_lux_promote_elector_effect = yes }
 		remove_variable = omni_lux_elector_pick_pending
 		omni_lux_refill_electors_effect = yes
 	}
+	option = {
+		name = "omni_lux_appointment_lapsed"
+		remove_variable = omni_lux_elector_pick_pending
+	}
+
 }
 
 # 4. Offer of an Imperial Free City Charter (fires for willing 1-2 territory Prince)
 omni_lux_emp.4 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.4.t"
 	desc = "omni_lux_emp.4.desc"
 	picture = great_city
@@ -228,6 +265,10 @@ omni_lux_emp.4 = {
 # 5. Follow-up to the Emperor: The Free City Charter Sealed (or Declined)
 omni_lux_emp.5 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
 	title = "omni_lux_emp.5.t"
 	desc = {
 		first_valid = {
@@ -254,6 +295,10 @@ omni_lux_emp.5 = {
 # 6. Renouncing the Sevenfold Crown (Player confirmation & secession event)
 omni_lux_emp.6 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.6.t"
 	desc = "omni_lux_emp.6.desc"
 	picture = army_desert
@@ -275,6 +320,10 @@ omni_lux_emp.6 = {
 # 7. Imperial Grace Bestowed (Emperor ceremonial event)
 omni_lux_emp.7 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
 	title = "omni_lux_emp.7.t"
 	desc = "omni_lux_emp.7.desc"
 	picture = greek_court
@@ -290,6 +339,10 @@ omni_lux_emp.7 = {
 # 8. Reform I Enacted: Call for the Imperial Conclave
 omni_lux_emp.8 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.8.t"
 	desc = "omni_lux_emp.8.desc"
 	picture = senate_debate
@@ -305,6 +358,10 @@ omni_lux_emp.8 = {
 # 9. Reform II Enacted: Institute the Chamber Court
 omni_lux_emp.9 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.9.t"
 	desc = "omni_lux_emp.9.desc"
 	picture = roman_trial
@@ -320,6 +377,10 @@ omni_lux_emp.9 = {
 # 10. Reform III Enacted: Levy the Common Penny
 omni_lux_emp.10 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.10.t"
 	desc = "omni_lux_emp.10.desc"
 	picture = war_chest
@@ -335,6 +396,10 @@ omni_lux_emp.10 = {
 # 11. Honored with Imperial Grace (fires for honored Player Elector)
 omni_lux_emp.11 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_lux_emp.11.t"
 	desc = "omni_lux_emp.11.desc"
 	picture = greek_court
@@ -356,6 +421,11 @@ omni_lux_emp.12 = {
 	left_portrait = current_ruler
 	right_portrait = scope:seceder.current_ruler
 
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
+
 	option = {
 		name = "omni_lux_emp.12.a"
 		custom_tooltip = "omni_lux_emp.12.a.tt"
@@ -370,6 +440,11 @@ omni_lux_emp.13 = {
 	picture = senate_debate
 	left_portrait = current_ruler
 	right_portrait = scope:admitted_member.current_ruler
+
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 
 	option = {
 		name = "omni_lux_emp.13.a"

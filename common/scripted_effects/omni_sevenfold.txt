@@ -35,6 +35,13 @@ omni_lux_initialize_effect = {
 			limit = { OR = { government = sevenfold_emperor government = sevenfold_elector has_variable = omni_lux_office_holder } }
 			omni_lux_sync_office_traits_effect = yes
 		}
+		if = {
+			limit = { has_global_variable = omni_lux_emperor }
+			global_var:omni_lux_emperor = {
+				omni_lux_ai_stewardship_effect = yes
+				omni_lux_prepare_reign_agenda_effect = yes
+			}
+		}
 	}
 }
 
@@ -58,135 +65,40 @@ omni_lux_change_ia_effect = {
 	}
 }
 
-# Yearly Imperial Authority tick (called once per year on the Emperor).
+# Apply the displayed net annual change once, then clamp once (no order-dependent losses).
 omni_lux_yearly_ia_tick_effect = {
 	if = {
-		limit = {
-			omni_lux_empire_active_trigger = yes
-			government = sevenfold_emperor
-		}
-		# Member count bonus
-		if = {
-			limit = {
-				any_country = {
-					omni_lux_is_member_trigger = yes
-					has_land = yes
-					count >= 25
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = 2 }
-		}
-		else_if = {
-			limit = {
-				any_country = {
-					omni_lux_is_member_trigger = yes
-					has_land = yes
-					count >= 15
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = 1 }
-		}
-
-		# Electoral College completeness
-		if = {
-			limit = {
-				any_country = {
-					government = sevenfold_elector
-					has_land = yes
-					count >= 7
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = 1 }
-		}
-		else = {
-			omni_lux_change_ia_effect = { AMOUNT = -2 }
-		}
-
-		# Free Cities prosperity bonus
-		if = {
-			limit = {
-				any_country = {
-					government = sevenfold_free_city
-					has_land = yes
-					count >= 5
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = 1 }
-		}
-
-		# Internal peace bonus (no Empire member at war with another Empire member)
-		if = {
-			limit = {
-				NOT = {
-					any_country = {
-						omni_lux_is_member_trigger = yes
-						war = yes
-						any_current_war = {
-							any_war_attacker = { omni_lux_is_member_trigger = yes }
-							any_war_defender = { omni_lux_is_member_trigger = yes }
-						}
-					}
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = 1 }
-		}
-
-		# Penalty while unpunished seceders exist
-		if = {
-			limit = {
-				any_country = {
-					has_land = yes
-					has_country_modifier = omni_lux_seceded_mod
-				}
-			}
-			omni_lux_change_ia_effect = { AMOUNT = -1 }
-		}
+		limit = { omni_lux_empire_active_trigger = yes government = sevenfold_emperor }
+		omni_lux_change_ia_effect = { AMOUNT = omni_lux_ia_yearly_delta_value }
 	}
 }
 
 # Updates a single AI Elector's vote (never overrides a player's manual vote unless their target became invalid).
 omni_lux_update_single_vote_effect = {
 	if = {
-		limit = {
-			government = sevenfold_elector
-			has_land = yes
-		}
-		# Clear invalid vote if candidate died, became a subject, or left the Empire.
+		limit = { government = sevenfold_elector has_land = yes }
+		save_scope_as = voter
+		# Revalidate player votes too: dead, subject, excluded-faith and hated candidates cannot keep votes.
 		if = {
 			limit = {
 				has_variable = omni_lux_vote
 				OR = {
 					NOT = { exists = var:omni_lux_vote }
-					var:omni_lux_vote = {
-						omni_lux_eligible_candidate_trigger = no
-					}
+					var:omni_lux_vote = { omni_lux_acceptable_candidate_trigger = no }
 				}
 			}
 			remove_variable = omni_lux_vote
 		}
 		if = {
-			limit = {
-				OR = {
-					is_ai = yes
-					NOT = { has_variable = omni_lux_vote }
-				}
-			}
-			save_scope_as = voter
+			limit = { OR = { is_ai = yes NOT = { has_variable = omni_lux_vote } } }
+			if = { limit = { has_variable = omni_lux_vote } remove_variable = omni_lux_vote }
+			# Write directly to this voter; a prior Elector's saved candidate must never leak into an abstention.
 			ordered_country = {
-				limit = {
-					omni_lux_eligible_candidate_trigger = yes
-				}
+				limit = { omni_lux_acceptable_candidate_trigger = yes }
 				order_by = omni_lux_elector_score_value
 				max = 1
 				check_range_bounds = no
-				save_scope_as = chosen_candidate
-			}
-			if = {
-				limit = { exists = scope:chosen_candidate }
-				set_variable = {
-					name = omni_lux_vote
-					value = scope:chosen_candidate
-				}
+				scope:voter = { set_variable = { name = omni_lux_vote value = prev } }
 			}
 		}
 	}
@@ -203,7 +115,7 @@ omni_lux_update_all_ai_votes_effect = {
 	}
 }
 
-# Ensures there are always 7 Prince Electors when eligible Princes exist.
+# Fills seven seats from independent Princes, falling back to independent Free Cities.
 # For a player Emperor, fires an interactive Top-3 appointment event;
 # for an AI Emperor, automatically promotes the largest eligible Prince(s).
 omni_lux_refill_electors_effect = {
@@ -223,9 +135,7 @@ omni_lux_refill_electors_effect = {
 					count < 7
 				}
 				any_country = {
-					government = sevenfold_prince
-					has_land = yes
-					is_subject = no
+					omni_lux_elector_appointment_trigger = yes
 				}
 			}
 			global_var:omni_lux_emperor = {
@@ -237,6 +147,7 @@ omni_lux_refill_electors_effect = {
 			limit = {
 				OR = {
 					NOT = { has_global_variable = omni_lux_emperor }
+					NOT = { omni_lux_empire_active_trigger = yes }
 					global_var:omni_lux_emperor = { is_ai = yes }
 				}
 			}
@@ -248,16 +159,12 @@ omni_lux_refill_electors_effect = {
 						count < 7
 					}
 					any_country = {
-						government = sevenfold_prince
-						has_land = yes
-						is_subject = no
+						omni_lux_elector_appointment_trigger = yes
 					}
 				}
 				ordered_country = {
 					limit = {
-						government = sevenfold_prince
-						has_land = yes
-						is_subject = no
+						omni_lux_elector_appointment_trigger = yes
 					}
 					order_by = num_of_cities
 					max = 1
@@ -269,9 +176,11 @@ omni_lux_refill_electors_effect = {
 	}
 }
 
-# Promotes root Prince to Prince Elector cleanly.
+# Promotes a Prince or fallback Free City to a monarchical Elector.
 omni_lux_promote_elector_effect = {
 	change_government = sevenfold_elector
+	switch_government_type_event_clearup_effect = yes
+	omni_lux_sync_country_reform_modifiers_effect = yes
 	omni_lux_sync_office_traits_effect = yes
 	if = {
 		limit = {
@@ -314,6 +223,11 @@ omni_lux_run_election_effect = {
 		limit = {
 			NOT = { has_global_variable = omni_lux_centralized }
 			NOT = { has_global_variable = omni_lux_election_in_progress }
+			OR = {
+				NOT = { has_global_variable = omni_lux_campaign_active }
+				NOT = { omni_lux_empire_active_trigger = yes }
+				global_var:omni_lux_emperor = { is_subject = yes }
+			}
 		}
 		set_global_variable = {
 			name = omni_lux_election_in_progress
@@ -335,14 +249,15 @@ omni_lux_run_election_effect = {
 			}
 		}
 
-		# Pick winner: Hereditary Crown (Reform 4+) keeps incumbent if alive and independent.
+		# Hereditary retention applies ONLY to death succession, with fewer than four opposing Electors.
 		if = {
 			limit = {
 				has_global_variable = omni_lux_hereditary
+				has_global_variable = omni_lux_death_succession
 				exists = scope:old_emperor
+				NOT = { any_country = { omni_lux_opposes_heir_trigger = yes count >= 4 } }
 				scope:old_emperor = {
-					has_land = yes
-					is_subject = no
+					omni_lux_eligible_candidate_trigger = yes
 				}
 			}
 			scope:old_emperor = {
@@ -372,6 +287,7 @@ omni_lux_run_election_effect = {
 				}
 				omni_lux_change_ia_effect = { AMOUNT = -5 }
 				scope:old_emperor = {
+					omni_lux_retire_reign_agenda_effect = yes
 					if = {
 						limit = {
 							any_country = {
@@ -412,6 +328,7 @@ omni_lux_run_election_effect = {
 					name = omni_lux_emperor
 					value = this
 				}
+				omni_lux_prepare_reign_agenda_effect = yes
 			}
 
 			# Refill Elector seat if the winner was an Elector, then refresh votes & reform modifiers.
@@ -422,7 +339,7 @@ omni_lux_run_election_effect = {
 			# Notify player members of the election outcome.
 			every_country = {
 				limit = {
-					is_ai = no
+					is_ai = no omni_lux_news_audience_trigger = yes
 					omni_lux_is_member_trigger = yes
 				}
 				trigger_event = { id = omni_sevenfold.1 }
@@ -435,6 +352,8 @@ omni_lux_run_election_effect = {
 				value = 1
 			}
 		}
+		omni_lux_clear_campaign_effect = yes
+		omni_lux_update_all_ai_votes_effect = yes
 	}
 }
 
@@ -473,7 +392,7 @@ omni_lux_admit_member_effect = {
 	save_scope_as = admitted_member
 	every_country = {
 		limit = {
-			is_ai = no
+			is_ai = no omni_lux_news_audience_trigger = yes
 			omni_lux_is_member_trigger = yes
 			NOT = { this = scope:admitted_member }
 			NOT = { government = sevenfold_emperor }
@@ -484,6 +403,15 @@ omni_lux_admit_member_effect = {
 
 # Removes root country from the Empire, strips imperial government, and grants Emperor CB.
 omni_lux_leave_empire_effect = {
+	if = {
+		limit = { has_global_variable = omni_lux_emperor }
+		global_var:omni_lux_emperor = {
+			if = {
+				limit = { has_variable = omni_lux_reign_agenda }
+				set_variable = { name = omni_lux_agenda_member_lost value = 1 }
+			}
+		}
+	}
 	if = {
 		limit = { government = sevenfold_free_city }
 		change_government = oligarchic_republic
@@ -518,7 +446,7 @@ omni_lux_leave_empire_effect = {
 		}
 		every_country = {
 			limit = {
-				is_ai = no
+				is_ai = no omni_lux_news_audience_trigger = yes
 				omni_lux_is_member_trigger = yes
 				NOT = { this = scope:seceder }
 				NOT = { government = sevenfold_emperor }
@@ -618,7 +546,7 @@ omni_lux_pass_next_reform_effect = {
 		set_global_variable = { name = omni_lux_reform_level value = 1 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_emp.8 }
 		}
 	}
@@ -628,7 +556,7 @@ omni_lux_pass_next_reform_effect = {
 		set_global_variable = { name = omni_lux_reform_level value = 2 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_emp.9 }
 		}
 	}
@@ -638,7 +566,7 @@ omni_lux_pass_next_reform_effect = {
 		set_global_variable = { name = omni_lux_reform_level value = 3 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_emp.10 }
 		}
 	}
@@ -650,7 +578,7 @@ omni_lux_pass_next_reform_effect = {
 		set_global_variable = { name = omni_lux_hereditary value = 1 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_league.7 }
 		}
 	}
@@ -682,7 +610,7 @@ omni_lux_pass_next_reform_effect = {
 		}
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_league.8 }
 		}
 	}
@@ -695,9 +623,10 @@ omni_lux_pass_dec_reform_effect = {
 		omni_lux_change_ia_effect = { AMOUNT = -50 }
 		set_global_variable = { name = omni_lux_path value = 2 }
 		set_global_variable = { name = omni_lux_reform_level value = 4 }
+		set_global_variable = { name = omni_lux_realms_peace value = 1 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_league.9 }
 		}
 	}
@@ -707,7 +636,7 @@ omni_lux_pass_dec_reform_effect = {
 		set_global_variable = { name = omni_lux_reform_level value = 5 }
 		omni_lux_sync_all_reform_modifiers_effect = yes
 		every_country = {
-			limit = { is_ai = no omni_lux_is_member_trigger = yes }
+			limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_is_member_trigger = yes }
 			trigger_event = { id = omni_lux_league.10 }
 		}
 	}
@@ -831,7 +760,7 @@ omni_lux_start_leagues_effect = {
 		# Notify player members & neighbors
 		every_country = {
 			limit = {
-				is_ai = no
+				is_ai = no omni_lux_news_audience_trigger = yes
 				omni_lux_view_trigger = yes
 			}
 			trigger_event = { id = omni_lux_league.1 }
@@ -866,7 +795,7 @@ omni_lux_proclaim_religious_peace_effect = {
 	omni_lux_sync_all_reform_modifiers_effect = yes
 	omni_lux_update_all_ai_votes_effect = yes
 	every_country = {
-		limit = { is_ai = no omni_lux_view_trigger = yes }
+		limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_view_trigger = yes }
 		trigger_event = { id = omni_lux_league.5 }
 	}
 }
@@ -878,7 +807,7 @@ omni_lux_resolve_league_helluvian_effect = {
 	omni_lux_sync_all_reform_modifiers_effect = yes
 	omni_lux_update_all_ai_votes_effect = yes
 	every_country = {
-		limit = { is_ai = no omni_lux_view_trigger = yes }
+		limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_view_trigger = yes }
 		trigger_event = { id = omni_lux_league.3 }
 	}
 }
@@ -900,6 +829,7 @@ omni_lux_resolve_league_werhenic_effect = {
 				}
 			}
 			global_var:omni_lux_emperor = {
+				omni_lux_retire_reign_agenda_effect = yes
 				change_government = sevenfold_prince
 				omni_lux_sync_office_traits_effect = yes
 			}
@@ -909,6 +839,7 @@ omni_lux_resolve_league_werhenic_effect = {
 			omni_lux_sync_office_traits_effect = yes
 			switch_government_type_event_clearup_effect = yes
 			set_global_variable = { name = omni_lux_emperor value = this }
+			omni_lux_prepare_reign_agenda_effect = yes
 		}
 	}
 	omni_lux_clear_league_vars_effect = yes
@@ -917,13 +848,14 @@ omni_lux_resolve_league_werhenic_effect = {
 	omni_lux_sync_all_reform_modifiers_effect = yes
 	omni_lux_update_all_ai_votes_effect = yes
 	every_country = {
-		limit = { is_ai = no omni_lux_view_trigger = yes }
+		limit = { is_ai = no omni_lux_news_audience_trigger = yes omni_lux_view_trigger = yes }
 		trigger_event = { id = omni_lux_league.4 }
 	}
 }
 
 # Centralizes the Empire: annexes all other imperial members and retires the HRE system.
 omni_lux_centralize_empire_effect = {
+	omni_lux_clear_reign_agenda_effect = yes
 	custom_tooltip = omni_lux_centralize_annex_tt
 	hidden_effect = {
 		save_scope_as = centralizing_emperor
@@ -961,6 +893,7 @@ omni_lux_centralize_empire_effect = {
 omni_lux_refresh_ui_effect = {
 	if = {
 		limit = { omni_lux_empire_active_trigger = yes }
+		save_scope_as = ui_viewer
 		omni_lux_refill_electors_effect = yes
 		omni_lux_update_all_ai_votes_effect = yes
 
@@ -969,6 +902,7 @@ omni_lux_refresh_ui_effect = {
 		clear_variable_list = omni_lux_vacant_seats
 		clear_variable_list = omni_lux_candidates
 		clear_variable_list = omni_lux_fc_candidates
+		clear_variable_list = omni_lux_enforce_peace_candidates
 		clear_variable_list = omni_lux_members
 
 		# Store Emperor reference
@@ -986,7 +920,7 @@ omni_lux_refresh_ui_effect = {
 			order_by = num_of_cities
 			max = 7
 			check_range_bounds = no
-			root = {
+			scope:ui_viewer = {
 				add_to_variable_list = {
 					name = omni_lux_electors
 					target = prev
@@ -1003,7 +937,7 @@ omni_lux_refresh_ui_effect = {
 			order_by = num_of_cities
 			max = 150
 			check_range_bounds = no
-			root = {
+			scope:ui_viewer = {
 				add_to_variable_list = {
 					name = omni_lux_members
 					target = prev
@@ -1011,7 +945,7 @@ omni_lux_refresh_ui_effect = {
 			}
 		}
 
-		# Populate Free City charter candidates (willing 1-2 territory independent Princes with >= 25 opinion)
+		# Populate Free City charter candidates (willing 1-2 territory independent Princes at peace with >= 25 opinion)
 		ordered_country = {
 			limit = {
 				government = sevenfold_prince
@@ -1019,14 +953,31 @@ omni_lux_refresh_ui_effect = {
 				is_subject = no
 				war = no
 				num_of_cities <= 2
-				opinion = { target = root value >= 25 }
+				opinion = { target = scope:ui_viewer value >= 25 }
 			}
 			order_by = num_of_cities
 			max = 20
 			check_range_bounds = no
-			root = {
+			scope:ui_viewer = {
 				add_to_variable_list = {
 					name = omni_lux_fc_candidates
+					target = prev
+				}
+			}
+		}
+
+		# Populate Enforce Imperial Peace candidates (defending members in internal wars with >= 25 opinion)
+		ordered_country = {
+			limit = {
+				omni_lux_enforce_peace_defender_trigger = yes
+				opinion = { target = scope:ui_viewer value >= 25 }
+			}
+			order_by = num_of_cities
+			max = 20
+			check_range_bounds = no
+			scope:ui_viewer = {
+				add_to_variable_list = {
+					name = omni_lux_enforce_peace_candidates
 					target = prev
 				}
 			}
@@ -1040,7 +991,7 @@ omni_lux_refresh_ui_effect = {
 			order_by = omni_lux_candidate_election_score
 			max = 25
 			check_range_bounds = no
-			root = {
+			scope:ui_viewer = {
 				add_to_variable_list = {
 					name = omni_lux_candidates
 					target = prev
@@ -1055,7 +1006,7 @@ omni_lux_refresh_ui_effect = {
 			order_by = omni_lux_candidate_election_score
 			max = 1
 			check_range_bounds = no
-			root = {
+			scope:ui_viewer = {
 				set_variable = {
 					name = omni_lux_heir_ref
 					value = prev
@@ -1075,57 +1026,169 @@ omni_lux_refresh_ui_effect = {
 				omni_lux_is_member_trigger = yes
 				has_land = yes
 			}
-			root = { change_variable = { name = omni_lux_member_count add = 1 } }
+			scope:ui_viewer = { change_variable = { name = omni_lux_member_count add = 1 } }
 			if = {
 				limit = { government = sevenfold_elector }
-				root = { change_variable = { name = omni_lux_elector_count add = 1 } }
+				scope:ui_viewer = { change_variable = { name = omni_lux_elector_count add = 1 } }
 				if = {
 					limit = {
 						opinion = { target = global_var:omni_lux_emperor value >= 100 }
 					}
-					root = { change_variable = { name = omni_lux_happy_elector_count add = 1 } }
+					scope:ui_viewer = { change_variable = { name = omni_lux_happy_elector_count add = 1 } }
 				}
 			}
 			else_if = {
 				limit = { government = sevenfold_prince }
-				root = { change_variable = { name = omni_lux_prince_count add = 1 } }
+				scope:ui_viewer = { change_variable = { name = omni_lux_prince_count add = 1 } }
 			}
 			else_if = {
 				limit = { government = sevenfold_free_city }
-				root = { change_variable = { name = omni_lux_free_city_count add = 1 } }
+				scope:ui_viewer = { change_variable = { name = omni_lux_free_city_count add = 1 } }
 			}
 		}
 		# UI-only placeholders: vacancies never enter the country or voting lists.
 		if = {
-			limit = { var:omni_lux_elector_count < 1 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_1 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 2 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_2 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 3 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_3 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 4 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_4 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 5 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_5 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 6 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_6 }
-		}
-		if = {
-			limit = { var:omni_lux_elector_count < 7 }
-			add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_7 }
+			limit = { has_variable = omni_lux_elector_count }
+			if = {
+				limit = { var:omni_lux_elector_count < 1 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_1 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 2 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_2 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 3 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_3 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 4 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_4 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 5 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_5 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 6 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_6 }
+			}
+			if = {
+				limit = { var:omni_lux_elector_count < 7 }
+				add_to_variable_list = { name = omni_lux_vacant_seats target = flag:omni_lux_vacant_seat_7 }
+			}
 		}
 		if = {
 			limit = { always = no omni_lux_gui_var_sink_trigger = yes }
+		}
+	}
+}
+
+# Ensures two distinct living adult non-ruler characters from the current country are saved to $FIRST$ and $SECOND$.
+omni_lux_ensure_two_cast_effect = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = scope:$FIRST$ }
+				AND = {
+					exists = scope:$FIRST$
+					scope:$FIRST$ = {
+						OR = {
+							is_alive = no
+							is_ruler = yes
+							NOT = { employer = prev }
+						}
+					}
+				}
+			}
+		}
+		random_character = {
+			limit = {
+				is_alive = yes
+				is_adult = yes
+				is_ruler = no
+				trigger_if = {
+					limit = { exists = scope:$SECOND$ }
+					NOT = { this = scope:$SECOND$ }
+				}
+			}
+			weight = {
+				base = 1
+				modifier = { factor = 4 has_any_office = yes }
+				modifier = { factor = 2 is_head_of_family = yes }
+			}
+			save_scope_as = $FIRST$
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { exists = scope:$FIRST$ }
+					AND = {
+						exists = scope:$FIRST$
+						scope:$FIRST$ = {
+							OR = {
+								is_alive = no
+								is_ruler = yes
+								NOT = { employer = prev }
+							}
+						}
+					}
+				}
+			}
+			create_character = {
+				age = 42
+				save_scope_as = $FIRST$
+			}
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				NOT = { exists = scope:$SECOND$ }
+				AND = {
+					exists = scope:$SECOND$
+					OR = {
+						scope:$SECOND$ = { is_alive = no }
+						scope:$SECOND$ = { is_ruler = yes }
+						scope:$SECOND$ = { NOT = { employer = prev } }
+						scope:$SECOND$ = scope:$FIRST$
+					}
+				}
+			}
+		}
+		random_character = {
+			limit = {
+				is_alive = yes
+				is_adult = yes
+				is_ruler = no
+				NOT = { this = scope:$FIRST$ }
+			}
+			weight = {
+				base = 1
+				modifier = { factor = 4 has_any_office = yes }
+				modifier = { factor = 2 is_head_of_family = yes }
+			}
+			save_scope_as = $SECOND$
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { exists = scope:$SECOND$ }
+					AND = {
+						exists = scope:$SECOND$
+						OR = {
+							scope:$SECOND$ = { is_alive = no }
+							scope:$SECOND$ = { is_ruler = yes }
+							scope:$SECOND$ = { NOT = { employer = prev } }
+							scope:$SECOND$ = scope:$FIRST$
+						}
+					}
+				}
+			}
+			create_character = {
+				age = 37
+				save_scope_as = $SECOND$
+			}
 		}
 	}
 }

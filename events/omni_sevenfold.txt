@@ -3,6 +3,10 @@
 # 1. Imperial Election Result (notifies player members)
 omni_sevenfold.1 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_sevenfold.1.t"
 	desc = "omni_sevenfold.1.desc"
 	picture = diadochi_coronation
@@ -18,6 +22,10 @@ omni_sevenfold.1 = {
 # 2. Elevated to Prince Elector (notifies player Prince)
 omni_sevenfold.2 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_sevenfold.2.t"
 	desc = "omni_sevenfold.2.desc"
 	picture = diadochi_coronation
@@ -32,6 +40,10 @@ omni_sevenfold.2 = {
 # 3. Free City Outgrows Charter (becomes Prince)
 omni_sevenfold.3 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		omni_lux_is_member_trigger = yes
+	}
 	title = "omni_sevenfold.3.t"
 	desc = "omni_sevenfold.3.desc"
 	picture = city_construction
@@ -46,6 +58,10 @@ omni_sevenfold.3 = {
 # 4. Neighbor Applies to Join Sevenfold Crown (fires for Emperor)
 omni_sevenfold.4 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
 	title = "omni_sevenfold.4.t"
 	desc = "omni_sevenfold.4.desc"
 	picture = senate_debate
@@ -114,6 +130,10 @@ omni_sevenfold.4 = {
 # 5. Application Outcome (notifies player applicant)
 omni_sevenfold.5 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		this = scope:applicant
+	}
 	title = "omni_sevenfold.5.t"
 	desc = {
 		first_valid = {
@@ -140,6 +160,10 @@ omni_sevenfold.5 = {
 # 6. A Member Secedes from the Sevenfold Crown (fires for both Player & AI Emperor)
 omni_sevenfold.6 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
 	title = "omni_sevenfold.6.t"
 	desc = "omni_sevenfold.6.desc"
 	picture = army_desert
@@ -158,6 +182,8 @@ omni_sevenfold.6 = {
 			NOT = { alliance_with = scope:seceder }
 		}
 		custom_tooltip = "omni_sevenfold.6.a.tt"
+		save_scope_as = crown_emperor
+		scope:seceder = { set_variable = { name = omni_lux_crown_war value = scope:crown_emperor } }
 		declare_war_with_wargoal = {
 			war_goal = omni_lux_restoration_wargoal
 			target = scope:seceder
@@ -198,6 +224,10 @@ omni_sevenfold.6 = {
 # 7. The Sevenfold Crown Centralized!
 omni_sevenfold.7 = {
 	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		this = scope:centralizing_emperor
+	}
 	title = "omni_sevenfold.7.t"
 	desc = "omni_sevenfold.7.desc"
 	picture = omni_victory_triumph
@@ -214,75 +244,71 @@ omni_sevenfold.7 = {
 # 8. Outsider Attacks an Imperial Member (Defend the Empire call-to-arms for Emperor)
 omni_sevenfold.8 = {
 	type = country_event
-	title = "omni_sevenfold.8.t"
-	desc = "omni_sevenfold.8.desc"
+	title = "omni_lux_stewardship.defense.t"
+	desc = "omni_lux_stewardship.defense.desc"
 	picture = war_council
-
 	left_portrait = current_ruler
 	right_portrait = scope:imperial_defender.current_ruler
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+	 omni_lux_can_answer_defense_trigger = yes }
 
 	option = {
 		name = "omni_sevenfold.8.a"
+		trigger = { omni_lux_can_answer_defense_trigger = yes }
+		custom_tooltip = "omni_lux_stewardship.defense.a.tt"
+		# Taking the defender's side deliberately ends alliances with attackers.
+		scope:omni_lux_defense_war = {
+			every_war_attacker = {
+				limit = { alliance_with = global_var:omni_lux_emperor }
+				save_scope_as = imperial_attacker
+				global_var:omni_lux_emperor = { break_alliance = scope:imperial_attacker }
+			}
+		}
+		add_to_war = { target = scope:omni_lux_defense_war attacker = no leader = no }
+		add_country_modifier = { name = omni_lux_emperor_defended_mod duration = 1825 }
 		if = {
-			limit = { exists = scope:omni_lux_defense_war }
-			add_to_war = {
-				target = scope:omni_lux_defense_war
-				attacker = no
-				leader = no
-			}
+			limit = { scope:omni_lux_defense_war = { any_war_attacker = { omni_lux_is_member_trigger = no } } }
+			omni_lux_change_ia_effect = { AMOUNT = 8 }
 		}
-		add_country_modifier = {
-			name = omni_lux_emperor_defended_mod
-			duration = 1825 # 5 years
-		}
-		omni_lux_change_ia_effect = { AMOUNT = 8 }
+		else = { omni_lux_change_ia_effect = { AMOUNT = 3 } }
 		every_country = {
-			limit = {
-				government = sevenfold_elector
-				has_land = yes
-			}
-			add_opinion = {
-				modifier = omni_lux_defended_empire_opinion
-				target = root
-			}
+			limit = { government = sevenfold_elector has_land = yes }
+			add_opinion = { modifier = omni_lux_defended_empire_opinion target = root }
 		}
 		ai_chance = {
-			factor = 80
-			modifier = {
-				factor = 0.25
-				war = yes
-			}
-			modifier = {
-				factor = 0.3
-				manpower_percentage < 0.25
-			}
+			factor = 90
+			modifier = { factor = 2 scope:imperial_defender = { omni_lux_vulnerable_estate_trigger = yes } }
+			modifier = { factor = 0.75 war = yes }
+			modifier = { factor = 0.2 manpower_percentage < 0.25 }
+			modifier = { factor = 0 manpower_percentage < 0.10 }
+			modifier = { factor = 0 treasury < -100 }
 		}
 	}
-
 	option = {
 		name = "omni_sevenfold.8.b"
-		omni_lux_change_ia_effect = { AMOUNT = -10 }
-		every_country = {
-			limit = {
-				government = sevenfold_elector
-				has_land = yes
+		trigger = { omni_lux_can_answer_defense_trigger = yes }
+		if = {
+			limit = { scope:omni_lux_defense_war = { any_war_attacker = { omni_lux_is_member_trigger = no } } }
+			omni_lux_change_ia_effect = { AMOUNT = -10 }
+			every_country = {
+				limit = { government = sevenfold_elector has_land = yes }
+				add_opinion = { modifier = omni_lux_abandoned_empire_opinion target = root }
 			}
-			add_opinion = {
-				modifier = omni_lux_abandoned_empire_opinion
-				target = root
-			}
+		}
+		else = {
+			omni_lux_change_ia_effect = { AMOUNT = -4 }
 		}
 		ai_chance = {
-			factor = 20
-			modifier = {
-				factor = 3
-				war = yes
-			}
-			modifier = {
-				factor = 2
-				manpower_percentage < 0.25
-			}
+			factor = 10
+			modifier = { factor = 2 war = yes }
+			modifier = { factor = 3 manpower_percentage < 0.25 }
 		}
+	}
+	option = {
+		name = "omni_lux_stewardship.defense.lapsed"
+		trigger = { omni_lux_can_answer_defense_trigger = no }
+		ai_chance = { factor = 1 }
 	}
 }
 

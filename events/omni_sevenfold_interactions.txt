@@ -1,0 +1,1266 @@
+﻿namespace = omni_lux_act
+
+###############################################################################
+# CHAIN 1: BESTOW IMPERIAL GRACE (10 - 13)
+# Triggered from omni_lux_bestow_grace_select_gui
+###############################################################################
+
+# 10. Step 1: The Scarlet Wax and the Golden Chain (Emperor)
+omni_lux_act.10 = {
+	type = country_event
+	title = "omni_lux_act.10.t"
+	desc = "omni_lux_act.10.desc"
+	picture = greek_court
+	left_portrait = current_ruler
+	left_portrait = scope:grace_chancellor
+	left_portrait = scope:grace_treasurer
+	right_portrait = scope:graced_elector.current_ruler
+	right_portrait = scope:elector_envoy_1
+	right_portrait = scope:elector_envoy_2
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:graced_elector
+		scope:graced_elector = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			save_scope_as = grace_emperor
+			omni_lux_ensure_two_cast_effect = { FIRST = grace_chancellor SECOND = grace_treasurer }
+			scope:graced_elector = {
+				omni_lux_ensure_two_cast_effect = { FIRST = elector_envoy_1 SECOND = elector_envoy_2 }
+			}
+			if = { limit = { has_variable = omni_lux_grace_style } remove_variable = omni_lux_grace_style }
+			if = { limit = { has_variable = omni_lux_grace_conceded } remove_variable = omni_lux_grace_conceded }
+		}
+	}
+
+	# A: Ceremonial Regalia & Precedence (Prestige / Gold)
+	option = {
+		name = "omni_lux_act.10.a"
+		custom_tooltip = "omni_lux_act.10.a.tt"
+		add_treasury = -40
+		add_legitimacy = 3
+		scope:grace_chancellor = { add_loyalty = omni_lux_loy_imperial_patronage }
+		scope:graced_elector = {
+			add_opinion = { modifier = omni_lux_imperial_grace_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_style value = 1 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.11 days = { 18 30 } }
+			if = {
+				limit = { scope:graced_elector = { is_ai = no } }
+				scope:graced_elector = { trigger_event = { id = omni_lux_act.13 days = 5 } }
+			}
+		}
+		ai_chance = { factor = 45 }
+	}
+
+	# B: Quiet River-Customs Exemption (Mercantile / Trade)
+	option = {
+		name = "omni_lux_act.10.b"
+		custom_tooltip = "omni_lux_act.10.b.tt"
+		omni_lux_change_ia_effect = { AMOUNT = -1 }
+		add_country_modifier = { name = omni_lux_grace_customs_mod duration = 1825 }
+		scope:graced_elector = {
+			add_opinion = { modifier = omni_lux_imperial_grace_opinion target = root }
+			add_country_modifier = { name = omni_lux_grace_trade_mod duration = 1825 }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_style value = 2 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.11 days = { 18 30 } }
+			if = {
+				limit = { scope:graced_elector = { is_ai = no } }
+				scope:graced_elector = { trigger_event = { id = omni_lux_act.13 days = 5 } }
+			}
+		}
+		ai_chance = { factor = 35 }
+	}
+
+	# C: Private Courier & Oath Reminder (Leverage / IA / Tyranny)
+	option = {
+		name = "omni_lux_act.10.c"
+		custom_tooltip = "omni_lux_act.10.c.tt"
+		add_tyranny = 3
+		omni_lux_change_ia_effect = { AMOUNT = 2 }
+		scope:grace_treasurer = { add_loyalty = omni_lux_loy_imperial_patronage }
+		scope:graced_elector = {
+			add_opinion = { modifier = omni_lux_imperial_grace_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_style value = 3 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.11 days = { 18 30 } }
+			if = {
+				limit = { scope:graced_elector = { is_ai = no } }
+				scope:graced_elector = { trigger_event = { id = omni_lux_act.13 days = 5 } }
+			}
+		}
+		ai_chance = { factor = 20 }
+	}
+}
+
+# 11. Step 2: At the Elector's High Table (Emperor)
+omni_lux_act.11 = {
+	type = country_event
+	title = "omni_lux_act.11.t"
+	desc = {
+		desc = "omni_lux_act.11.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_grace_style var:omni_lux_grace_style = 1 }
+				desc = "omni_lux_act.11.desc.regalia"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_grace_style var:omni_lux_grace_style = 2 }
+				desc = "omni_lux_act.11.desc.customs"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.11.desc.oath"
+			}
+		}
+		desc = "omni_lux_act.11.desc.outro"
+	}
+	picture = celtic_diplomacy
+	left_portrait = current_ruler
+	left_portrait = scope:grace_chancellor
+	left_portrait = scope:grace_treasurer
+	right_portrait = scope:graced_elector.current_ruler
+	right_portrait = scope:elector_envoy_1
+	right_portrait = scope:elector_envoy_2
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:graced_elector
+		scope:graced_elector = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = grace_chancellor SECOND = grace_treasurer }
+			scope:graced_elector = {
+				omni_lux_ensure_two_cast_effect = { FIRST = elector_envoy_1 SECOND = elector_envoy_2 }
+			}
+		}
+	}
+
+	# A: Grant the supplementary petition (Extra opinion, costs Gold & IA)
+	option = {
+		name = "omni_lux_act.11.a"
+		custom_tooltip = "omni_lux_act.11.a.tt"
+		add_treasury = -25
+		omni_lux_change_ia_effect = { AMOUNT = -2 }
+		scope:graced_elector = {
+			add_opinion = { modifier = omni_lux_grace_extra_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_conceded value = 1 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.12 days = { 25 40 } }
+		}
+		ai_chance = { factor = 35 }
+	}
+
+	# B: Hold firm to the exact wording of the writ (IA + PI + loyalty)
+	option = {
+		name = "omni_lux_act.11.b"
+		custom_tooltip = "omni_lux_act.11.b.tt"
+		omni_lux_change_ia_effect = { AMOUNT = 2 }
+		add_political_influence = 10
+		scope:grace_chancellor = { add_loyalty = omni_lux_loy_diet_concession }
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_conceded value = 2 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.12 days = { 25 40 } }
+		}
+		ai_chance = { factor = 45 }
+	}
+
+	# C: Turn the toast back — demand a public Electoral pledge (Legitimacy + Popularity, slight chill)
+	option = {
+		name = "omni_lux_act.11.c"
+		custom_tooltip = "omni_lux_act.11.c.tt"
+		add_legitimacy = 5
+		current_ruler = { add_popularity = 5 }
+		scope:graced_elector = {
+			add_opinion = { modifier = omni_lux_grace_pressed_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_grace_conceded value = 3 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.12 days = { 25 40 } }
+		}
+		ai_chance = { factor = 20 }
+	}
+}
+
+# 12. Step 3: Echoes in the Electoral College (Emperor)
+omni_lux_act.12 = {
+	type = country_event
+	title = "omni_lux_act.12.t"
+	desc = {
+		desc = "omni_lux_act.12.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_grace_conceded var:omni_lux_grace_conceded = 1 }
+				desc = "omni_lux_act.12.desc.generous"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_grace_conceded var:omni_lux_grace_conceded = 3 }
+				desc = "omni_lux_act.12.desc.stern"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.12.desc.measured"
+			}
+		}
+		desc = "omni_lux_act.12.desc.outro"
+	}
+	picture = senate_debate
+	left_portrait = current_ruler
+	left_portrait = scope:grace_chancellor
+	left_portrait = scope:grace_treasurer
+	right_portrait = scope:graced_elector.current_ruler
+	right_portrait = scope:rival_elector.current_ruler
+	right_portrait = scope:elector_envoy_1
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:graced_elector
+		scope:graced_elector = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = grace_chancellor SECOND = grace_treasurer }
+			scope:graced_elector = {
+				omni_lux_ensure_two_cast_effect = { FIRST = elector_envoy_1 SECOND = elector_envoy_2 }
+			}
+			random_country = {
+				limit = {
+					government = sevenfold_elector
+					has_land = yes
+					NOT = { this = scope:graced_elector }
+				}
+				save_scope_as = rival_elector
+			}
+		}
+	}
+
+	# A: Host a wine-supper for the other Electors' envoys
+	option = {
+		name = "omni_lux_act.12.a"
+		custom_tooltip = "omni_lux_act.12.a.tt"
+		add_treasury = -35
+		omni_lux_change_ia_effect = { AMOUNT = 1 }
+		every_country = {
+			limit = {
+				government = sevenfold_elector
+				has_land = yes
+				NOT = { this = scope:graced_elector }
+			}
+			add_opinion = { modifier = omni_lux_grace_conclave_warmth_opinion target = root }
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 40 }
+	}
+
+	# B: Let the jealous Electors stew — they know what earns the Scarlet Wax
+	option = {
+		name = "omni_lux_act.12.b"
+		custom_tooltip = "omni_lux_act.12.b.tt"
+		add_political_influence = 15
+		add_country_modifier = { name = omni_lux_grace_patron_mod duration = 1825 }
+		if = {
+			limit = { exists = scope:rival_elector }
+			scope:rival_elector = {
+				add_opinion = { modifier = omni_lux_grace_jealousy_opinion target = root }
+			}
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 30 }
+	}
+
+	# C: Enter the writ in the Conclave Rolls as an Imperial Duty
+	option = {
+		name = "omni_lux_act.12.c"
+		custom_tooltip = "omni_lux_act.12.c.tt"
+		omni_lux_change_ia_effect = { AMOUNT = 3 }
+		add_stability = 3
+		scope:grace_treasurer = { add_loyalty = omni_lux_loy_diet_concession }
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 30 }
+	}
+}
+
+# 13. Companion Event for a Player Elector Receiving Imperial Grace
+omni_lux_act.13 = {
+	type = country_event
+	title = "omni_lux_act.13.t"
+	desc = "omni_lux_act.13.desc"
+	picture = greek_court
+	left_portrait = current_ruler
+	left_portrait = scope:elector_envoy_1
+	left_portrait = scope:elector_envoy_2
+	right_portrait = scope:grace_emperor.current_ruler
+	right_portrait = scope:grace_chancellor
+	right_portrait = scope:grace_treasurer
+
+	trigger = {
+		omni_lux_is_member_trigger = yes
+		has_land = yes
+		exists = scope:grace_emperor
+		scope:grace_emperor = { has_land = yes }
+	}
+
+	option = {
+		name = "omni_lux_act.13.a"
+		custom_tooltip = "omni_lux_act.13.a.tt"
+		add_legitimacy = 4
+		scope:elector_envoy_1 = { add_loyalty = omni_lux_loy_electoral_favor }
+	}
+
+	option = {
+		name = "omni_lux_act.13.b"
+		custom_tooltip = "omni_lux_act.13.b.tt"
+		add_political_influence = 15
+		add_treasury = 25
+	}
+
+	option = {
+		name = "omni_lux_act.13.c"
+		custom_tooltip = "omni_lux_act.13.c.tt"
+		current_ruler = { add_popularity = 6 }
+		scope:elector_envoy_2 = { add_loyalty = omni_lux_loy_imperial_patronage }
+	}
+}
+
+
+###############################################################################
+# CHAIN 2: CHARTER FREE CITY (20 - 24)
+# Triggered from omni_lux_charter_fc_select_gui
+###############################################################################
+
+# 20. Step 1: The Ribboned Parchment (Emperor)
+omni_lux_act.20 = {
+	type = country_event
+	title = "omni_lux_act.20.t"
+	desc = "omni_lux_act.20.desc"
+	picture = scribe_tools
+	left_portrait = current_ruler
+	left_portrait = scope:charter_jurist
+	left_portrait = scope:charter_marshal
+	right_portrait = scope:chartered_city.current_ruler
+	right_portrait = scope:city_guildmaster
+	right_portrait = scope:city_noble
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:chartered_city
+		scope:chartered_city = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			save_scope_as = chartering_emperor
+			omni_lux_ensure_two_cast_effect = { FIRST = charter_jurist SECOND = charter_marshal }
+			scope:chartered_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = city_guildmaster SECOND = city_noble }
+			}
+			if = { limit = { has_variable = omni_lux_charter_type } remove_variable = omni_lux_charter_type }
+			if = { limit = { has_variable = omni_lux_charter_settlement } remove_variable = omni_lux_charter_settlement }
+		}
+	}
+
+	# A: Guildhouse Charter (Commerce-focused)
+	option = {
+		name = "omni_lux_act.20.a"
+		custom_tooltip = "omni_lux_act.20.a.tt"
+		add_treasury = -30
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_type value = 1 days = 180 }
+			if = {
+				limit = { scope:chartered_city = { is_ai = no } }
+				scope:chartered_city = { trigger_event = { id = omni_lux_act.23 days = 4 } }
+			}
+			else = {
+				trigger_event = { id = omni_lux_act.21 days = { 10 18 } }
+			}
+		}
+		ai_chance = { factor = 45 }
+	}
+
+	# B: Citadel Charter (Defense / Watch-focused)
+	option = {
+		name = "omni_lux_act.20.b"
+		custom_tooltip = "omni_lux_act.20.b.tt"
+		add_treasury = -20
+		if = {
+			limit = { exists = scope:charter_marshal scope:charter_marshal = { is_alive = yes is_ruler = no } }
+			scope:charter_marshal = { add_loyalty = omni_lux_loy_imperial_patronage }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_type value = 2 days = 180 }
+			if = {
+				limit = { scope:chartered_city = { is_ai = no } }
+				scope:chartered_city = { trigger_event = { id = omni_lux_act.23 days = 4 } }
+			}
+			else = {
+				trigger_event = { id = omni_lux_act.21 days = { 10 18 } }
+			}
+		}
+		ai_chance = { factor = 35 }
+	}
+
+	# C: Strict Crown Charter (Jurist / Authority-focused)
+	option = {
+		name = "omni_lux_act.20.c"
+		custom_tooltip = "omni_lux_act.20.c.tt"
+		add_tyranny = 2
+		if = {
+			limit = { exists = scope:charter_jurist scope:charter_jurist = { is_alive = yes is_ruler = no } }
+			scope:charter_jurist = { add_loyalty = omni_lux_loy_imperial_patronage }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_type value = 3 days = 180 }
+			if = {
+				limit = { scope:chartered_city = { is_ai = no } }
+				scope:chartered_city = { trigger_event = { id = omni_lux_act.23 days = 4 } }
+			}
+			else = {
+				trigger_event = { id = omni_lux_act.21 days = { 10 18 } }
+			}
+		}
+		ai_chance = { factor = 20 }
+	}
+}
+
+# 21. Step 2: The Reading on the Guildhall Steps (Emperor — Charter Sealed!)
+omni_lux_act.21 = {
+	type = country_event
+	title = "omni_lux_act.21.t"
+	desc = {
+		desc = "omni_lux_act.21.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_charter_type var:omni_lux_charter_type = 1 }
+				desc = "omni_lux_act.21.desc.guild"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_charter_type var:omni_lux_charter_type = 2 }
+				desc = "omni_lux_act.21.desc.citadel"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.21.desc.crown"
+			}
+		}
+		desc = "omni_lux_act.21.desc.outro"
+	}
+	picture = great_city
+	left_portrait = current_ruler
+	left_portrait = scope:charter_jurist
+	left_portrait = scope:charter_marshal
+	right_portrait = scope:chartered_city.current_ruler
+	right_portrait = scope:city_guildmaster
+	right_portrait = scope:city_noble
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:chartered_city
+		scope:chartered_city = {
+			has_land = yes
+			is_subject = no
+			num_of_cities <= 2
+			OR = {
+				government = sevenfold_prince
+				government = sevenfold_free_city
+			}
+		}
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = charter_jurist SECOND = charter_marshal }
+			if = {
+				limit = { scope:chartered_city = { government = sevenfold_prince } }
+				scope:chartered_city = {
+					change_government = sevenfold_free_city
+					omni_lux_sync_office_traits_effect = yes
+					switch_government_type_event_clearup_effect = yes
+					add_opinion = { modifier = omni_lux_chartered_fc_opinion target = root }
+				}
+				omni_lux_change_ia_effect = { AMOUNT = 3 }
+			}
+			omni_lux_refresh_ui_effect = yes
+			scope:chartered_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = city_guildmaster SECOND = city_noble }
+			}
+		}
+	}
+
+	# A: Side with the Guildmasters — sweep away feudal tolls
+	option = {
+		name = "omni_lux_act.21.a"
+		custom_tooltip = "omni_lux_act.21.a.tt"
+		omni_lux_change_ia_effect = { AMOUNT = 2 }
+		add_treasury = 30
+		if = {
+			limit = { exists = scope:chartered_city scope:chartered_city = { has_land = yes } }
+			scope:chartered_city = {
+				add_country_modifier = { name = omni_lux_charter_guild_boom_mod duration = 3650 }
+			}
+		}
+		if = {
+			limit = { exists = scope:city_guildmaster scope:city_guildmaster = { is_alive = yes is_ruler = no } }
+			scope:city_guildmaster = { add_loyalty = omni_lux_loy_guilds_backed }
+		}
+		if = {
+			limit = { exists = scope:city_noble scope:city_noble = { is_alive = yes is_ruler = no } }
+			scope:city_noble = { add_loyalty = omni_lux_loy_council_overruled }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_settlement value = 1 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.22 days = { 25 40 } }
+		}
+		ai_chance = { factor = 45 }
+	}
+
+	# B: Buy out the noble retainers' old titles with imperial silver
+	option = {
+		name = "omni_lux_act.21.b"
+		custom_tooltip = "omni_lux_act.21.b.tt"
+		add_treasury = -50
+		add_legitimacy = 3
+		omni_lux_change_ia_effect = { AMOUNT = 1 }
+		if = {
+			limit = { exists = scope:chartered_city scope:chartered_city = { has_land = yes } }
+			scope:chartered_city = {
+				add_stability = 5
+				add_country_modifier = { name = omni_lux_charter_civic_harmony_mod duration = 3650 }
+			}
+		}
+		if = {
+			limit = { exists = scope:city_noble scope:city_noble = { is_alive = yes is_ruler = no } }
+			scope:city_noble = { add_loyalty = omni_lux_loy_charter_upheld }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_settlement value = 2 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.22 days = { 25 40 } }
+		}
+		ai_chance = { factor = 35 }
+	}
+
+	# C: Carve out an Imperial Bailiff's quarter inside the walls
+	option = {
+		name = "omni_lux_act.21.c"
+		custom_tooltip = "omni_lux_act.21.c.tt"
+		add_political_influence = 20
+		add_country_modifier = { name = omni_lux_charter_bailiff_mod duration = 3650 }
+		if = {
+			limit = { exists = scope:chartered_city scope:chartered_city = { has_land = yes } }
+			scope:chartered_city = {
+				add_opinion = { modifier = omni_lux_charter_bailiff_opinion target = root }
+			}
+		}
+		if = {
+			limit = { exists = scope:charter_jurist scope:charter_jurist = { is_alive = yes is_ruler = no } }
+			scope:charter_jurist = { add_loyalty = omni_lux_loy_diet_concession }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_charter_settlement value = 3 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.22 days = { 25 40 } }
+		}
+		ai_chance = { factor = 20 }
+	}
+}
+
+# 22. Step 3: The First Ledger of the Free City (Emperor)
+omni_lux_act.22 = {
+	type = country_event
+	title = "omni_lux_act.22.t"
+	desc = {
+		desc = "omni_lux_act.22.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_charter_settlement var:omni_lux_charter_settlement = 1 }
+				desc = "omni_lux_act.22.desc.guilds"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_charter_settlement var:omni_lux_charter_settlement = 3 }
+				desc = "omni_lux_act.22.desc.bailiff"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.22.desc.harmony"
+			}
+		}
+		desc = "omni_lux_act.22.desc.outro"
+	}
+	picture = hellenic_marketplace
+	left_portrait = current_ruler
+	left_portrait = scope:charter_jurist
+	left_portrait = scope:charter_marshal
+	right_portrait = scope:chartered_city.current_ruler
+	right_portrait = scope:city_guildmaster
+	right_portrait = scope:city_noble
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:chartered_city
+		scope:chartered_city = {
+			has_land = yes
+			government = sevenfold_free_city
+		}
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = charter_jurist SECOND = charter_marshal }
+			scope:chartered_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = city_guildmaster SECOND = city_noble }
+			}
+		}
+	}
+
+	# A: Hang their banner in the Conclave and proclaim an Imperial Fair
+	option = {
+		name = "omni_lux_act.22.a"
+		custom_tooltip = "omni_lux_act.22.a.tt"
+		omni_lux_change_ia_effect = { AMOUNT = 2 }
+		add_country_modifier = { name = omni_lux_charter_patron_mod duration = 3650 }
+		if = {
+			limit = { exists = scope:chartered_city scope:chartered_city = { has_land = yes } }
+			scope:chartered_city = {
+				add_country_modifier = { name = omni_lux_free_city_fair_mod duration = 1825 }
+			}
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 40 }
+	}
+
+	# B: Accept the customary Coronation Gift in silver
+	option = {
+		name = "omni_lux_act.22.b"
+		custom_tooltip = "omni_lux_act.22.b.tt"
+		add_treasury = 65
+		add_political_influence = 10
+		if = {
+			limit = { exists = scope:charter_jurist scope:charter_jurist = { is_alive = yes is_ruler = no } }
+			scope:charter_jurist = { add_loyalty = omni_lux_loy_imperial_patronage }
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 35 }
+	}
+
+	# C: Invest their watch-captains with Imperial road banners
+	option = {
+		name = "omni_lux_act.22.c"
+		custom_tooltip = "omni_lux_act.22.c.tt"
+		add_manpower = 1.5
+		add_country_modifier = { name = omni_lux_charter_watch_mod duration = 3650 }
+		if = {
+			limit = { exists = scope:charter_marshal scope:charter_marshal = { is_alive = yes is_ruler = no } }
+			scope:charter_marshal = { add_loyalty = omni_lux_loy_imperial_patronage }
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 25 }
+	}
+}
+
+# 23. Companion Event for a Player Prince Offered a Free City Charter
+omni_lux_act.23 = {
+	type = country_event
+	title = "omni_lux_act.23.t"
+	desc = "omni_lux_act.23.desc"
+	picture = great_city
+	left_portrait = current_ruler
+	left_portrait = scope:city_guildmaster
+	left_portrait = scope:city_noble
+	right_portrait = scope:chartering_emperor.current_ruler
+	right_portrait = scope:charter_jurist
+	right_portrait = scope:charter_marshal
+
+	trigger = {
+		government = sevenfold_prince
+		has_land = yes
+		is_subject = no
+		num_of_cities <= 2
+		exists = scope:chartering_emperor
+		scope:chartering_emperor = {
+			has_land = yes
+			government = sevenfold_emperor
+		}
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = city_guildmaster SECOND = city_noble }
+			scope:chartering_emperor = {
+				omni_lux_ensure_two_cast_effect = { FIRST = charter_jurist SECOND = charter_marshal }
+			}
+		}
+	}
+
+	option = {
+		name = "omni_lux_act.23.a"
+		custom_tooltip = "omni_lux_act.23.a.tt"
+		change_government = sevenfold_free_city
+		omni_lux_sync_office_traits_effect = yes
+		switch_government_type_event_clearup_effect = yes
+		omni_lux_change_ia_effect = { AMOUNT = 3 }
+		add_opinion = { modifier = omni_lux_chartered_fc_opinion target = scope:chartering_emperor }
+		hidden_effect = {
+			omni_lux_update_all_ai_votes_effect = yes
+		}
+		scope:chartering_emperor = {
+			trigger_event = { id = omni_lux_act.21 days = 3 }
+		}
+		ai_chance = { factor = 100 }
+	}
+
+	option = {
+		name = "omni_lux_act.23.b"
+		custom_tooltip = "omni_lux_act.23.b.tt"
+		scope:chartering_emperor = {
+			add_opinion = { modifier = omni_lux_flavor_angered_opinion target = root }
+			trigger_event = { id = omni_lux_act.24 days = 3 }
+		}
+		ai_chance = { factor = 0 }
+	}
+}
+
+# 24. Fallback for Emperor if a Player Prince Declined the Charter
+omni_lux_act.24 = {
+	type = country_event
+	title = "omni_lux_act.24.t"
+	desc = "omni_lux_act.24.desc"
+	picture = throneroom
+	left_portrait = current_ruler
+	left_portrait = scope:charter_jurist
+	left_portrait = scope:charter_marshal
+	right_portrait = scope:chartered_city.current_ruler
+	right_portrait = scope:city_guildmaster
+	right_portrait = scope:city_noble
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:chartered_city
+		scope:chartered_city = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = charter_jurist SECOND = charter_marshal }
+			scope:chartered_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = city_guildmaster SECOND = city_noble }
+			}
+		}
+	}
+
+	option = {
+		name = "omni_lux_act.24.a"
+		custom_tooltip = "omni_lux_act.24.a.tt"
+		add_political_influence = 15
+	}
+}
+
+
+###############################################################################
+# CHAIN 3: REVOKE FREE CITY (30 - 33)
+# Triggered from omni_lux_revoke_fc_select_gui
+###############################################################################
+
+# 30. Step 1: The Broken Seal (Emperor)
+omni_lux_act.30 = {
+	type = country_event
+	title = "omni_lux_act.30.t"
+	desc = {
+		desc = "omni_lux_act.30.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_revoke_reason_size }
+				desc = "omni_lux_act.30.desc.overgrown"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.30.desc.hostile"
+			}
+		}
+		desc = "omni_lux_act.30.desc.outro"
+	}
+	picture = roman_trial
+	left_portrait = current_ruler
+	left_portrait = scope:revoke_herald
+	left_portrait = scope:revoke_captain
+	right_portrait = scope:revoked_city.current_ruler
+	right_portrait = scope:revoked_elder
+	right_portrait = scope:revoked_warden
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:revoked_city
+		scope:revoked_city = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			save_scope_as = revoking_emperor
+			omni_lux_ensure_two_cast_effect = { FIRST = revoke_herald SECOND = revoke_captain }
+			scope:revoked_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = revoked_elder SECOND = revoked_warden }
+			}
+			if = { limit = { has_variable = omni_lux_revoke_method } remove_variable = omni_lux_revoke_method }
+			if = { limit = { has_variable = omni_lux_revoke_fallout } remove_variable = omni_lux_revoke_fallout }
+		}
+	}
+
+	# A: Read the Writ of Revocation in full Conclave (Lawful / Measured)
+	option = {
+		name = "omni_lux_act.30.a"
+		custom_tooltip = "omni_lux_act.30.a.tt"
+		omni_lux_change_ia_effect = { AMOUNT = -2 }
+		add_legitimacy = 3
+		scope:revoke_herald = { add_loyalty = omni_lux_loy_imperial_patronage }
+		scope:revoked_city = {
+			add_opinion = { modifier = omni_lux_flavor_denounced_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_method value = 1 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.31 days = { 14 24 } }
+			if = {
+				limit = { scope:revoked_city = { is_ai = no } }
+				scope:revoked_city = { trigger_event = { id = omni_lux_act.33 days = 3 } }
+			}
+		}
+		ai_chance = { factor = 45 }
+	}
+
+	# B: Send the Imperial Guard to tear down the freedom-pillar at dawn (Iron-Fist / Gold / Tyranny)
+	option = {
+		name = "omni_lux_act.30.b"
+		custom_tooltip = "omni_lux_act.30.b.tt"
+		omni_lux_change_ia_effect = { AMOUNT = -3 }
+		add_tyranny = 5
+		add_treasury = 50
+		scope:revoke_captain = { add_loyalty = omni_lux_loy_imperial_patronage }
+		scope:revoked_city = {
+			add_opinion = { modifier = omni_lux_revoked_harsh_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_method value = 2 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.31 days = { 14 24 } }
+			if = {
+				limit = { scope:revoked_city = { is_ai = no } }
+				scope:revoked_city = { trigger_event = { id = omni_lux_act.33 days = 3 } }
+			}
+		}
+		ai_chance = { factor = 30 }
+	}
+
+	# C: Offer the Lord Mayor a princely coronet in private (Face-saving / Gold)
+	option = {
+		name = "omni_lux_act.30.c"
+		custom_tooltip = "omni_lux_act.30.c.tt"
+		add_treasury = -40
+		omni_lux_change_ia_effect = { AMOUNT = -1 }
+		scope:revoked_city = {
+			add_opinion = { modifier = omni_lux_revoked_soft_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_method value = 3 days = 180 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.31 days = { 14 24 } }
+			if = {
+				limit = { scope:revoked_city = { is_ai = no } }
+				scope:revoked_city = { trigger_event = { id = omni_lux_act.33 days = 3 } }
+			}
+		}
+		ai_chance = { factor = 25 }
+	}
+}
+
+# 31. Step 2: The Bells Toll Backward (Emperor)
+omni_lux_act.31 = {
+	type = country_event
+	title = "omni_lux_act.31.t"
+	desc = {
+		desc = "omni_lux_act.31.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_revoke_method var:omni_lux_revoke_method = 2 }
+				desc = "omni_lux_act.31.desc.pillar"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_revoke_method var:omni_lux_revoke_method = 3 }
+				desc = "omni_lux_act.31.desc.coronet"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.31.desc.writ"
+			}
+		}
+		desc = "omni_lux_act.31.desc.outro"
+	}
+	picture = revolt
+	left_portrait = current_ruler
+	left_portrait = scope:revoke_herald
+	left_portrait = scope:revoke_captain
+	right_portrait = scope:revoked_city.current_ruler
+	right_portrait = scope:revoked_elder
+	right_portrait = scope:revoked_warden
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:revoked_city
+		scope:revoked_city = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = revoke_herald SECOND = revoke_captain }
+			scope:revoked_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = revoked_elder SECOND = revoked_warden }
+			}
+		}
+	}
+
+	# A: Guarantee their guild contracts under Crown law
+	option = {
+		name = "omni_lux_act.31.a"
+		custom_tooltip = "omni_lux_act.31.a.tt"
+		add_treasury = -30
+		scope:revoked_city = {
+			add_opinion = { modifier = omni_lux_flavor_pleased_opinion target = root }
+		}
+		every_country = {
+			limit = { government = sevenfold_free_city has_land = yes }
+			add_opinion = { modifier = omni_lux_revoke_reassured_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_fallout value = 1 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.32 days = { 25 40 } }
+		}
+		ai_chance = { factor = 35 }
+	}
+
+	# B: Confiscate their old customs-house and redirect trade to our capital
+	option = {
+		name = "omni_lux_act.31.b"
+		custom_tooltip = "omni_lux_act.31.b.tt"
+		add_treasury = 75
+		add_tyranny = 4
+		add_country_modifier = { name = omni_lux_revoke_seized_trade_mod duration = 1825 }
+		every_country = {
+			limit = { government = sevenfold_free_city has_land = yes }
+			add_opinion = { modifier = omni_lux_revoke_alarmed_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_fallout value = 2 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.32 days = { 25 40 } }
+		}
+		ai_chance = { factor = 30 }
+	}
+
+	# C: Summon the former Lord Mayor to swear the Princely Oath on bended knee
+	option = {
+		name = "omni_lux_act.31.c"
+		custom_tooltip = "omni_lux_act.31.c.tt"
+		omni_lux_change_ia_effect = { AMOUNT = 3 }
+		add_legitimacy = 5
+		current_ruler = { add_popularity = 5 }
+		scope:revoked_city = {
+			add_stability = -5
+			add_opinion = { modifier = omni_lux_flavor_angered_opinion target = root }
+		}
+		hidden_effect = {
+			set_variable = { name = omni_lux_revoke_fallout value = 3 days = 120 }
+			omni_lux_refresh_ui_effect = yes
+			trigger_event = { id = omni_lux_act.32 days = { 25 40 } }
+		}
+		ai_chance = { factor = 35 }
+	}
+}
+
+# 32. Step 3: The Whispering Guildhalls (Emperor)
+omni_lux_act.32 = {
+	type = country_event
+	title = "omni_lux_act.32.t"
+	desc = {
+		desc = "omni_lux_act.32.desc"
+		first_valid = {
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_revoke_fallout var:omni_lux_revoke_fallout = 1 }
+				desc = "omni_lux_act.32.desc.assured"
+			}
+			triggered_desc = {
+				trigger = { has_variable = omni_lux_revoke_fallout var:omni_lux_revoke_fallout = 2 }
+				desc = "omni_lux_act.32.desc.seized"
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = "omni_lux_act.32.desc.knelt"
+			}
+		}
+		desc = "omni_lux_act.32.desc.outro"
+	}
+	picture = senator_conversing
+	left_portrait = current_ruler
+	left_portrait = scope:revoke_herald
+	left_portrait = scope:revoke_captain
+	right_portrait = scope:revoked_city.current_ruler
+	right_portrait = scope:peer_fc.current_ruler
+	right_portrait = scope:revoked_elder
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:revoked_city
+		scope:revoked_city = { has_land = yes }
+	}
+
+	immediate = {
+		hidden_effect = {
+			omni_lux_ensure_two_cast_effect = { FIRST = revoke_herald SECOND = revoke_captain }
+			scope:revoked_city = {
+				omni_lux_ensure_two_cast_effect = { FIRST = revoked_elder SECOND = revoked_warden }
+			}
+			random_country = {
+				limit = {
+					government = sevenfold_free_city
+					has_land = yes
+					NOT = { this = scope:revoked_city }
+				}
+				save_scope_as = peer_fc
+			}
+		}
+	}
+
+	# A: Issue a Charter of Assurance to the remaining Free Cities
+	option = {
+		name = "omni_lux_act.32.a"
+		custom_tooltip = "omni_lux_act.32.a.tt"
+		add_political_influence = -15
+		omni_lux_change_ia_effect = { AMOUNT = 3 }
+		add_country_modifier = { name = omni_lux_revoke_lawgiver_mod duration = 1825 }
+		every_country = {
+			limit = { government = sevenfold_free_city has_land = yes }
+			add_opinion = { modifier = omni_lux_revoke_reassured_opinion target = root }
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 40 }
+	}
+
+	# B: Remind the guildhalls that charters are leased from the Crown, never owned
+	option = {
+		name = "omni_lux_act.32.b"
+		custom_tooltip = "omni_lux_act.32.b.tt"
+		add_legitimacy = 5
+		add_country_modifier = { name = omni_lux_revoke_iron_crown_mod duration = 1825 }
+		every_country = {
+			limit = { government = sevenfold_free_city has_land = yes }
+			add_opinion = { modifier = omni_lux_revoke_alarmed_opinion target = root }
+		}
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 30 }
+	}
+
+	# C: Invite their guildmasters to open counting-houses in our own capital
+	option = {
+		name = "omni_lux_act.32.c"
+		custom_tooltip = "omni_lux_act.32.c.tt"
+		add_treasury = -25
+		add_country_modifier = { name = omni_lux_revoke_guild_courts_mod duration = 1825 }
+		scope:revoke_herald = { add_loyalty = omni_lux_loy_guilds_backed }
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+		ai_chance = { factor = 30 }
+	}
+}
+
+# 33. Companion Event for a Player Free City Whose Charter Was Revoked
+omni_lux_act.33 = {
+	type = country_event
+	title = "omni_lux_act.33.t"
+	desc = "omni_lux_act.33.desc"
+	picture = revolt
+	left_portrait = current_ruler
+	left_portrait = scope:revoked_elder
+	left_portrait = scope:revoked_warden
+	right_portrait = scope:revoking_emperor.current_ruler
+	right_portrait = scope:revoke_herald
+	right_portrait = scope:revoke_captain
+
+	trigger = {
+		has_land = yes
+		exists = scope:revoking_emperor
+		scope:revoking_emperor = { has_land = yes }
+	}
+
+	option = {
+		name = "omni_lux_act.33.a"
+		custom_tooltip = "omni_lux_act.33.a.tt"
+		add_political_influence = 20
+		scope:revoked_warden = { add_loyalty = omni_lux_loy_charter_upheld }
+	}
+
+	option = {
+		name = "omni_lux_act.33.b"
+		custom_tooltip = "omni_lux_act.33.b.tt"
+		add_stability = 5
+		scope:revoked_elder = { add_loyalty = omni_lux_loy_guilds_backed }
+	}
+
+	option = {
+		name = "omni_lux_act.33.c"
+		custom_tooltip = "omni_lux_act.33.c.tt"
+		add_manpower = 1.0
+		current_ruler = { add_popularity = 8 }
+	}
+}
+
+
+###############################################################################
+# CHAIN 4: ENFORCE IMPERIAL PEACE (40 - 42)
+# Triggered from omni_lux_enforce_peace_select_gui
+###############################################################################
+
+# 40. Imperial Ultimatum to Aggressor
+omni_lux_act.40 = {
+	type = country_event
+	title = "omni_lux_act.40.t"
+	desc = "omni_lux_act.40.desc"
+	picture = greek_court
+	left_portrait = current_ruler
+	right_portrait = scope:peace_emperor.current_ruler
+
+	trigger = {
+		has_land = yes
+		exists = scope:peace_emperor
+		scope:peace_emperor = { government = sevenfold_emperor has_land = yes }
+		exists = scope:peace_defender
+		scope:peace_defender = { has_land = yes }
+		exists = scope:peace_war
+		scope:peace_war = {
+			any_war_attacker = { this = root }
+			any_war_defender = { this = scope:peace_defender }
+			NOT = { any_war_participant = { this = scope:peace_emperor } }
+		}
+	}
+
+	# A: Comply with the Crown — White Peace + 5-year truce
+	option = {
+		name = "omni_lux_act.40.a"
+		custom_tooltip = "omni_lux_act.40.a.tt"
+		add_truce = { target = scope:peace_defender duration = 1825 }
+		scope:peace_defender = {
+			add_truce = { target = root duration = 1825 }
+			add_opinion = { modifier = omni_lux_flavor_pleased_opinion target = scope:peace_emperor }
+		}
+		scope:peace_war = {
+			force_white_peace = scope:peace_war
+		}
+		scope:peace_emperor = {
+			omni_lux_change_ia_effect = { AMOUNT = 3 }
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_lux_act.41 days = 2 }
+			}
+		}
+		ai_chance = {
+			factor = 70
+			modifier = { factor = 2 scope:peace_emperor = { num_of_cities > root.num_of_cities } }
+			modifier = { factor = 1.5 manpower_percentage < 0.35 }
+			modifier = { factor = 0.25 scope:peace_emperor = { num_of_cities < root.num_of_cities } }
+			modifier = { factor = 0.4 opinion = { target = scope:peace_emperor value < -25 } }
+		}
+	}
+
+	# B: Defy the Crown — Emperor joins the defender's side
+	option = {
+		name = "omni_lux_act.40.b"
+		custom_tooltip = "omni_lux_act.40.b.tt"
+		scope:peace_emperor = {
+			if = {
+				limit = { alliance_with = root }
+				break_alliance = root
+			}
+			add_opinion = { modifier = omni_lux_unlawful_territory_opinion target = root }
+			add_to_war = { target = scope:peace_war attacker = no leader = no }
+			if = {
+				limit = { is_ai = no }
+				trigger_event = { id = omni_lux_act.42 days = 2 }
+			}
+		}
+		ai_chance = {
+			factor = 30
+			modifier = { factor = 2 scope:peace_emperor = { num_of_cities < root.num_of_cities } }
+			modifier = { factor = 1.5 opinion = { target = scope:peace_emperor value < -50 } }
+		}
+	}
+}
+
+# 41. Emperor Notification: Aggressor Complied (White Peace)
+omni_lux_act.41 = {
+	type = country_event
+	title = "omni_lux_act.41.t"
+	desc = "omni_lux_act.41.desc"
+	picture = senate_debate
+	left_portrait = current_ruler
+	right_portrait = scope:peace_aggressor.current_ruler
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:peace_aggressor
+		exists = scope:peace_defender
+	}
+
+	option = {
+		name = "omni_lux_act.41.a"
+		custom_tooltip = "omni_lux_act.41.a.tt"
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+	}
+}
+
+# 42. Emperor Notification: Aggressor Defied (Joined Defender's War)
+omni_lux_act.42 = {
+	type = country_event
+	title = "omni_lux_act.42.t"
+	desc = "omni_lux_act.42.desc"
+	picture = army_desert
+	left_portrait = current_ruler
+	right_portrait = scope:peace_aggressor.current_ruler
+
+	trigger = {
+		government = sevenfold_emperor
+		has_land = yes
+		exists = scope:peace_aggressor
+		exists = scope:peace_defender
+	}
+
+	option = {
+		name = "omni_lux_act.42.a"
+		custom_tooltip = "omni_lux_act.42.a.tt"
+		hidden_effect = { omni_lux_refresh_ui_effect = yes }
+	}
+}

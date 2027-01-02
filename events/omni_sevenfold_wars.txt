@@ -1,0 +1,109 @@
+﻿namespace = omni_lux_war
+
+# Applies the result of a war the Sevenfold Emperor won.
+omni_lux_war.1 = {
+	type = country_event
+	hidden = yes
+
+	trigger = {
+		has_variable = omni_lux_crown_war
+		has_variable = omni_lux_crown_war_lost
+	}
+
+	immediate = {
+		if = {
+			limit = {
+				has_land = yes
+				has_variable = omni_lux_crown_war_won
+				omni_lux_empire_active_trigger = yes
+				var:omni_lux_crown_war = { this = global_var:omni_lux_emperor }
+				NOT = { war_with = global_var:omni_lux_emperor }
+			}
+			if = {
+				limit = { has_country_modifier = omni_lux_unlawful_territory_mod }
+				remove_country_modifier = omni_lux_unlawful_territory_mod
+				set_variable = { name = omni_lux_ban_resolved value = 1 days = 5 }
+			}
+			if = {
+				limit = {
+					is_subject = no
+					omni_lux_is_member_trigger = no
+					OR = {
+						has_country_modifier = omni_lux_seceded_mod
+						NOT = { has_variable = omni_lux_ban_resolved }
+					}
+				}
+				if = {
+					limit = { has_country_modifier = omni_lux_seceded_mod }
+					remove_country_modifier = omni_lux_seceded_mod
+					set_variable = { name = omni_lux_seceded_return value = 1 days = 5 }
+				}
+				# The Emperor chooses for a conquered neighbor; seceders return outright.
+				if = {
+					limit = {
+						NOT = { has_variable = omni_lux_seceded_return }
+					}
+					save_scope_as = crown_target
+					global_var:omni_lux_emperor = { trigger_event = { id = omni_lux_war.2 } }
+				}
+				else = {
+					omni_lux_admit_member_effect = yes
+				}
+				remove_variable = omni_lux_seceded_return
+			}
+			remove_variable = omni_lux_crown_war
+			if = { limit = { has_variable = omni_lux_ban_resolved } remove_variable = omni_lux_ban_resolved }
+		}
+		remove_variable = omni_lux_crown_war_lost
+		if = { limit = { has_variable = omni_lux_crown_war_won } remove_variable = omni_lux_crown_war_won }
+	}
+}
+
+# The Emperor decides what to do with a defeated neighbor.
+omni_lux_war.2 = {
+	type = country_event
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+		government = sevenfold_emperor
+	}
+	title = "omni_lux_war.2.t"
+	desc = "omni_lux_war.2.desc"
+	picture = senate_debate
+	left_portrait = current_ruler
+	right_portrait = scope:crown_target.current_ruler
+
+	option = {
+		name = "omni_lux_war.2.a"
+		trigger = {
+			omni_lux_empire_active_trigger = yes
+			government = sevenfold_emperor
+			exists = scope:crown_target
+			scope:crown_target = { has_land = yes is_subject = no omni_lux_is_member_trigger = no }
+		}
+		scope:crown_target = { omni_lux_admit_member_effect = yes }
+		ai_chance = { factor = 85 }
+	}
+	option = {
+		name = "omni_lux_war.2.b"
+		ai_chance = { factor = 15 }
+	}
+}
+
+# Root is the victorious Emperor. A current war with this realm must have ended,
+# and that realm must also have reported a loss before any membership effects apply.
+omni_lux_war.3 = {
+	type = country_event
+	hidden = yes
+	trigger = { omni_lux_empire_active_trigger = yes government = sevenfold_emperor }
+	immediate = {
+		every_country = {
+			limit = {
+				has_variable = omni_lux_crown_war
+				var:omni_lux_crown_war = root
+				has_variable = omni_lux_crown_war_lost
+				NOT = { war_with = root }
+			}
+			set_variable = { name = omni_lux_crown_war_won value = 1 days = 5 }
+		}
+	}
+}

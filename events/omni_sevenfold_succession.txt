@@ -1,0 +1,142 @@
+﻿namespace = omni_lux_succession
+
+# A challenger authorizes their campaign; the heir may fund a counter-campaign with the same choices.
+omni_lux_succession.1 = {
+	type = country_event
+	title = "omni_lux_succession.1.t"
+	desc = "omni_lux_succession.1.desc"
+	picture = senate_debate
+	left_portrait = current_ruler
+	right_portrait = scope:campaign_heir
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+
+		omni_lux_eligible_candidate_trigger = yes
+		has_global_variable = omni_lux_campaign_active
+		global_var:omni_lux_campaign_active = scope:campaign_heir
+	}
+	option = {
+		name = "omni_lux_succession.1.a"
+		trigger = { has_global_variable = omni_lux_campaign_active global_var:omni_lux_campaign_active = scope:campaign_heir treasury >= 245 political_influence >= 35 }
+		add_treasury = -245
+		add_political_influence = -35
+		set_variable = { name = omni_lux_campaign_gold value = 1 }
+		omni_lux_canvass_electors_effect = yes
+		ai_chance = { factor = 55 }
+	}
+	option = {
+		name = "omni_lux_succession.1.b"
+		trigger = { has_global_variable = omni_lux_campaign_active global_var:omni_lux_campaign_active = scope:campaign_heir political_influence >= 35 }
+		add_political_influence = -35
+		omni_lux_canvass_electors_effect = yes
+		ai_chance = { factor = 40 }
+	}
+	option = {
+		name = "omni_lux_succession.1.c"
+		ai_chance = { factor = 5 }
+	}
+}
+
+omni_lux_succession.2 = {
+	type = country_event
+	title = "omni_lux_succession.2.t"
+	desc = "omni_lux_succession.2.desc"
+	picture = greek_court
+	left_portrait = current_ruler
+	right_portrait = scope:campaign_candidate.current_ruler
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+
+		government = sevenfold_elector
+		has_land = yes
+		has_global_variable = omni_lux_campaign_active
+		global_var:omni_lux_campaign_active = scope:campaign_heir
+		scope:campaign_candidate = { omni_lux_eligible_candidate_trigger = yes }
+	}
+	immediate = {
+		# Pick a compatible pair together; an invalid first relative cannot hide a valid later pair.
+		random_character = {
+			limit = {
+				omni_lux_campaign_marriageable_trigger = yes
+				has_same_family = root.current_ruler
+				save_temporary_scope_as = campaign_relative
+				scope:campaign_candidate = { any_character = { omni_lux_campaign_spouse_trigger = yes } }
+			}
+			save_scope_as = campaign_relative
+		}
+		if = {
+			limit = { exists = scope:campaign_relative }
+			scope:campaign_candidate = {
+				random_character = {
+					limit = { omni_lux_campaign_spouse_trigger = yes }
+					save_scope_as = campaign_spouse
+				}
+			}
+		}
+	}
+	option = {
+		name = "omni_lux_succession.2.a"
+		trigger = { omni_lux_campaign_offer_valid_trigger = yes scope:campaign_candidate = { has_variable = omni_lux_campaign_gold } }
+		add_treasury = 35
+		custom_tooltip = "omni_lux_campaign_pledge_tt"
+		omni_lux_campaign_pledge_effect = yes
+		ai_chance = { factor = 35 }
+	}
+	option = {
+		name = "omni_lux_succession.2.b"
+		trigger = {
+			omni_lux_campaign_offer_valid_trigger = yes
+			exists = scope:campaign_relative
+			exists = scope:campaign_spouse
+			scope:campaign_relative = { omni_lux_campaign_marriageable_trigger = yes has_same_family = root.current_ruler }
+			scope:campaign_spouse = { omni_lux_campaign_spouse_trigger = yes }
+		}
+		scope:campaign_relative = { marry_character = scope:campaign_spouse }
+		add_legitimacy = 5
+		custom_tooltip = "omni_lux_campaign_pledge_tt"
+		omni_lux_campaign_pledge_effect = yes
+		ai_chance = { factor = 25 }
+	}
+	option = {
+		name = "omni_lux_succession.2.c"
+		trigger = { omni_lux_campaign_offer_valid_trigger = yes }
+		add_political_influence = 10
+		custom_tooltip = "omni_lux_campaign_pledge_tt"
+		omni_lux_campaign_pledge_effect = yes
+		ai_chance = { factor = 25 }
+	}
+	option = {
+		name = "omni_lux_succession.2.d"
+		ai_chance = { factor = 30 }
+	}
+}
+
+# Resolve on the host only if this is still the same ruler's campaign.
+omni_lux_succession.3 = {
+	type = country_event
+	hidden = yes
+	trigger = {
+		has_global_variable = omni_lux_campaign_active
+		global_var:omni_lux_campaign_active = scope:campaign_heir
+	}
+	immediate = {
+		remove_global_variable = omni_lux_campaign_active
+		# Keep the bonus through the final refresh; clear it only after the tally.
+		set_global_variable = { name = omni_lux_campaign_counting value = 1 }
+		omni_lux_run_election_effect = yes
+	}
+}
+
+# The player heir has an opportunity to counter the rival before the tally.
+omni_lux_succession.4 = {
+	type = country_event
+	title = "omni_lux_succession.4.t"
+	desc = "omni_lux_succession.4.desc"
+	picture = diadochi_coronation
+	left_portrait = current_ruler
+	trigger = {
+		omni_lux_news_audience_trigger = yes
+	 government = sevenfold_emperor has_global_variable = omni_lux_campaign_active global_var:omni_lux_campaign_active = scope:campaign_heir }
+	option = { name = "omni_lux_succession.4.a" trigger_event = { id = omni_lux_succession.1 } ai_chance = { factor = 80 } }
+	option = { name = "omni_lux_succession.4.b" ai_chance = { factor = 20 } }
+}
